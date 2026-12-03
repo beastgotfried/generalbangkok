@@ -1,0 +1,1920 @@
+{
+  "contextId": "bang-rak-silom",
+  "bbox": [
+    100.5239,
+    13.724,
+    100.5331,
+    13.733
+  ],
+  "points": [
+    {
+      "id": "node/311069784",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5330447,
+        13.7282777
+      ]
+    },
+    {
+      "id": "node/1700533149",
+      "category": "bus",
+      "name": "QSMI (Snake Farm)",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5320991,
+        13.7316382
+      ]
+    },
+    {
+      "id": "node/2078099609",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5316834,
+        13.7273115
+      ]
+    },
+    {
+      "id": "node/2156104165",
+      "category": "market",
+      "name": "Patpong Night Market",
+      "generated": false,
+      "kind": "marketplace",
+      "sourceTag": "amenity=marketplace",
+      "lonLat": [
+        100.5318283,
+        13.7286838
+      ]
+    },
+    {
+      "id": "node/3471421972",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5299962,
+        13.7293528
+      ]
+    },
+    {
+      "id": "node/3471430205",
+      "category": "food",
+      "name": "FamilyMart",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5305485,
+        13.7295181
+      ]
+    },
+    {
+      "id": "node/3471430886",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5309209,
+        13.7297877
+      ]
+    },
+    {
+      "id": "node/4024968099",
+      "category": "food",
+      "name": "Foodland",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5322917,
+        13.7288235
+      ]
+    },
+    {
+      "id": "node/4134821076",
+      "category": "worship",
+      "name": "Unnamed place of worship",
+      "generated": true,
+      "kind": "place_of_worship",
+      "sourceTag": "amenity=place_of_worship",
+      "lonLat": [
+        100.5282847,
+        13.7265087
+      ]
+    },
+    {
+      "id": "node/4134821908",
+      "category": "worship",
+      "name": "Unnamed place of worship",
+      "generated": true,
+      "kind": "place_of_worship",
+      "sourceTag": "amenity=place_of_worship",
+      "lonLat": [
+        100.5279033,
+        13.7287167
+      ]
+    },
+    {
+      "id": "node/4417875907",
+      "category": "food",
+      "name": "Nigth market- Patpong",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5312284,
+        13.7297445
+      ]
+    },
+    {
+      "id": "node/4573230704",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5264096,
+        13.7322512
+      ]
+    },
+    {
+      "id": "node/5061293225",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5295662,
+        13.7266932
+      ]
+    },
+    {
+      "id": "node/5470860124",
+      "category": "food",
+      "name": "7eleven",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5277791,
+        13.7275367
+      ]
+    },
+    {
+      "id": "node/5470868323",
+      "category": "food",
+      "name": "7eleven",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5284832,
+        13.7281997
+      ]
+    },
+    {
+      "id": "node/5542310723",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5255557,
+        13.7280247
+      ]
+    },
+    {
+      "id": "node/7274217185",
+      "category": "food",
+      "name": "Unnamed supermarket",
+      "generated": true,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5325218,
+        13.7282256
+      ]
+    },
+    {
+      "id": "node/9405251517",
+      "category": "food",
+      "name": "Chinese Supermarket",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.5312206,
+        13.7253921
+      ]
+    },
+    {
+      "id": "node/9697515219",
+      "category": "bus",
+      "name": "Bangkok Christian Hospital",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5311468,
+        13.72755
+      ]
+    },
+    {
+      "id": "node/9702921494",
+      "category": "bus",
+      "name": "Wat Hua Lamphong Bus Terminal",
+      "generated": false,
+      "kind": "bus_station",
+      "sourceTag": "amenity=bus_station",
+      "lonLat": [
+        100.5301181,
+        13.7318716
+      ]
+    },
+    {
+      "id": "node/9702921495",
+      "category": "bus",
+      "name": "Opposite Chamchuri Square",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5309892,
+        13.7317
+      ]
+    },
+    {
+      "id": "node/9739291654",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5323606,
+        13.7300395
+      ]
+    },
+    {
+      "id": "node/10726005969",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5249963,
+        13.7250592
+      ]
+    },
+    {
+      "id": "node/10726005970",
+      "category": "bus",
+      "name": "Opposite Narai Hotel",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5250112,
+        13.7251294
+      ]
+    },
+    {
+      "id": "node/10726005981",
+      "category": "bus",
+      "name": "Decho Int.",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5261546,
+        13.7257208
+      ]
+    },
+    {
+      "id": "node/10726005982",
+      "category": "bus",
+      "name": "Silom Plaza",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5270664,
+        13.7258319
+      ]
+    },
+    {
+      "id": "node/10726045592",
+      "category": "bus",
+      "name": "Soi Chinda Thawin",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.525989,
+        13.732016
+      ]
+    },
+    {
+      "id": "node/10901470869",
+      "category": "bus",
+      "name": "Mittare Insurance",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5247759,
+        13.7317558
+      ]
+    },
+    {
+      "id": "node/11012417004",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5309524,
+        13.7287265
+      ]
+    },
+    {
+      "id": "node/11107483226",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5254539,
+        13.7268153
+      ]
+    },
+    {
+      "id": "node/11107483317",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5254083,
+        13.7279037
+      ]
+    },
+    {
+      "id": "node/11108166817",
+      "category": "bus",
+      "name": "Surawong - Naradhiwas",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.525915,
+        13.7282582
+      ]
+    },
+    {
+      "id": "node/11108166818",
+      "category": "bus",
+      "name": "Opposite Soi Patpong",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5303829,
+        13.7296338
+      ]
+    },
+    {
+      "id": "node/11108166819",
+      "category": "bus",
+      "name": "Soi Patpong",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5302251,
+        13.7294833
+      ]
+    },
+    {
+      "id": "node/11127511017",
+      "category": "bus",
+      "name": "Chamchuri Square",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.530414,
+        13.732345
+      ]
+    },
+    {
+      "id": "node/11140981651",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5270778,
+        13.7311393
+      ]
+    },
+    {
+      "id": "node/11141024027",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5266481,
+        13.7308649
+      ]
+    },
+    {
+      "id": "node/11147955613",
+      "category": "food",
+      "name": "Khun Job",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5277824,
+        13.73177
+      ]
+    },
+    {
+      "id": "node/11148038344",
+      "category": "food",
+      "name": "Sun Hua Heng",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5278653,
+        13.7317975
+      ]
+    },
+    {
+      "id": "node/11152409909",
+      "category": "health",
+      "name": "Phanat-Phensri Medical Clinic",
+      "generated": false,
+      "kind": "clinic",
+      "sourceTag": "amenity=clinic",
+      "lonLat": [
+        100.5259924,
+        13.7320663
+      ]
+    },
+    {
+      "id": "node/11158593304",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5269514,
+        13.7286356
+      ]
+    },
+    {
+      "id": "node/11160986602",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5258105,
+        13.7294785
+      ]
+    },
+    {
+      "id": "node/11161054016",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5252942,
+        13.7292831
+      ]
+    },
+    {
+      "id": "node/11178983353",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5283599,
+        13.7301899
+      ]
+    },
+    {
+      "id": "node/11179012913",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5304967,
+        13.7309413
+      ]
+    },
+    {
+      "id": "node/11194154427",
+      "category": "health",
+      "name": "Silom Skin Clinic",
+      "generated": false,
+      "kind": "doctors",
+      "sourceTag": "amenity=doctors",
+      "lonLat": [
+        100.5249874,
+        13.7272404
+      ]
+    },
+    {
+      "id": "node/11228039635",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5287615,
+        13.7270082
+      ]
+    },
+    {
+      "id": "node/11454989616",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.532514,
+        13.7276702
+      ]
+    },
+    {
+      "id": "node/11484488389",
+      "category": "food",
+      "name": "CJ",
+      "generated": false,
+      "kind": "supermarket",
+      "sourceTag": "shop=supermarket",
+      "lonLat": [
+        100.528852,
+        13.7264362
+      ]
+    },
+    {
+      "id": "node/11497295543",
+      "category": "health",
+      "name": "Belle Lumière Tokyo",
+      "generated": false,
+      "kind": "doctors",
+      "sourceTag": "amenity=doctors",
+      "lonLat": [
+        100.5291785,
+        13.7249706
+      ]
+    },
+    {
+      "id": "node/11510883861",
+      "category": "health",
+      "name": "V Bright Clinic",
+      "generated": false,
+      "kind": "doctors",
+      "sourceTag": "amenity=doctors",
+      "lonLat": [
+        100.5295267,
+        13.7250968
+      ]
+    },
+    {
+      "id": "node/12473606310",
+      "category": "bus",
+      "name": "Unnamed bus stop",
+      "generated": true,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5258994,
+        13.7281606
+      ]
+    },
+    {
+      "id": "node/12803915078",
+      "category": "transit",
+      "name": "Sam Yan",
+      "generated": false,
+      "kind": "subway",
+      "sourceTag": "railway=station",
+      "lonLat": [
+        100.5301206,
+        13.7320608
+      ]
+    },
+    {
+      "id": "node/13112858854",
+      "category": "bus",
+      "name": "อาคารยูไนเต็ดเซ็นเตอร์",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.5310647,
+        13.7272758
+      ]
+    },
+    {
+      "id": "node/13112858855",
+      "category": "bus",
+      "name": "ตรงข้ามคิงเพาเวอร์ มหานคร",
+      "generated": false,
+      "kind": "bus_stop",
+      "sourceTag": "highway=bus_stop",
+      "lonLat": [
+        100.529324,
+        13.7243303
+      ]
+    },
+    {
+      "id": "node/13378603301",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5320401,
+        13.7281269
+      ]
+    },
+    {
+      "id": "node/14112290651",
+      "category": "food",
+      "name": "Watsons",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5324205,
+        13.7274795
+      ]
+    },
+    {
+      "id": "way/231405195",
+      "category": "market",
+      "name": "Silom Square",
+      "generated": false,
+      "kind": "marketplace",
+      "sourceTag": "amenity=marketplace",
+      "lonLat": [
+        100.5286728,
+        13.7276252
+      ]
+    },
+    {
+      "id": "way/231405199",
+      "category": "worship",
+      "name": "Wat Hua Lamphong",
+      "generated": false,
+      "kind": "place_of_worship",
+      "sourceTag": "amenity=place_of_worship",
+      "lonLat": [
+        100.529475,
+        13.7315871
+      ]
+    },
+    {
+      "id": "way/231413622",
+      "category": "health",
+      "name": "Bangkok Christian Hospital",
+      "generated": false,
+      "kind": "hospital",
+      "sourceTag": "amenity=hospital",
+      "lonLat": [
+        100.5311844,
+        13.7284252
+      ]
+    },
+    {
+      "id": "way/231413675",
+      "category": "school",
+      "name": "Sup'k Center",
+      "generated": false,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5303483,
+        13.7242979
+      ]
+    },
+    {
+      "id": "way/231413732",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5298197,
+        13.724857
+      ]
+    },
+    {
+      "id": "way/356187458",
+      "category": "worship",
+      "name": "The second church Samyan",
+      "generated": false,
+      "kind": "place_of_worship",
+      "sourceTag": "amenity=place_of_worship",
+      "lonLat": [
+        100.5279229,
+        13.7327252
+      ]
+    },
+    {
+      "id": "way/356187460",
+      "category": "worship",
+      "name": "Unnamed place of worship",
+      "generated": true,
+      "kind": "place_of_worship",
+      "sourceTag": "amenity=place_of_worship",
+      "lonLat": [
+        100.5278362,
+        13.732867
+      ]
+    },
+    {
+      "id": "way/539374741",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5270934,
+        13.724309
+      ]
+    },
+    {
+      "id": "way/539591695",
+      "category": "park",
+      "name": "Wat Hua Lamphong Rukkhaniwet Park",
+      "generated": false,
+      "kind": "park",
+      "sourceTag": "leisure=park",
+      "lonLat": [
+        100.5306413,
+        13.7309334
+      ]
+    },
+    {
+      "id": "way/737051307",
+      "category": "school",
+      "name": "Buddhajakwittaya",
+      "generated": false,
+      "kind": "school",
+      "sourceTag": "amenity=school",
+      "lonLat": [
+        100.5295646,
+        13.7306635
+      ]
+    },
+    {
+      "id": "way/1082488140",
+      "category": "park",
+      "name": "สวนรักแรกพบ",
+      "generated": false,
+      "kind": "park",
+      "sourceTag": "leisure=park",
+      "lonLat": [
+        100.5284109,
+        13.7326725
+      ]
+    },
+    {
+      "id": "way/1091752339",
+      "category": "park",
+      "name": "สวนพบรัก",
+      "generated": false,
+      "kind": "park",
+      "sourceTag": "leisure=park",
+      "lonLat": [
+        100.5289247,
+        13.7325381
+      ]
+    },
+    {
+      "id": "way/1099222142",
+      "category": "park",
+      "name": "Unnamed playground",
+      "generated": true,
+      "kind": "playground",
+      "sourceTag": "leisure=playground",
+      "lonLat": [
+        100.527494,
+        13.7328174
+      ]
+    },
+    {
+      "id": "way/1100609334",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5328552,
+        13.7327724
+      ]
+    },
+    {
+      "id": "way/1101276579",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5271195,
+        13.7281841
+      ]
+    },
+    {
+      "id": "way/1101276580",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5271927,
+        13.7281746
+      ]
+    },
+    {
+      "id": "way/1101276581",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5270979,
+        13.7281257
+      ]
+    },
+    {
+      "id": "way/1103682675",
+      "category": "market",
+      "name": "ตลาดนัดซอย 10",
+      "generated": false,
+      "kind": "marketplace",
+      "sourceTag": "amenity=marketplace",
+      "lonLat": [
+        100.5284568,
+        13.7275598
+      ]
+    },
+    {
+      "id": "way/1131871885",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5271283,
+        13.7293086
+      ]
+    },
+    {
+      "id": "way/1171495670",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.524023,
+        13.7325672
+      ]
+    },
+    {
+      "id": "way/1173689123",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5295029,
+        13.7328568
+      ]
+    },
+    {
+      "id": "way/1185521397",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5310602,
+        13.7281674
+      ]
+    },
+    {
+      "id": "way/1185525874",
+      "category": "park",
+      "name": "Chong Nonsi Canal Park (Phase 2)",
+      "generated": false,
+      "kind": "park",
+      "sourceTag": "leisure=park",
+      "lonLat": [
+        100.5275641,
+        13.7272846
+      ]
+    },
+    {
+      "id": "way/1185590827",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.530316,
+        13.7286703
+      ]
+    },
+    {
+      "id": "way/1189805716",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5264295,
+        13.7274749
+      ]
+    },
+    {
+      "id": "way/1189807195",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5260135,
+        13.7274513
+      ]
+    },
+    {
+      "id": "way/1195001106",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5254341,
+        13.7315121
+      ]
+    },
+    {
+      "id": "way/1195001161",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5249793,
+        13.7305933
+      ]
+    },
+    {
+      "id": "way/1196442727",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5248791,
+        13.730297
+      ]
+    },
+    {
+      "id": "way/1197038158",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5266792,
+        13.7270011
+      ]
+    },
+    {
+      "id": "way/1197038161",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5264742,
+        13.7269062
+      ]
+    },
+    {
+      "id": "way/1198047120",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5244366,
+        13.7296353
+      ]
+    },
+    {
+      "id": "way/1198059655",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5265122,
+        13.730191
+      ]
+    },
+    {
+      "id": "way/1198059656",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.526262,
+        13.7302438
+      ]
+    },
+    {
+      "id": "way/1198059686",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5271704,
+        13.7302791
+      ]
+    },
+    {
+      "id": "way/1199768381",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5306673,
+        13.7307512
+      ]
+    },
+    {
+      "id": "way/1199768383",
+      "category": "park",
+      "name": "Laan Sanook",
+      "generated": false,
+      "kind": "playground",
+      "sourceTag": "leisure=playground",
+      "lonLat": [
+        100.5306535,
+        13.7308277
+      ]
+    },
+    {
+      "id": "way/1199768386",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5306869,
+        13.7308043
+      ]
+    },
+    {
+      "id": "way/1199768389",
+      "category": "park",
+      "name": "Khlang Baan Hill Lawn",
+      "generated": false,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5305801,
+        13.7310901
+      ]
+    },
+    {
+      "id": "way/1199777938",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5311274,
+        13.731103
+      ]
+    },
+    {
+      "id": "way/1199777939",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5309617,
+        13.731539
+      ]
+    },
+    {
+      "id": "way/1200039637",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5296703,
+        13.7321646
+      ]
+    },
+    {
+      "id": "way/1200042631",
+      "category": "school",
+      "name": "Hua Lum Pong School",
+      "generated": false,
+      "kind": "school",
+      "sourceTag": "amenity=school",
+      "lonLat": [
+        100.5286749,
+        13.7319118
+      ]
+    },
+    {
+      "id": "way/1200042632",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5286189,
+        13.732112
+      ]
+    },
+    {
+      "id": "way/1200042633",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5286416,
+        13.7318452
+      ]
+    },
+    {
+      "id": "way/1200042634",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5287993,
+        13.731664
+      ]
+    },
+    {
+      "id": "way/1200042635",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5287437,
+        13.7318497
+      ]
+    },
+    {
+      "id": "way/1200042636",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5287024,
+        13.7320123
+      ]
+    },
+    {
+      "id": "way/1200042679",
+      "category": "park",
+      "name": "Nakhon Khet Borirak Garden",
+      "generated": false,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5300527,
+        13.7313791
+      ]
+    },
+    {
+      "id": "way/1200812489",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5270679,
+        13.7326538
+      ]
+    },
+    {
+      "id": "way/1201665317",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.526814,
+        13.7310314
+      ]
+    },
+    {
+      "id": "way/1201668018",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5266081,
+        13.7310366
+      ]
+    },
+    {
+      "id": "way/1201731745",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5271958,
+        13.7298403
+      ]
+    },
+    {
+      "id": "way/1201731748",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5271221,
+        13.7301085
+      ]
+    },
+    {
+      "id": "way/1202496132",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5272521,
+        13.7311877
+      ]
+    },
+    {
+      "id": "way/1202518285",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5284139,
+        13.7311098
+      ]
+    },
+    {
+      "id": "way/1202519553",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5294145,
+        13.7299998
+      ]
+    },
+    {
+      "id": "way/1202702772",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5279163,
+        13.7301937
+      ]
+    },
+    {
+      "id": "way/1202705837",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5280276,
+        13.729688
+      ]
+    },
+    {
+      "id": "way/1203987924",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5265,
+        13.7285263
+      ]
+    },
+    {
+      "id": "way/1204190650",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5247714,
+        13.7288656
+      ]
+    },
+    {
+      "id": "way/1204519041",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5270722,
+        13.7293607
+      ]
+    },
+    {
+      "id": "way/1204519059",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5253652,
+        13.7295646
+      ]
+    },
+    {
+      "id": "way/1205915707",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5269034,
+        13.7261491
+      ]
+    },
+    {
+      "id": "way/1205918682",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5267269,
+        13.7258499
+      ]
+    },
+    {
+      "id": "way/1205921982",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5247571,
+        13.7251417
+      ]
+    },
+    {
+      "id": "way/1205924320",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5239887,
+        13.7272896
+      ]
+    },
+    {
+      "id": "way/1205924322",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5240102,
+        13.7269509
+      ]
+    },
+    {
+      "id": "way/1208104042",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5247845,
+        13.7273859
+      ]
+    },
+    {
+      "id": "way/1208104043",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5249,
+        13.7274644
+      ]
+    },
+    {
+      "id": "way/1208104048",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5247275,
+        13.7269789
+      ]
+    },
+    {
+      "id": "way/1208337121",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5252718,
+        13.7260267
+      ]
+    },
+    {
+      "id": "way/1211628170",
+      "category": "food",
+      "name": "Unnamed convenience store",
+      "generated": true,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5283856,
+        13.7319162
+      ]
+    },
+    {
+      "id": "way/1211935636",
+      "category": "health",
+      "name": "Bemika Clinic",
+      "generated": false,
+      "kind": "doctors",
+      "sourceTag": "amenity=doctors",
+      "lonLat": [
+        100.5289499,
+        13.7270259
+      ]
+    },
+    {
+      "id": "way/1214837601",
+      "category": "school",
+      "name": "Kwong Chow School",
+      "generated": false,
+      "kind": "school",
+      "sourceTag": "amenity=school",
+      "lonLat": [
+        100.5266979,
+        13.7243002
+      ]
+    },
+    {
+      "id": "way/1214837619",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5263657,
+        13.7241345
+      ]
+    },
+    {
+      "id": "way/1214837620",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5267439,
+        13.7241713
+      ]
+    },
+    {
+      "id": "way/1214837621",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5263417,
+        13.7242863
+      ]
+    },
+    {
+      "id": "way/1214837622",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5265439,
+        13.7246569
+      ]
+    },
+    {
+      "id": "way/1214837623",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5268637,
+        13.7245669
+      ]
+    },
+    {
+      "id": "way/1214837624",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5268631,
+        13.7244537
+      ]
+    },
+    {
+      "id": "way/1214837625",
+      "category": "school",
+      "name": "Unnamed school",
+      "generated": true,
+      "kind": "school",
+      "sourceTag": "building=school",
+      "lonLat": [
+        100.5268842,
+        13.7241045
+      ]
+    },
+    {
+      "id": "way/1214837626",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5266697,
+        13.7243409
+      ]
+    },
+    {
+      "id": "way/1214837627",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5264322,
+        13.7244532
+      ]
+    },
+    {
+      "id": "way/1214837628",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5261875,
+        13.7243685
+      ]
+    },
+    {
+      "id": "way/1234233463",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5329772,
+        13.7271454
+      ]
+    },
+    {
+      "id": "way/1234564290",
+      "category": "park",
+      "name": "Tan Ya Septid Recreation Ground",
+      "generated": false,
+      "kind": "recreation_ground",
+      "sourceTag": "landuse=recreation_ground",
+      "lonLat": [
+        100.5325092,
+        13.7258648
+      ]
+    },
+    {
+      "id": "way/1234564293",
+      "category": "park",
+      "name": "Unnamed sports pitch",
+      "generated": true,
+      "kind": "pitch",
+      "sourceTag": "leisure=pitch",
+      "lonLat": [
+        100.5324634,
+        13.7257296
+      ]
+    },
+    {
+      "id": "way/1234564294",
+      "category": "health",
+      "name": "ศูนย์สุขภาพชุมชน",
+      "generated": false,
+      "kind": "clinic",
+      "sourceTag": "amenity=clinic",
+      "lonLat": [
+        100.532222,
+        13.7257744
+      ]
+    },
+    {
+      "id": "way/1234564297",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5323811,
+        13.7258795
+      ]
+    },
+    {
+      "id": "way/1234813987",
+      "category": "food",
+      "name": "7-Eleven",
+      "generated": false,
+      "kind": "convenience",
+      "sourceTag": "shop=convenience",
+      "lonLat": [
+        100.5312756,
+        13.7260777
+      ]
+    },
+    {
+      "id": "way/1234814008",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5317213,
+        13.7257317
+      ]
+    },
+    {
+      "id": "way/1234816690",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5317455,
+        13.7253235
+      ]
+    },
+    {
+      "id": "way/1234816695",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5319794,
+        13.7252445
+      ]
+    },
+    {
+      "id": "way/1234816701",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5319873,
+        13.7249344
+      ]
+    },
+    {
+      "id": "way/1236761477",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5305691,
+        13.7270497
+      ]
+    },
+    {
+      "id": "way/1236761478",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5308436,
+        13.726693
+      ]
+    },
+    {
+      "id": "way/1236765196",
+      "category": "park",
+      "name": "Unnamed grass area",
+      "generated": true,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5294291,
+        13.726785
+      ]
+    },
+    {
+      "id": "way/1236765197",
+      "category": "market",
+      "name": "Lalai Sap Market",
+      "generated": false,
+      "kind": "marketplace",
+      "sourceTag": "amenity=marketplace",
+      "lonLat": [
+        100.5296756,
+        13.7259856
+      ]
+    },
+    {
+      "id": "way/1239108444",
+      "category": "park",
+      "name": "Unnamed garden",
+      "generated": true,
+      "kind": "garden",
+      "sourceTag": "leisure=garden",
+      "lonLat": [
+        100.5293947,
+        13.7252552
+      ]
+    },
+    {
+      "id": "relation/16219211",
+      "category": "park",
+      "name": "Meeting Lawn",
+      "generated": false,
+      "kind": "grass",
+      "sourceTag": "landuse=grass",
+      "lonLat": [
+        100.5306227,
+        13.7309017
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "osm-overpass-amenities",
+      "title": "OpenStreetMap neighbourhood points around Silom, Bang Rak, Bangkok",
+      "url": "https://www.openstreetmap.org/#map=16/13.7285/100.5285",
+      "publisher": "OpenStreetMap contributors",
+      "license": "ODbL 1.0",
+      "retrievedAt": "2026-12-03T16:46:53.746Z",
+      "note": "OpenStreetMap neighbourhood amenity extract through the Overpass API. Site Silom, Bang Rak, Bangkok; declared bbox only. Endpoint https://maps.mail.ru/osm/tools/overpass/api/interpreter. Query SHA-256 a3aec51ba478568c1db20abd1128819e4ab687b5e4a78aafb2110e971a3be49f. OSM base timestamp 2026-12-03T16:44:52Z. Retrieved 2026-12-03T16:46:53.746Z. Ways and relations are reduced to their mapped centre point; the panel measures to that point. A category with nothing mapped in the bbox is not evidence that the amenity is absent from the neighbourhood. License ODbL 1.0; attribution is required. Fixture SHA-256 2b86fed191562304833585c9cdf617d46bd10c3fef93123ae545f04db10c3cbb."
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors. Neighbourhood amenity points are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped amenities are volunteer observations, not a facilities guarantee.",
+  "dataTimestamp": "2026-12-03T16:44:52Z"
+}

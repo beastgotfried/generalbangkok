@@ -469,3 +469,46 @@ test('starting a drawing keeps the plan on screen at 320 px', async ({ page }) =
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no horizontal scroll at ${width} px`).toBe(true);
   }
 });
+
+test('the neighbourhood lens states walking access and follows the plot', async ({ page }) => {
+  // A buyer reads straight-line distances and a stated pace, not a GIS dump.
+  // The panel must recompute when the plot moves and must never silently
+  // drop a category that has nothing mapped.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const panel = page.locator('.neighbourhood');
+  await expect(panel).toBeVisible();
+
+  const rows = panel.locator('.neighbourhood-row');
+  await expect(rows).toHaveCount(9);
+  // The first row is the one a Silom buyer asks about first.
+  await expect(rows.first()).toHaveAttribute('data-category', 'transit');
+  // The straight-line caveat and the pace are stated, not implied.
+  await expect(panel).toContainText(/straight-line distance/i);
+  await expect(panel).toContainText(/4\.8 km\/h/);
+
+  // No university is mapped in the Silom bbox: the row stays and says so.
+  const university = panel.locator('.neighbourhood-row[data-category="university"]');
+  await expect(university).toContainText(/none within the mapped area/i);
+  await expect(university).not.toHaveAttribute('data-distance');
+
+  const distanceByCategory = async () => {
+    const values: Record<string, string> = {};
+    for (const category of ['transit', 'park', 'school', 'university', 'health', 'market', 'food', 'bus', 'worship']) {
+      values[category] = (await panel.locator(`.neighbourhood-row[data-category="${category}"]`).getAttribute('data-distance')) ?? '';
+    }
+    return values;
+  };
+  const before = await distanceByCategory();
+  expect(before.transit).toMatch(/^\d+$/);
+
+  await page.getByLabel('Example geometry').selectOption('courtyard-study');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const after = await distanceByCategory();
+  expect(after, 'moving the plot must move the walking distances').not.toEqual(before);
+  expect(after.university).toBe('');
+  expect(after.transit).toMatch(/^\d+$/);
+
+  await panel.scrollIntoViewIfNeeded();
+  await panel.screenshot({ path: '.artifacts/neighbourhood-panel.png' });
+});

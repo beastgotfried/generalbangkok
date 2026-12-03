@@ -64,3 +64,44 @@ is not distributed in the repository.
   not cadastral parcels, not zoning determinations, and not survey records.
 
 The full method is in `docs/DATA.md`.
+
+## Neighbourhood amenity layer
+
+This layer is the neighbourhood points in `data/amenities-bang-rak.json`, imported
+at build time by `packages/data/src/amenities.ts`. The application never
+calls Overpass at runtime. The layer is a Derivative Database of
+OpenStreetMap data under ODbL 1.0. Attribution:
+© OpenStreetMap contributors.
+
+- Spatial coverage: west 100.5239, south 13.724, east 100.5331, north 13.733 (EPSG:4326)
+- Overpass endpoint: https://maps.mail.ru/osm/tools/overpass/api/interpreter
+- OSM data timestamp: 2026-12-03T16:44:52Z
+- Retrieved: 2026-12-03T16:46:53.746Z
+- Query SHA-256: a3aec51ba478568c1db20abd1128819e4ab687b5e4a78aafb2110e971a3be49f
+- Raw response SHA-256: 066e98b5f8314c042c72ddc3c515b6989a15023c2a7aa9196707301317a1002a
+- Fixture SHA-256: 2b86fed191562304833585c9cdf617d46bd10c3fef93123ae545f04db10c3cbb
+- Records: 167 source elements; 158 emitted points
+- Nearest BTS / MRT station: 1
+- Bus stops: 16
+- Parks and green space: 73
+- Universities: 0
+- Schools: 17
+- Hospitals and clinics: 7
+- Markets: 4
+- Supermarkets and convenience stores: 35
+- Places of worship: 5
+- Raw cache: data/cache/amenities-overpass-a3aec51ba478568c.json (git-ignored)
+
+Method: one union query over the declared bbox with `out center meta`.
+Ways and relations are reduced to their mapped centre point, and the panel
+measures to that point. A point whose centre falls outside the declared bbox
+is excluded. Names use `name:en` else `name`; an unnamed record carries a
+generated "Unnamed <kind>" name. No geometry is invented. A category with
+nothing mapped inside the bbox stays visible in the panel and reads "None
+within the mapped area". Mapped amenities are volunteer observations, not a
+facilities guarantee.
+
+This section is written by `scripts/data/refresh-amenities.mjs`. Running
+`refresh-context.mjs` regenerates this file and drops the section; running
+the amenities refresh (even from cache) restores it.
+

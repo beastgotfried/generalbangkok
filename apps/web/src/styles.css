@@ -336,3 +336,22 @@ svg { flex-shrink: 0; }
 /* A program the site cannot carry outranks every checklist row. */
 .shortfall { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 7px; background: #2a2420; border: 1px solid #98774c; color: #f0d9bc; font-size: 11px; line-height: 1.7; }
 .shortfall > svg { flex: none; font-size: 15px; color: var(--amber); margin-top: 1px; }
+
+/* Neighbourhood lens. A buyer reads names and whole minutes, not a layer dump:
+   one row per category, a generated "Unnamed <kind>" never shown as a blank,
+   and an empty category stated instead of hidden. Sits under both audit tabs
+   so the walk times are always in view. */
+.neighbourhood { border-top: 1px solid var(--border); padding: 17px 22px 19px; }
+.neighbourhood-heading h2 { font-size: 16px; letter-spacing: -0.4px; margin: 8px 0 5px; }
+.neighbourhood-intro { color: var(--muted); font-size: 10.5px; line-height: 1.7; margin: 0 0 12px; }
+.neighbourhood-list { list-style: none; margin: 0; padding: 0; }
+.neighbourhood-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #243237; }
+.neighbourhood-row:last-child { border-bottom: 0; }
+.neighbourhood-category { font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; color: #8ba29f; }
+.neighbourhood-value { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.neighbourhood-value strong { font-size: 11.5px; font-weight: 600; color: #dbe6db; overflow-wrap: anywhere; }
+.neighbourhood-value span { font-family: var(--mono); font-size: 10.5px; color: #b1c99f; white-space: nowrap; }
+.neighbourhood-empty { font-size: 11.5px; color: #879a97; font-style: italic; }
+.neighbourhood-note { color: #93a8a4; font-size: 10px; line-height: 1.65; margin: 12px 0 0; }
+.neighbourhood-source { color: #7c918d; font-size: 10px; margin: 5px 0 0; }
+.neighbourhood-source a { text-decoration: underline; text-underline-offset: 2px; }

@@ -15,6 +15,7 @@ import { number, plural, quantity } from './format';
 import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
+import { NeighbourhoodPanel } from './Neighbourhood';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
@@ -404,6 +405,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
         </div>}
+        <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
         <div className="audit-footer"><InfoIcon /><p>Early feasibility under stated assumptions. Confirm the site and applicable rules before a development decision.</p></div>
       </aside>
     </main>

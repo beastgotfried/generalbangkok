@@ -41,6 +41,46 @@ export function buildMassingGeometry(plates: readonly FloorPlate[]) {
   return { solid: mergeAndDispose(parts), edges: mergeAndDispose(outlines) };
 }
 
+function orientation(a: Point2, b: Point2, c: Point2): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function segmentsCross(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
+  const o1 = orientation(a, b, c);
+  const o2 = orientation(a, b, d);
+  const o3 = orientation(c, d, a);
+  const o4 = orientation(c, d, b);
+  return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+}
+
+function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const a = ring[i]!;
+    const b = ring[j]!;
+    if (a.y > point.y !== b.y > point.y
+      && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Whether two closed rings share any area. Used to tell existing buildings that
+ * fall inside a study boundary from untouched context, so an overlap reads as
+ * information rather than as the proposal clipping through something.
+ */
+export function polygonsOverlap(left: readonly Point2[], right: readonly Point2[]): boolean {
+  if (left.length < 3 || right.length < 3) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    const a = left[i]!;
+    const b = left[(i + 1) % left.length]!;
+    for (let j = 0; j < right.length; j += 1) {
+      if (segmentsCross(a, b, right[j]!, right[(j + 1) % right.length]!)) return true;
+    }
+  }
+  return pointInRing(left[0]!, right) || pointInRing(right[0]!, left);
+}
+
 /** Identifies a plate's outline so levels that repeat it can be collapsed. */
 function outlineKey(plate: FloorPlate): string {
   return plate.polygons

@@ -4,22 +4,46 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { project } from '@sitelens/engine';
 import type { Assessment, FloorPlate, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose } from './scene-geometry';
+import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
 
-function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenario['origin'] }) {
-  const buildings = useMemo(() => {
-    const parts: THREE.BufferGeometry[] = [];
-    for (const building of context.buildings) {
-      const outer = building.rings[0]?.map(p => project(p, origin));
-      if (!outer || outer.length < 3) continue;
-      // All mapped buildings remain visible, including those inside a study boundary.
-      const shape = makeShape({ outer, holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))) });
-      const geometry = new THREE.ExtrudeGeometry(shape, { depth: building.heightM, bevelEnabled: false, steps: 1, curveSegments: 1 });
-      geometry.rotateX(-Math.PI / 2);
-      parts.push(geometry);
-    }
-    return mergeAndDispose(parts);
-  }, [context, origin]);
+function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+  // Projected once per context. The plot moves far more often than the context
+  // does, so a boundary edit must not re-project 1,600 footprints.
+  const footprints = useMemo(() => context.buildings.flatMap(building => {
+    const outer = building.rings[0]?.map(p => project(p, origin));
+    if (!outer || outer.length < 3) return [];
+    return [{
+      outer,
+      holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))),
+      heightM: building.heightM,
+    }];
+  }), [context, origin]);
+
+  const extrude = (footprint: (typeof footprints)[number]) => {
+    const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
+      depth: footprint.heightM, bevelEnabled: false, steps: 1, curveSegments: 1,
+    });
+    geometry.rotateX(-Math.PI / 2);
+    return geometry;
+  };
+
+  // All mapped buildings remain visible, including those inside a study boundary.
+  const buildings = useMemo(() => mergeAndDispose(footprints.map(extrude)), [footprints]);
+
+  /*
+   * Buildings that fall inside the study boundary, drawn again on top in their
+   * own colour. The study is a hypothetical redevelopment and the model never
+   * assumes demolition, so an existing building standing in the proposal is a
+   * conflict for the user to resolve. Rendering it identically to untouched
+   * context made that read as the massing clipping through scenery.
+   *
+   * polygonOffset lets the overlay win the depth test against the identical
+   * geometry in the base mesh instead of z-fighting with it.
+   */
+  const overlapping = useMemo(
+    () => mergeAndDispose(footprints.filter(f => polygonsOverlap(f.outer, plot)).map(extrude)),
+    [footprints, plot],
+  );
   const roads = useMemo(() => {
     const positions: number[] = [];
     for (const road of context.roads) {
@@ -43,6 +67,7 @@ function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenar
     return geometry;
   }, [context, origin]);
   useEffect(() => () => buildings.dispose(), [buildings]);
+  useEffect(() => () => overlapping.dispose(), [overlapping]);
   useEffect(() => () => roads.dispose(), [roads]);
   return <>
     {/*
@@ -54,6 +79,12 @@ function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenar
     */}
     <mesh geometry={buildings} renderOrder={0}>
       <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading />
+    </mesh>
+    <mesh geometry={overlapping} renderOrder={0}>
+      <meshStandardMaterial
+        color="#8a7a63" roughness={0.9} flatShading
+        polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}
+      />
     </mesh>
     <mesh geometry={roads} renderOrder={0}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
   </>;
@@ -169,7 +200,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]}>
           <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color="#19272c" roughness={1} />
         </mesh>
-        {showContext && <ContextMesh context={context} origin={scenario.origin} />}
+        {showContext && <ContextMesh context={context} origin={scenario.origin} plot={plot} />}
         <FacingRoad road={scenario.road} origin={scenario.origin} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
         <Massing plates={scheme?.floors ?? emptyPlates} />

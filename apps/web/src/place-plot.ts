@@ -1,6 +1,7 @@
-import type { ContextRoad, LonLat, Point2, RoadInput, SiteContext } from '@sitelens/domain';
-import { polygonArea, project, unproject } from '@sitelens/engine';
+import type { Bounds2, ContextRoad, LonLat, Point2, RoadInput, SiteContext } from '@sitelens/domain';
+import { boundsMinDistance, pointToSegmentDistance, polygonArea, project, unproject } from '@sitelens/engine';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
+import { SpatialGrid } from './spatial-index';
 
 export type PlacementResult =
   | { ok: true; ring: LonLat[]; road: RoadInput; areaM2: number }
@@ -50,6 +51,67 @@ export function medianPresetAreaM2(context: Pick<SiteContext, 'presets'>, origin
   return areas[Math.floor(areas.length / 2)]!;
 }
 
+interface ProjectedRoadSegment {
+  road: ContextRoad;
+  from: LonLat;
+  to: LonLat;
+  a: Point2;
+  b: Point2;
+  lengthSquared: number;
+  bounds: Bounds2;
+}
+
+interface RoadSpatialCache {
+  segments: ProjectedRoadSegment[];
+  grid: SpatialGrid<ProjectedRoadSegment>;
+}
+
+const roadCacheByContext = new WeakMap<SiteContext, Map<string, RoadSpatialCache>>();
+
+function getRoadSpatialCache(context: SiteContext, origin: LonLat): RoadSpatialCache {
+  const originKey = `${origin[0]},${origin[1]}`;
+  let byOrigin = roadCacheByContext.get(context);
+  if (!byOrigin) {
+    byOrigin = new Map();
+    roadCacheByContext.set(context, byOrigin);
+  }
+  const cached = byOrigin.get(originKey);
+  if (cached) return cached;
+  const segments: ProjectedRoadSegment[] = [];
+  const grid = new SpatialGrid<ProjectedRoadSegment>(50);
+  for (const road of context.roads) {
+    if (!isFrontageCandidate(road)) continue;
+    const projected = road.line.map(point => project(point, origin));
+    for (let index = 1; index < projected.length; index += 1) {
+      const a = projected[index - 1]!;
+      const b = projected[index]!;
+      const lengthSquared = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      if (lengthSquared < 1e-6) continue;
+      const bounds: Bounds2 = {
+        minX: Math.min(a.x, b.x),
+        minY: Math.min(a.y, b.y),
+        maxX: Math.max(a.x, b.x),
+        maxY: Math.max(a.y, b.y),
+      };
+      const entry: ProjectedRoadSegment = {
+        road,
+        from: road.line[index - 1]!,
+        to: road.line[index]!,
+        a,
+        b,
+        lengthSquared,
+        bounds,
+      };
+      segments.push(entry);
+      grid.insert(bounds, entry);
+    }
+  }
+  const built: RoadSpatialCache = { segments, grid };
+  if (byOrigin.size >= 8) byOrigin.clear();
+  byOrigin.set(originKey, built);
+  return built;
+}
+
 interface RoadSegment {
   road: ContextRoad;
   from: LonLat;
@@ -58,20 +120,46 @@ interface RoadSegment {
 }
 
 function nearestFrontageSegment(click: Point2, context: SiteContext): RoadSegment | null {
-  let best: RoadSegment | null = null;
-  for (const road of context.roads) {
-    if (!isFrontageCandidate(road)) continue;
-    for (let index = 1; index < road.line.length; index++) {
-      const from = project(road.line[index - 1]!, context.origin);
-      const to = project(road.line[index]!, context.origin);
-      const lengthSquared = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
-      if (lengthSquared < 1e-6) continue;
-      const t = Math.max(0, Math.min(1, ((click.x - from.x) * (to.x - from.x) + (click.y - from.y) * (to.y - from.y)) / lengthSquared));
-      const distanceM = Math.hypot(click.x - from.x - t * (to.x - from.x), click.y - from.y - t * (to.y - from.y));
-      if (!best || distanceM < best.distanceM) best = { road, from: road.line[index - 1]!, to: road.line[index]!, distanceM };
+  const { grid } = getRoadSpatialCache(context, context.origin);
+  const found = grid.nearest<ProjectedRoadSegment>(
+    click,
+    seg => ({ distanceM: pointToSegmentDistance(click, seg.a, seg.b), result: seg }),
+    MAX_ROAD_SEARCH_M,
+  );
+  if (!found) return null;
+  return {
+    road: found.result.road,
+    from: found.result.from,
+    to: found.result.to,
+    distanceM: found.distanceM,
+  };
+}
+
+/**
+ * Nearest frontage candidate roads to a local point, reusing the cached
+ * projected segment index instead of re-projecting every road on each edit.
+ */
+export function nearestFrontageRoads(
+  context: SiteContext,
+  origin: LonLat,
+  center: Point2,
+  limit = 30,
+): Array<ContextRoad & { distance: number; a: LonLat; b: LonLat }> {
+  const { segments } = getRoadSpatialCache(context, origin);
+  const bestByRoad = new Map<string, { road: ContextRoad; distance: number; a: LonLat; b: LonLat }>();
+  for (const seg of segments) {
+    if (seg.lengthSquared < 4) continue;
+    const current = bestByRoad.get(seg.road.id);
+    if (current && boundsMinDistance(center, seg.bounds) >= current.distance) continue;
+    const distance = pointToSegmentDistance(center, seg.a, seg.b);
+    if (!current || distance < current.distance) {
+      bestByRoad.set(seg.road.id, { road: seg.road, distance, a: seg.from, b: seg.to });
     }
   }
-  return best;
+  return [...bestByRoad.values()]
+    .sort((left, right) => left.distance - right.distance)
+    .slice(0, limit)
+    .map(entry => ({ ...entry.road, distance: entry.distance, a: entry.a, b: entry.b }));
 }
 
 /** Four corners of the road-oriented rectangle around `base`, in ring order. */

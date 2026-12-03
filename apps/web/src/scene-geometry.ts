@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { FloorPlate, Point2, Polygon2 } from '@sitelens/domain';
+import type { FloorPlate, LandUseArea, LonLat, Point2, Polygon2 } from '@sitelens/domain';
+import { boundsOverlap, pointInRing, project, ringArea, ringBounds } from '@sitelens/engine';
+import { LAND_USE_COLOR } from './land-use-style';
 
 /** Display conversion only: engine (east, north, elevation) → Three (x, y, -z). */
 export function makeShape(polygon: Polygon2): THREE.Shape {
@@ -18,6 +20,45 @@ export function mergeAndDispose(parts: THREE.BufferGeometry[]): THREE.BufferGeom
   } finally {
     for (const part of parts) part.dispose();
   }
+}
+
+/**
+ * Mapped land use on the flat ground, in the same local metre frame as the
+ * buildings. Preserve holes and source order, including overlapping regions;
+ * untagged ground gets no geometry. Vertex colours keep this in one mesh.
+ */
+export function buildLandUseGeometry(areas: readonly LandUseArea[] | null | undefined, origin: LonLat): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const area of areas ?? []) {
+    const outer = area.rings[0];
+    if (!outer || outer.length < 3) continue;
+    const projectedOuter = outer.map(point => project(point, origin));
+    if (ringArea(projectedOuter) <= 1e-4) continue;
+    const projectedHoles = area.rings
+      .slice(1)
+      .map(ring => ring.map(point => project(point, origin)))
+      .filter(ring => ring.length >= 3 && ringArea(ring) > 1e-4);
+    const geometry = new THREE.ShapeGeometry(makeShape({
+      outer: projectedOuter,
+      holes: projectedHoles,
+    }));
+    const position = geometry.getAttribute('position');
+    if (!position || position.count === 0) {
+      geometry.dispose();
+      continue;
+    }
+    const color = new THREE.Color(LAND_USE_COLOR[area.class] ?? LAND_USE_COLOR.other);
+    const count = position.count;
+    const colors = new Float32Array(count * 3);
+    for (let vertex = 0; vertex < count; vertex += 1) color.toArray(colors, vertex * 3);
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    parts.push(geometry);
+  }
+  const geometry = mergeAndDispose(parts);
+  geometry.rotateX(-Math.PI / 2);
+  // Above the base plane (-0.05 m), below roads (0.09 m) and study markings.
+  geometry.translate(0, 0.01, 0);
+  return geometry;
 }
 
 /** Retain every floor outline and hole. The renderer never derives a new floor area. */
@@ -53,17 +94,6 @@ function segmentsCross(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
   return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
 }
 
-export function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const a = ring[i]!;
-    const b = ring[j]!;
-    if (a.y > point.y !== b.y > point.y
-      && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
-}
-
 /**
  * Whether two closed rings share any area. Used to tell existing buildings that
  * fall inside a study boundary from untouched context, so an overlap reads as
@@ -71,6 +101,9 @@ export function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
  */
 export function polygonsOverlap(left: readonly Point2[], right: readonly Point2[]): boolean {
   if (left.length < 3 || right.length < 3) return false;
+  const leftBox = ringBounds(left);
+  const rightBox = ringBounds(right);
+  if (!leftBox || !rightBox || !boundsOverlap(leftBox, rightBox)) return false;
   for (let i = 0; i < left.length; i += 1) {
     const a = left[i]!;
     const b = left[(i + 1) % left.length]!;
@@ -159,15 +192,19 @@ export function buildEnvelopeOutline(plates: readonly FloorPlate[]): EnvelopeGeo
 
   // Holes stay out of the loops on purpose: a courtyard loop inside the shell
   // reads as another dangling strand, and the translucent tier walls already
-  // carry the court. The standoff keeps each loop in front of the translucent
-  // shell so a loop can never z-sink into the surface it describes.
+  // carry the court. Include every buildable island polygon so split concave
+  // plots keep complete silhouette loops.
   const positions: number[] = [];
-  const basePolygon = sampled[0]?.plate.polygons[0];
-  if (basePolygon && basePolygon.outer.length >= 3) pushLoop(positions, basePolygon.outer, sampled[0]!.plate.elevationM + LOOP_STANDOFF_M);
-  const breakRun = sampled[1];
-  if (breakRun?.plate.polygons[0] && breakRun.plate.polygons[0].outer.length >= 3) pushLoop(positions, breakRun.plate.polygons[0].outer, breakRun.plate.elevationM + LOOP_STANDOFF_M);
+  const pushPlateLoops = (plate: FloorPlate | undefined, y: number) => {
+    if (!plate) return;
+    for (const polygon of plate.polygons) {
+      if (polygon.outer.length >= 3) pushLoop(positions, polygon.outer, y);
+    }
+  };
+  if (sampled[0]) pushPlateLoops(sampled[0].plate, sampled[0].plate.elevationM + LOOP_STANDOFF_M);
+  if (sampled[1]) pushPlateLoops(sampled[1].plate, sampled[1].plate.elevationM + LOOP_STANDOFF_M);
   const top = plates[plates.length - 1];
-  if (top?.polygons[0] && top.polygons[0].outer.length >= 3) pushLoop(positions, top.polygons[0].outer, top.elevationM + top.heightM + LOOP_STANDOFF_M);
+  if (top) pushPlateLoops(top, top.elevationM + top.heightM + LOOP_STANDOFF_M);
   const loops = new THREE.BufferGeometry();
   loops.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import type { LonLat } from '@sitelens/domain';
+import type { LonLat, Point2 } from '@sitelens/domain';
 import { silomAmenities, type AmenitiesLayer, type AmenityCategory, type AmenityPoint } from '@sitelens/data';
-import { project } from '@sitelens/engine';
+import { project, ringCentroid } from '@sitelens/engine';
 import { number } from './format';
 
 /**
@@ -9,8 +9,8 @@ import { number } from './format';
  *
  * Order is what matters most for a home, not the fetch order: the metro first
  * (the product premise), then open air and daily needs, then the rest. The
- * panel computes from the editable plot on every render, so a moved boundary
- * moves the numbers. Distance is a straight line from the study polygon's
+ * panel computes from the editable plot, so a moved boundary moves the
+ * numbers. Distance is a straight line from the study polygon's
  * vertex mean to each mapped point; a routed walk is a different product and
  * this one must not imply it computed one.
  */
@@ -53,31 +53,46 @@ export interface NeighbourhoodRow {
   distanceM: number | null;
 }
 
-/** The mean of the projected vertices; a polygon's centre for this lens. */
-export function studyMidpoint(plot: LonLat[], origin: LonLat): { x: number; y: number } | null {
-  if (!plot.length) return null;
-  let x = 0;
-  let y = 0;
-  for (const point of plot) {
-    const local = project(point, origin);
-    x += local.x;
-    y += local.y;
-  }
-  return { x: x / plot.length, y: y / plot.length };
+interface ProjectedAmenity {
+  point: AmenityPoint;
+  local: Point2;
 }
 
-export function nearestAmenity(
-  midpoint: { x: number; y: number },
-  origin: LonLat,
+const projectedAmenityBuckets = new WeakMap<
+  readonly AmenityPoint[],
+  Map<string, Map<AmenityCategory, ProjectedAmenity[]>>
+>();
+
+function getAmenityBuckets(
   points: readonly AmenityPoint[],
-): { point: AmenityPoint; distanceM: number } | null {
-  let nearest: { point: AmenityPoint; distanceM: number } | null = null;
-  for (const point of points) {
-    const local = project(point.lonLat, origin);
-    const distanceM = Math.hypot(local.x - midpoint.x, local.y - midpoint.y);
-    if (!nearest || distanceM < nearest.distanceM) nearest = { point, distanceM };
+  origin: LonLat,
+): Map<AmenityCategory, ProjectedAmenity[]> {
+  const originKey = `${origin[0]},${origin[1]}`;
+  let byOrigin = projectedAmenityBuckets.get(points);
+  if (!byOrigin) {
+    byOrigin = new Map();
+    projectedAmenityBuckets.set(points, byOrigin);
   }
-  return nearest;
+  const cached = byOrigin.get(originKey);
+  if (cached) return cached;
+  const buckets = new Map<AmenityCategory, ProjectedAmenity[]>();
+  for (const point of points) {
+    let list = buckets.get(point.category);
+    if (!list) {
+      list = [];
+      buckets.set(point.category, list);
+    }
+    list.push({ point, local: project(point.lonLat, origin) });
+  }
+  if (byOrigin.size >= 8) byOrigin.clear();
+  byOrigin.set(originKey, buckets);
+  return buckets;
+}
+
+/** The mean of the projected vertices; a polygon's centre for this lens. */
+export function studyMidpoint(plot: LonLat[], origin: LonLat): Point2 | null {
+  if (!plot.length) return null;
+  return ringCentroid(plot.map(point => project(point, origin)));
 }
 
 /** Walking-time prose at the stated pace: whole minutes, or under a minute. */
@@ -93,14 +108,21 @@ export function neighbourhoodRows(
   points: readonly AmenityPoint[],
 ): NeighbourhoodRow[] {
   const midpoint = studyMidpoint(plot, origin);
+  const buckets = midpoint ? getAmenityBuckets(points, origin) : null;
   return CATEGORY_ORDER.map(category => {
-    const candidates = points.filter(point => point.category === category);
-    const nearest = midpoint ? nearestAmenity(midpoint, origin, candidates) : null;
+    const candidates = buckets?.get(category);
+    let best: { point: AmenityPoint; distanceM: number } | null = null;
+    if (midpoint && candidates) {
+      for (const entry of candidates) {
+        const distanceM = Math.hypot(entry.local.x - midpoint.x, entry.local.y - midpoint.y);
+        if (!best || distanceM < best.distanceM) best = { point: entry.point, distanceM };
+      }
+    }
     return {
       category,
       label: CATEGORY_LABEL[category],
-      nearest: nearest?.point ?? null,
-      distanceM: nearest ? Math.round(nearest.distanceM) : null,
+      nearest: best?.point ?? null,
+      distanceM: best ? Math.round(best.distanceM) : null,
     };
   });
 }

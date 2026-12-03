@@ -1,11 +1,101 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import type { FloorPlate, Point2 } from '@sitelens/domain';
-import { polygonsArea } from '@sitelens/engine';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, classifyFootprint, polygonsOverlap } from './scene-geometry';
+import type { FloorPlate, LandUseArea, LonLat, Point2 } from '@sitelens/domain';
+import { polygonsArea, unproject } from '@sitelens/engine';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, classifyFootprint, polygonsOverlap } from './scene-geometry';
+import { LAND_USE_COLOR } from './land-use-style';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
   [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+
+describe('mapped land use in 3D', () => {
+  const origin: LonLat = [100.528, 13.7285];
+  const area = (klass: LandUseArea['class'], rings: Point2[][]): LandUseArea => ({
+    id: `synthetic-${klass}`, class: klass, sourceTag: klass,
+    rings: rings.map(ring => ring.map(point => unproject(point, origin))),
+    provenance: { sourceId: 'test', method: 'synthetic', evidence: 'assumed', note: 'Synthetic display test geometry.' },
+  });
+
+  it('keeps holes, concave boundaries and unmapped ground out of the color layer', () => {
+    const geometry = buildLandUseGeometry([
+      area('residential', [box(0, 0, 20, 20), box(5, 5, 15, 15)]),
+      area('commercial', [[{ x: 30, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 5 }, { x: 35, y: 5 }, { x: 35, y: 20 }, { x: 30, y: 20 }]]),
+    ], origin);
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geometry, material);
+    const covers = (east: number, north: number) => new THREE.Raycaster(
+      new THREE.Vector3(east, 10, -north), new THREE.Vector3(0, -1, 0),
+    ).intersectObject(mesh).length > 0;
+    expect(covers(2, 18)).toBe(true);
+    expect(covers(10, 10), 'the courtyard stays uncolored').toBe(false);
+    expect(covers(32, 18), 'north maps to negative scene Z').toBe(true);
+    expect(covers(45, 15), 'the concave notch stays uncolored').toBe(false);
+    expect(covers(25, 10), 'no inferred fill between mapped regions').toBe(false);
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBeGreaterThan(-0.05);
+    expect(geometry.boundingBox!.max.y).toBeLessThan(0.09);
+    material.dispose();
+    geometry.dispose();
+  });
+
+  it('retains the map palette for each region after batching', () => {
+    const geometry = buildLandUseGeometry([
+      area('residential', [box(0, 0, 10, 10)]),
+      area('commercial', [box(20, 0, 30, 10)]),
+    ], origin);
+    const positions = geometry.getAttribute('position');
+    const colors = geometry.getAttribute('color');
+    expect(colors.count).toBe(positions.count);
+    expect(geometry.groups).toHaveLength(0);
+    for (let vertex = 0; vertex < positions.count; vertex += 1) {
+      const klass = positions.getX(vertex) < 15 ? 'residential' : 'commercial';
+      expect(`#${new THREE.Color().fromBufferAttribute(colors, vertex).getHexString()}`).toBe(LAND_USE_COLOR[klass]);
+    }
+    geometry.dispose();
+  });
+
+  it('accepts a closed ring whose first vertex is repeated', () => {
+    const closed = buildLandUseGeometry([area('green', [[
+      { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 0 },
+    ]])], origin);
+    expect(closed.getAttribute('position')?.count ?? 0).toBeGreaterThan(0);
+    closed.dispose();
+  });
+
+  it('does not fabricate regions for absent or collapsed outer rings', () => {
+    for (const areas of [
+      [],
+      [area('residential', []), area('commercial', [[{ x: 0, y: 0 }, { x: 1, y: 1 }]])],
+      [area('commercial', [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }]])],
+    ]) {
+      const geometry = buildLandUseGeometry(areas, origin);
+      expect(geometry.getAttribute('position')?.count ?? 0).toBe(0);
+      geometry.dispose();
+    }
+  });
+
+  it('emits envelope loops for every disjoint island on multi-polygon plates', () => {
+    const plate: FloorPlate = {
+      level: 1,
+      elevationM: 0,
+      heightM: 3.5,
+      areaM2: 200,
+      polygons: [
+        { outer: box(0, 0, 10, 10), holes: [] },
+        { outer: box(25, 0, 35, 10), holes: [] },
+      ],
+    };
+    const outline = buildEnvelopeOutline([plate]);
+    const pos = outline.loops.getAttribute('position');
+    let hasRightIsland = false;
+    for (let i = 0; i < pos.count; i += 1) {
+      if (pos.getX(i) >= 24.5) { hasRightIsland = true; break; }
+    }
+    expect(hasRightIsland).toBe(true);
+    outline.shell.dispose();
+    outline.loops.dispose();
+  });
+});
 
 /**
  * Marking existing buildings that stand inside a study boundary depends

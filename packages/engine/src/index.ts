@@ -1,4 +1,21 @@
 export { project, unproject, PROJECTED_CRS, isValidLonLat } from './projection';
-export { polygonArea, polygonsArea, intersectPolygons } from './geometry';
+export {
+  polygonArea,
+  polygonsArea,
+  ringArea,
+  ringCentroid,
+  pointToSegmentDistance,
+  pointInRing,
+  ringBounds,
+  polygonBounds,
+  boundsOverlap,
+  boundsMinDistance,
+  intersectPolygons,
+} from './geometry';
 export { evaluateScenario, ENGINE_VERSION, ASSESSMENT_SCHEMA_VERSION, PROGRAM_CHECK_IDS } from './evaluate';
-export { breakdownUsableArea } from './usable-area';
+export {
+  breakdownUsableArea,
+  type UsableAreaRegion,
+  type UsableAreaBreakdown,
+  type UsableAreaResult,
+} from './usable-area';

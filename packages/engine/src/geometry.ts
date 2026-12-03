@@ -1,4 +1,4 @@
-import type { Point2, Polygon2 } from '@sitelens/domain';
+import type { Bounds2, Point2, Polygon2 } from '@sitelens/domain';
 import * as ClipperNamespace from 'clipper-lib';
 import * as PolygonClippingNamespace from 'polygon-clipping';
 import type {
@@ -18,12 +18,7 @@ export const COORD_EPS_M = 1e-6;
 export const MIN_AREA_M2 = 1e-6;
 export const CLIPPER_SCALE = 1000;
 
-export interface Bounds2 {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-}
+export type { Bounds2 };
 
 export interface PolygonValidationOptions {
   rejectCollinear: boolean;
@@ -105,6 +100,72 @@ export function clonePolygon(polygon: Polygon2): Polygon2 {
 
 export function clonePolygons(polygons: readonly Polygon2[]): Polygon2[] {
   return polygons.map(clonePolygon);
+}
+
+export function ringBounds(ring: readonly Point2[]): Bounds2 | null {
+  if (ring.length === 0) return null;
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const point of ring) {
+    if (point.x < minX) minX = point.x;
+    if (point.y < minY) minY = point.y;
+    if (point.x > maxX) maxX = point.x;
+    if (point.y > maxY) maxY = point.y;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+export function boundsOverlap(a: Bounds2, b: Bounds2, margin = 0): boolean {
+  return (
+    a.minX <= b.maxX + margin &&
+    a.maxX + margin >= b.minX &&
+    a.minY <= b.maxY + margin &&
+    a.maxY + margin >= b.minY
+  );
+}
+
+export function boundsMinDistance(point: Point2, bounds: Bounds2): number {
+  const dx = point.x < bounds.minX ? bounds.minX - point.x : point.x > bounds.maxX ? point.x - bounds.maxX : 0;
+  const dy = point.y < bounds.minY ? bounds.minY - point.y : point.y > bounds.maxY ? point.y - bounds.maxY : 0;
+  return Math.hypot(dx, dy);
+}
+
+export function ringCentroid(ring: readonly Point2[]): Point2 {
+  if (ring.length === 0) return { x: 0, y: 0 };
+  let x = 0;
+  let y = 0;
+  for (const point of ring) {
+    x += point.x;
+    y += point.y;
+  }
+  return { x: x / ring.length, y: y / ring.length };
+}
+
+export function pointToSegmentDistance(point: Point2, a: Point2, b: Point2): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared <= 1e-12) return distanceM(point, a);
+  const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared));
+  return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+}
+
+/** Ray-casting containment test against one closed ring. */
+export function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const a = ring[i]!;
+    const b = ring[j]!;
+    if (
+      a.y > point.y !== b.y > point.y &&
+      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
 
 export function polygonBounds(polygons: readonly Polygon2[]): Bounds2 | null {
@@ -389,10 +450,6 @@ export function validatePolygon(
   return { valid: reasons.length === 0, reasons, areaM2 };
 }
 
-export function isUsablePolygon(polygon: Polygon2): boolean {
-  return validatePolygon(polygon, GENERATED_VALIDATION).valid;
-}
-
 function pathFromRing(ring: readonly Point2[]): ClipperNamespace.Path {
   const path: ClipperNamespace.Path = [];
   for (const point of ring) {
@@ -608,7 +665,7 @@ export function clipPolygonsByHalfPlane(
   const bounds = polygonBounds(polygons);
   if (!bounds) return [];
   let maxTangent = 1;
-  let maxDepth = 0;
+  let maxDepth = Number.NEGATIVE_INFINITY;
   for (const polygon of polygons) {
     for (const ring of [polygon.outer, ...polygon.holes]) {
       for (const point of ring) {
@@ -619,6 +676,7 @@ export function clipPolygonsByHalfPlane(
       }
     }
   }
+  if (maxDepth <= plane.minDistanceM - COORD_EPS_M) return [];
   const extent = Math.max(
     100,
     4 * (maxTangent + Math.abs(plane.minDistanceM) + Math.max(0, maxDepth - plane.minDistanceM) + 10),
@@ -641,12 +699,6 @@ export function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   const rounded = Math.round(value * factor) / factor;
   return Object.is(rounded, -0) ? 0 : rounded;
-}
-
-function ringKey(ring: readonly Point2[]): string {
-  return JSON.stringify(
-    ring.map((point) => [roundTo(point.x, 6), roundTo(point.y, 6)]),
-  );
 }
 
 export function polygonKey(polygon: Polygon2): string {

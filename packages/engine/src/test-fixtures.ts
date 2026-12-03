@@ -1,5 +1,4 @@
 import type {
-  BuildingUse,
   Evidence,
   LonLat,
   Point2,
@@ -125,8 +124,4 @@ export function makeScenario(options: ScenarioFixtureOptions = {}): Scenario {
     program: makeProgram(options.program),
     rules: makeRules(options.rules),
   };
-}
-
-export function withUse(use: BuildingUse): Partial<Program> {
-  return { use };
 }

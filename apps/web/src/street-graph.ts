@@ -1,5 +1,6 @@
 import { project } from '@sitelens/engine';
 import type { ContextRoad, LonLat, Point2, SiteContext } from '@sitelens/domain';
+import { SpatialGrid } from './spatial-index';
 
 /**
  * A walkable graph of the mapped street network, in EPSG:32647 local metres
@@ -16,6 +17,8 @@ export interface StreetGraph {
   adjacency: number[][];
   /** Street name per node pair key, for telling the user where they stand. */
   names: Map<string, string>;
+  /** Spatial index over undirected edges for fast O(1)-amortized snapping. */
+  edgeGrid: SpatialGrid<readonly [number, number]>;
 }
 
 /** Position along one directed edge. `t` runs 0 at `from` to 1 at `to`. */
@@ -23,6 +26,13 @@ export interface StreetPosition {
   from: number;
   to: number;
   t: number;
+}
+
+/** Canonical street-walker camera pose shared across SceneView, MiniMap, and App. */
+export interface WalkerPose {
+  position: LonLat;
+  yaw: number;
+  street?: string | null;
 }
 
 /**
@@ -43,6 +53,7 @@ export function buildStreetGraph(context: SiteContext, origin: LonLat): StreetGr
   const index = new Map<string, number>();
   const adjacency: number[][] = [];
   const names = new Map<string, string>();
+  const edgeGrid = new SpatialGrid<readonly [number, number]>(40);
 
   const nodeFor = (point: Point2): number => {
     const id = key(point);
@@ -62,12 +73,28 @@ export function buildStreetGraph(context: SiteContext, origin: LonLat): StreetGr
       const a = nodeFor(line[step - 1]!);
       const b = nodeFor(line[step]!);
       if (a === b) continue;
+      const edgeId = edgeKey(a, b);
+      const added = !names.has(edgeId);
       if (!adjacency[a]!.includes(b)) adjacency[a]!.push(b);
       if (!adjacency[b]!.includes(a)) adjacency[b]!.push(a);
-      names.set(edgeKey(a, b), road.name);
+      names.set(edgeId, road.name);
+      if (added) {
+        const pa = nodes[a]!;
+        const pb = nodes[b]!;
+        const [from, to] = a < b ? [a, b] : [b, a];
+        edgeGrid.insert(
+          {
+            minX: Math.min(pa.x, pb.x),
+            minY: Math.min(pa.y, pb.y),
+            maxX: Math.max(pa.x, pb.x),
+            maxY: Math.max(pa.y, pb.y),
+          },
+          [from, to] as const,
+        );
+      }
     }
   }
-  return { nodes, adjacency, names };
+  return { nodes, adjacency, names, edgeGrid };
 }
 
 const distance = (a: Point2, b: Point2) => Math.hypot(b.x - a.x, b.y - a.y);
@@ -84,15 +111,11 @@ function projectOnSegment(point: Point2, a: Point2, b: Point2): { t: number; gap
 
 /** The closest point on the network to a target, or null on an empty graph. */
 export function startPosition(graph: StreetGraph, target: Point2): StreetPosition | null {
-  let best: { position: StreetPosition; gapM: number } | null = null;
-  for (let from = 0; from < graph.nodes.length; from += 1) {
-    for (const to of graph.adjacency[from]!) {
-      if (to < from) continue;
-      const { t, gapM } = projectOnSegment(target, graph.nodes[from]!, graph.nodes[to]!);
-      if (!best || gapM < best.gapM) best = { position: { from, to, t }, gapM };
-    }
-  }
-  return best?.position ?? null;
+  const best = graph.edgeGrid.nearest<StreetPosition>(target, ([from, to]) => {
+    const { t, gapM } = projectOnSegment(target, graph.nodes[from]!, graph.nodes[to]!);
+    return { distanceM: gapM, result: { from, to, t } };
+  });
+  return best?.result ?? null;
 }
 
 export function positionPoint(graph: StreetGraph, position: StreetPosition): Point2 {
@@ -121,18 +144,27 @@ function angleDifference(a: number, b: number): number {
 const headingBetween = (graph: StreetGraph, from: number, to: number) =>
   Math.atan2(graph.nodes[to]!.y - graph.nodes[from]!.y, graph.nodes[to]!.x - graph.nodes[from]!.x);
 
-/** The branch at `node` closest to `desiredHeading`, preferring not to double back. */
+/**
+ * The branch at `node` closest to `desiredHeading`, preferring not to double
+ * back. At a dead end, only turns around when the walker is actually facing
+ * back out of the alley; facing into the dead end stops cleanly instead of
+ * silently reversing direction.
+ */
 function chooseBranch(graph: StreetGraph, node: number, cameFrom: number, desiredHeading: number): number | null {
   const all = graph.adjacency[node]!;
   const onward = all.filter(candidate => candidate !== cameFrom);
-  const pool = onward.length ? onward : all;
-  if (!pool.length) return null;
-  return pool.reduce((best, candidate) =>
-    angleDifference(headingBetween(graph, node, candidate), desiredHeading)
-      < angleDifference(headingBetween(graph, node, best), desiredHeading)
-      ? candidate
-      : best,
-  pool[0]!);
+  if (onward.length) {
+    return onward.reduce((best, candidate) =>
+      angleDifference(headingBetween(graph, node, candidate), desiredHeading)
+        < angleDifference(headingBetween(graph, node, best), desiredHeading)
+        ? candidate
+        : best,
+    onward[0]!);
+  }
+  if (!all.includes(cameFrom)) return null;
+  return angleDifference(headingBetween(graph, node, cameFrom), desiredHeading) < Math.PI / 2 - 1e-6
+    ? cameFrom
+    : null;
 }
 
 function advanceForward(
@@ -158,13 +190,11 @@ function advanceForward(
 }
 
 /**
- * Walk `distanceM` along the network, continuing through junctions onto the
- * branch closest to `desiredHeading`. Looking where you want to go and then
- * moving is how a street walker behaves, and it keeps turning on one control.
- *
- * Negative distance walks backwards, handled by flipping the edge and walking
- * forward, so only one traversal path has to be correct. `maxJunctions` caps
- * the walk so a degenerate graph cannot loop without end.
+ * Walk `distanceM` along the network, orienting along the edge direction that
+ * aligns with the walker's travel heading so turning 180° mid-street and
+ * pressing forward moves toward what the walker is looking at. Continues
+ * through junctions onto the branch closest to `travelHeading`, and stops
+ * cleanly at dead ends when facing into them.
  */
 export function advance(
   graph: StreetGraph,
@@ -173,11 +203,54 @@ export function advance(
   desiredHeading: number,
   maxJunctions = 8,
 ): StreetPosition {
-  if (!graph.nodes.length) return position;
-  if (distanceM < 0) {
-    const flipped = { from: position.to, to: position.from, t: 1 - position.t };
-    const walked = advanceForward(graph, flipped, -distanceM, desiredHeading + Math.PI, maxJunctions);
-    return { from: walked.to, to: walked.from, t: 1 - walked.t };
+  if (!graph.nodes.length || distanceM === 0) return position;
+  const travelHeading = distanceM >= 0 ? desiredHeading : desiredHeading + Math.PI;
+  const stepM = Math.abs(distanceM);
+  const edgeHeading = positionHeading(graph, position);
+  const length = distance(graph.nodes[position.from]!, graph.nodes[position.to]!);
+  const remainingToEnd = (1 - position.t) * length;
+  let shouldFlip = angleDifference(edgeHeading, travelHeading) > Math.PI / 2 + 1e-6;
+  // When approaching a junction within one step and facing an obtuse side
+  // street (e.g. 100°), enter the junction rather than reversing mid-block.
+  if (shouldFlip && remainingToEnd < stepM) {
+    const nextAtEnd = chooseBranch(graph, position.to, position.from, travelHeading);
+    if (
+      nextAtEnd !== null &&
+      nextAtEnd !== position.from &&
+      angleDifference(headingBetween(graph, position.to, nextAtEnd), travelHeading) <
+        angleDifference(headingBetween(graph, position.to, position.from), travelHeading)
+    ) {
+      shouldFlip = false;
+    }
   }
-  return advanceForward(graph, position, distanceM, desiredHeading, maxJunctions);
+  const oriented = shouldFlip
+    ? { from: position.to, to: position.from, t: 1 - position.t }
+    : position;
+  return advanceForward(graph, oriented, stepM, travelHeading, maxJunctions);
+}
+
+/**
+ * Advance along the street graph while avoiding landing inside solid obstacles
+ * (existing building footprints or the proposed study massing). Probes ahead
+ * past minor corner/arcade intrusions; holds at the last clear position if
+ * still obstructed, or allows escape movement when starting inside an obstacle.
+ */
+export function advanceAvoiding(
+  graph: StreetGraph,
+  position: StreetPosition,
+  distanceM: number,
+  desiredHeading: number,
+  isBlocked: (point: Point2) => boolean,
+): StreetPosition {
+  const candidate = advance(graph, position, distanceM, desiredHeading);
+  if (!isBlocked(positionPoint(graph, candidate))) return candidate;
+  const sign = distanceM >= 0 ? 1 : -1;
+  // Probe past minor footpath/corner/arcade intrusions along the same road.
+  for (const extraM of [4, 8, 12, 20]) {
+    const cleared = advance(graph, candidate, sign * extraM, desiredHeading);
+    if (!isBlocked(positionPoint(graph, cleared))) return cleared;
+  }
+  // If already standing inside an obstacle, step anyway so the walker can escape.
+  if (isBlocked(positionPoint(graph, position))) return candidate;
+  return position;
 }

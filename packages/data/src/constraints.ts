@@ -1,4 +1,4 @@
-import type { Evidence, LonLat } from '@sitelens/domain';
+import type { Evidence, LonLat, Point2, SourceReference } from '@sitelens/domain';
 import railFixtureJson from './constraints-rail.json';
 
 /**
@@ -44,10 +44,8 @@ export interface FoundationNote {
   approxHeightM: number;
 }
 
-export interface LocalPoint {
-  x: number;
-  y: number;
-}
+/** Alias of canonical Point2 from @sitelens/domain to avoid schema duplication. */
+export type LocalPoint = Point2;
 
 export interface RailFixtureLine {
   id: string;
@@ -90,15 +88,7 @@ export interface RailFixture {
   lines: RailFixtureLine[];
   shafts: RailFixtureShaft[];
   stations: RailFixtureStation[];
-  sources: {
-    id: string;
-    title: string;
-    url?: string;
-    publisher: string;
-    license?: string;
-    retrievedAt?: string;
-    note?: string;
-  }[];
+  sources: SourceReference[];
   attribution: string;
   dataTimestamp: string;
 }
@@ -662,7 +652,7 @@ export interface ConstraintInput {
   plot: LonLat[];
   origin: LonLat;
   /** Projects EPSG:4326 to origin-relative EPSG:32647 local metres. */
-  toLocal: (lonLat: LonLat, origin: LonLat) => { x: number; y: number };
+  toLocal: (lonLat: LonLat, origin: LonLat) => Point2;
   fixture?: RailFixture;
 }
 

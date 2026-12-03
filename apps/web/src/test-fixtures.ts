@@ -25,21 +25,6 @@ export const box = (x0: number, y0: number, x1: number, y1: number): LonLat[] =>
   at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1),
 ];
 
-export function testBuilding(
-  id: string,
-  rings: LonLat[][],
-  extra: Partial<ContextBuilding> = {},
-): ContextBuilding {
-  return {
-    id,
-    rings,
-    heightM: 12,
-    heightEvidence: 'assumed',
-    provenance: provenance(`test building ${id}`),
-    ...extra,
-  };
-}
-
 export function testRoad(
   id: string,
   highway: string,

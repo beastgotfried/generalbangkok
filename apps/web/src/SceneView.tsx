@@ -2,18 +2,21 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type PointerEv
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
-import { intersectPolygons, polygonsArea, project, unproject } from '@sitelens/engine';
-import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, pointInRing, polygonsOverlap, REPLACED_FRACTION } from './scene-geometry';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { boundsOverlap, intersectPolygons, pointInRing, polygonsArea, project, ringBounds, ringCentroid, unproject } from '@sitelens/engine';
+import type { Assessment, Bounds2, FloorPlate, Point2, Polygon2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
 import {
-  advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
-  type StreetPosition,
+  advance, advanceAvoiding, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
+  type StreetPosition, type WalkerPose,
 } from './street-graph';
+import { SpatialGrid, WHEEL_PX_PER_LINE } from './spatial-index';
 
 interface Footprint {
   outer: Point2[];
   holes: Point2[][];
   heightM: number;
+  bounds: Bounds2;
 }
 
 /**
@@ -26,10 +29,13 @@ function projectFootprints(context: SiteContext, origin: Scenario['origin']): Fo
   return context.buildings.flatMap(building => {
     const outer = building.rings[0]?.map(p => project(p, origin));
     if (!outer || outer.length < 3) return [];
+    const bounds = ringBounds(outer);
+    if (!bounds) return [];
     return [{
       outer,
       holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))),
       heightM: building.heightM,
+      bounds,
     }];
   });
 }
@@ -74,6 +80,8 @@ function buildConflictPattern(): THREE.CanvasTexture {
 }
 
 function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+  const landUse = useMemo(() => buildLandUseGeometry(context.landUse ?? [], origin), [context.landUse, origin]);
+  useEffect(() => () => landUse.dispose(), [landUse]);
   const extrude = (footprint: Footprint, depth: number) => {
     const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
       depth, bevelEnabled: false, steps: 1, curveSegments: 1,
@@ -81,6 +89,13 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     geometry.rotateX(-Math.PI / 2);
     return geometry;
   };
+  // Extrude each context building once per snapshot so plot edits never rebuild
+  // 1,600+ ExtrudeGeometry instances on every drag.
+  const cachedPlainGeoms = useMemo(
+    () => footprints.map(footprint => applyGroundContact(extrude(footprint, footprint.heightM))),
+    [footprints],
+  );
+  useEffect(() => () => { for (const geometry of cachedPlainGeoms) geometry.dispose(); }, [cachedPlainGeoms]);
 
   /*
    * Every footprint gets exactly one treatment.
@@ -91,17 +106,6 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
    * legible without competing with what is proposed. A building only clipped
    * by the boundary is a genuine conflict, because the study is taking part of
    * someone else's land.
-   *
-   * Drawing the untouched set as "all footprints" put the overlapping ones on
-   * screen twice, solid grey underneath and tan on top. The coplanar pair
-   * z-fought into dotted diagonal seams across every roof and facade, and the
-   * ground outline was buried under the solid grey copy it was meant to
-   * replace. Drawing every conflict as a full-height tan mass hid the
-   * proposal behind someone else's tower: on the compact site the study read
-   * as a plant room standing on a tan roof. A conflict is now a flat tan
-   * footprint with a dashed ring over the part the boundary actually clips,
-   * so the conflict and its position stay legible while the proposal stays
-   * the only saturated full-height mass in the scene.
    */
   const { buildings, conflicting, conflictMarks, conflictFill, replacedOutline } = useMemo(() => {
     const plainParts: THREE.BufferGeometry[] = [];
@@ -116,32 +120,36 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
         positions.push(a.x, y, -a.y, b.x, y, -b.y);
       }
     };
-    for (const footprint of footprints) {
+    const plotBounds = ringBounds(plot);
+    for (let fpIndex = 0; fpIndex < footprints.length; fpIndex += 1) {
+      const footprint = footprints[fpIndex]!;
+      if (!plotBounds || !boundsOverlap(footprint.bounds, plotBounds)) {
+        plainParts.push(cachedPlainGeoms[fpIndex]!);
+        continue;
+      }
+      let clippedPolygons: Polygon2[] | null = null;
       const treatment = classifyFootprint(
         footprint, plot, polygonsOverlap,
         rings => polygonsArea(rings as never),
-        (outer, ring) => Math.abs(polygonsArea(
-          intersectPolygons([{ outer: outer as Point2[], holes: [] }], [{ outer: ring as Point2[], holes: [] }]),
-        )),
+        (outer, ring) => {
+          clippedPolygons = intersectPolygons([{ outer: outer as Point2[], holes: [] }], [{ outer: ring as Point2[], holes: [] }]);
+          return Math.abs(polygonsArea(clippedPolygons));
+        },
       );
-      if (treatment === 'plain') { plainParts.push(extrude(footprint, footprint.heightM)); continue; }
+      if (treatment === 'plain') { plainParts.push(cachedPlainGeoms[fpIndex]!); continue; }
       if (treatment === 'conflicting') {
         slabParts.push(extrude(footprint, CONFLICT_SLAB_M));
-        // A dashed ring around the whole footprint says a conflict exists even
-        // when the clipped region is a hair-thin sliver at this zoom; the ring
-        // over the clipped part says where exactly the study takes their land.
-        // WebGL line widths are 1 px, so the footprint ring is drawn twice at
-        // an outcrop to read as a deliberate dashed border instead of a stray
-        // hairline.
         for (let index = 0; index < footprint.outer.length; index += 1) {
           const a = footprint.outer[index]!;
           const b = footprint.outer[(index + 1) % footprint.outer.length]!;
-          const nx = -(b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
-          const ny = (b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
+          const edgeLength = Math.hypot(b.x - a.x, b.y - a.y);
+          if (edgeLength < 1e-6) continue;
+          const nx = -(b.y - a.y) / edgeLength * 0.12;
+          const ny = (b.x - a.x) / edgeLength * 0.12;
           dashPositions.push(a.x, 0.18, -a.y, b.x, 0.18, -b.y);
           dashPositions.push(a.x + nx, 0.2, -a.y - ny, b.x + nx, 0.2, -b.y - ny);
         }
-        const clipped = intersectPolygons(
+        const clipped = clippedPolygons ?? intersectPolygons(
           [{ outer: footprint.outer as Point2[], holes: [] }],
           [{ outer: plot as Point2[], holes: [] }],
         );
@@ -162,14 +170,17 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     const marks = new THREE.BufferGeometry();
     marks.setAttribute('position', new THREE.Float32BufferAttribute(dashPositions, 3));
     applyLineDashDistances(marks);
+    const mergedBuildings = plainParts.length
+      ? mergeGeometries(plainParts) ?? new THREE.BufferGeometry()
+      : new THREE.BufferGeometry();
     return {
-      buildings: applyGroundContact(mergeAndDispose(plainParts)),
+      buildings: mergedBuildings,
       conflicting: mergeAndDispose(slabParts),
       conflictMarks: marks,
       conflictFill: mergeAndDispose(fillParts),
       replacedOutline: outline,
     };
-  }, [footprints, plot]);
+  }, [footprints, cachedPlainGeoms, plot]);
   const roads = useMemo(() => {
     const positions: number[] = [];
     for (const road of context.roads) {
@@ -201,6 +212,11 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
   const conflictPattern = useMemo(() => buildConflictPattern(), []);
   useEffect(() => () => conflictPattern.dispose(), [conflictPattern]);
   return <>
+    {/* Draw before other transparent markings; opaque roads and buildings
+        still occlude it. No depth writes, so mapped overlaps cannot z-fight. */}
+    <mesh geometry={landUse} renderOrder={-1}>
+      <meshBasicMaterial vertexColors transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+    </mesh>
     {/*
       Context is opaque and writes depth. Drawing it transparent with depthWrite
       off blended every facade through every other one and through the study, so
@@ -302,8 +318,8 @@ function Boundary({ points, valid }: { points: Point2[]; valid: boolean }) {
 const FRONTAGE_BAND_M = 1.6;
 
 /*
- * A one-pixel line laid on the ground plane z-fought with it and broke into a
- * dashed trail that read as a stray mark across empty space. The frontage is
+ * A one-pixel line laid on the ground plane z-fights with it and breaks into a
+ * dashed trail that reads as a stray mark across empty space. The frontage is
  * drawn as a narrow band instead: it sits in the scene at a real width, so it
  * stays solid at every zoom and reads as a marked edge of the road.
  */
@@ -352,23 +368,36 @@ function SceneLifecycle({ onLost }: { onLost: (lost: boolean) => void }) {
  * centre, so the same offset is applied here. Both derive from one origin,
  * which is what keeps the walker aligned with the massing at every step.
  */
-function StreetCamera({ point, yaw, centre }: { point: Point2; yaw: number; centre: Point2 }) {
+const ORBIT_FOV = 40;
+const ORBIT_NEAR = 1;
+const STREET_FOV = 72;
+const STREET_NEAR = 0.2;
+const MIN_PITCH_RAD = -0.25;
+const MAX_PITCH_RAD = 0.95;
+const PITCH_STEP_RAD = Math.PI / 24;
+
+function clampPitch(value: number): number {
+  return Math.max(MIN_PITCH_RAD, Math.min(MAX_PITCH_RAD, value));
+}
+
+function StreetCamera({ point, yaw, pitch, centre }: { point: Point2; yaw: number; pitch: number; centre: Point2 }) {
   const { camera, invalidate } = useThree();
   useEffect(() => {
+    const cosPitch = Math.cos(pitch);
     camera.position.set(point.x - centre.x, EYE_HEIGHT_M, -point.y + centre.y);
     camera.lookAt(
-      camera.position.x + Math.cos(yaw) * 25,
-      EYE_HEIGHT_M,
-      camera.position.z - Math.sin(yaw) * 25,
+      camera.position.x + Math.cos(yaw) * cosPitch * 25,
+      EYE_HEIGHT_M + Math.sin(pitch) * 25,
+      camera.position.z - Math.sin(yaw) * cosPitch * 25,
     );
     if (camera instanceof THREE.PerspectiveCamera) {
       // A 1 m near plane clips the pavement you are standing on.
-      camera.near = 0.2;
-      camera.fov = 72;
+      camera.near = STREET_NEAR;
+      camera.fov = STREET_FOV;
       camera.updateProjectionMatrix();
     }
     invalidate();
-  }, [camera, invalidate, point.x, point.y, yaw, centre.x, centre.y]);
+  }, [camera, invalidate, point.x, point.y, yaw, pitch, centre.x, centre.y]);
   return null;
 }
 
@@ -384,6 +413,11 @@ function CameraControls({ reset }: { reset: number }) {
   }, []);
   useEffect(() => {
     camera.position.set(170, 155, 195);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = ORBIT_FOV;
+      camera.near = ORBIT_NEAR;
+      camera.updateProjectionMatrix();
+    }
     controls.current?.target.set(0, 15, 0);
     controls.current?.update();
     invalidate();
@@ -485,7 +519,7 @@ export interface SceneViewProps {
   showEnvelope: boolean; showContext: boolean; cameraReset: number; onPlan: () => void;
   mode?: '3d' | 'street';
   /** Reports the walker so the minimap can show where the view is standing. */
-  onWalk?: (walk: { position: LonLat; yaw: number } | null) => void;
+  onWalk?: (walk: WalkerPose | null) => void;
 }
 
 /** Standing eye height, metres. */
@@ -504,8 +538,6 @@ const DRAG_RAD_PER_PX = 0.0045;
  * a stroll, and the trackpad's momentum coast covers a pace or two at most.
  */
 const WHEEL_M_PER_PX = 0.04;
-/** Mouse wheels report lines, trackpads report pixels; one line is this many pixels. */
-const WHEEL_PX_PER_LINE = 30;
 /*
  * Press-and-hold walks forward, and a drag turns. Both begin with one finger
  * down, so they have to be told apart or every attempt to look around would
@@ -523,15 +555,45 @@ const HOLD_SLOP_PX = 6;
 /** Walking speed while held. A pace is too slow to cross a block to look at. */
 const HOLD_SPEED_M_PER_S = 18;
 
-function insideAnyBuilding(point: Point2, footprints: readonly Footprint[]): boolean {
-  return footprints.some(footprint => pointInRing(point, footprint.outer));
+function insideFootprint(point: Point2, footprint: Footprint): boolean {
+  const b = footprint.bounds;
+  if (point.x < b.minX || point.x > b.maxX || point.y < b.minY || point.y > b.maxY) return false;
+  if (!pointInRing(point, footprint.outer)) return false;
+  return !footprint.holes.some(hole => pointInRing(point, hole));
+}
+
+function insideGroundMassing(point: Point2, groundPlate: FloorPlate | undefined): boolean {
+  if (!groundPlate) return false;
+  return groundPlate.polygons.some(
+    polygon => pointInRing(point, polygon.outer) && !polygon.holes.some(hole => pointInRing(point, hole)),
+  );
 }
 
 export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk }: SceneViewProps) {
   const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
-  const plot = assessment?.plot.outer ?? inputPlot;
-  const center = useMemo(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }), [plot]);
+  const plot = assessment?.plot.outer.length ? assessment.plot.outer : inputPlot;
+  const center = useMemo(() => ringCentroid(plot), [plot]);
   const footprints = useMemo(() => projectFootprints(context, scenario.origin), [context, scenario.origin]);
+  const footprintGrid = useMemo(() => {
+    const grid = new SpatialGrid<Footprint>(40);
+    for (const footprint of footprints) grid.insert(footprint.bounds, footprint);
+    return grid;
+  }, [footprints]);
+  const plotBounds = useMemo(() => ringBounds(plot), [plot]);
+  const groundPlate = scheme?.floors[0];
+  const isBlockedRef = useRef<(point: Point2) => boolean>(() => false);
+  isBlockedRef.current = (point: Point2) => {
+    if (insideGroundMassing(point, groundPlate)) return true;
+    const nearby = footprintGrid.queryPoint(point);
+    return nearby.some(footprint => {
+      // Replaced/conflicting footprints overlapping the study plot are rendered
+      // as flat ground outlines/slabs, not extruded walls.
+      if (plotBounds && boundsOverlap(footprint.bounds, plotBounds) && polygonsOverlap(footprint.outer, plot)) {
+        return false;
+      }
+      return insideFootprint(point, footprint);
+    });
+  };
   const [contextLost, setContextLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
@@ -542,76 +604,81 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     () => (mode === 'street' ? buildStreetGraph(context, scenario.origin) : null),
     [mode, context, scenario.origin],
   );
-  const [walk, setWalk] = useState<{ position: StreetPosition; yaw: number } | null>(null);
+  const [walk, setWalk] = useState<{ position: StreetPosition; yaw: number; pitch: number } | null>(null);
   useEffect(() => {
     if (!graph) { setWalk(null); return; }
     const start = startPosition(graph, center);
     if (!start) { setWalk(null); return; }
-    /*
-     * The nearest street point to the study is often the service road the plot
-     * stands on, which puts the camera inside the proposal with its near face
-     * filling the frame. Back up the network until the study is far enough to
-     * look at, then turn to face it: arriving along whichever edge happened to
-     * snap would leave the proposal behind the walker.
-     */
     let position = start;
     const stand = positionPoint(graph, position);
-    const away = Math.atan2(stand.y - center.y, stand.x - center.x);
-    /*
-     * Measuring to the centroid put the camera against the facade on a deep
-     * plot: 45 m to the centre of a 70 m plot is 10 m from its near face. Back
-     * off far enough to clear the boundary itself, then add the viewing
-     * distance, so the whole study fits whatever shape it is.
-     */
-    const plotRadiusM = Math.max(...plot.map(p => Math.hypot(p.x - center.x, p.y - center.y)));
+    let away = Math.atan2(stand.y - center.y, stand.x - center.x);
+    const plotRadiusM = plot.length
+      ? Math.max(...plot.map(p => Math.hypot(p.x - center.x, p.y - center.y)))
+      : 0;
     const standOffM = plotRadiusM + VIEWING_DISTANCE_M;
     for (let retreat = 0; retreat < 24; retreat += 1) {
       const here = positionPoint(graph, position);
       if (Math.hypot(here.x - center.x, here.y - center.y) >= standOffM) break;
-      position = advance(graph, position, 10, away);
+      const next = advance(graph, position, 10, away);
+      const nextPt = positionPoint(graph, next);
+      // If retreat hits a dead-end service alley, pivot onto an open direction
+      // so the walker spawns on a walkable street instead of trapped at a stub.
+      if (Math.hypot(nextPt.x - here.x, nextPt.y - here.y) < 0.5) {
+        away += Math.PI;
+        position = advance(graph, position, 10, away);
+      } else {
+        position = next;
+      }
     }
-    /*
-     * A road centreline can run through a mapped building footprint, and the
-     * first frame then filled with the inside face of a wall. Step along the
-     * street until the camera is standing in the open.
-     */
     for (let clear = 0; clear < 12; clear += 1) {
       const here = positionPoint(graph, position);
-      if (!insideAnyBuilding(here, footprints)) break;
+      if (!isBlockedRef.current(here)) break;
+      const next = advance(graph, position, STEP_M, away);
+      const nextPt = positionPoint(graph, next);
+      if (Math.hypot(nextPt.x - here.x, nextPt.y - here.y) < 0.5) away += Math.PI;
       position = advance(graph, position, STEP_M, away);
+    }
+    // Never park the initial spawn pinned at a dead-end tip; walk back out of
+    // the stub onto the connecting through-street so traversal starts open.
+    if (position.t >= 0.99 && (graph.adjacency[position.to]?.length ?? 0) <= 1) {
+      const backHeading = positionHeading(graph, { from: position.to, to: position.from, t: 0 });
+      position = advance(graph, position, VIEWING_DISTANCE_M, backHeading);
+    } else if (position.t <= 0.01 && (graph.adjacency[position.from]?.length ?? 0) <= 1) {
+      const forwardHeading = positionHeading(graph, position);
+      position = advance(graph, position, VIEWING_DISTANCE_M, forwardHeading);
     }
     const viewpoint = positionPoint(graph, position);
     const toStudy = Math.atan2(center.y - viewpoint.y, center.x - viewpoint.x);
     const yaw = Math.hypot(center.x - viewpoint.x, center.y - viewpoint.y) > 1
       ? toStudy
       : positionHeading(graph, position);
-    setWalk({ position, yaw });
-    /*
-     * Deliberately not keyed on the study. Depending on centre, plot or
-     * footprints sent the walker back to the start on every edit: 300 steps up
-     * Surawong Road were undone by one click on Office, and the street name
-     * changed under a camera that had not moved. The viewpoint is recomputed
-     * only on entering Street or on an explicit camera reset; the scene around
-     * the walker still updates, because only this starting position is pinned.
-     */
+    setWalk({ position, yaw, pitch: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, cameraReset]);
   useEffect(() => {
     if (!graph) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) return;
+      if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'q', 'e'].includes(key)) return;
       const target = event.target as HTMLElement | null;
-      if (target && /^(input|textarea|select)$/i.test(target.tagName)) return;
+      if (target) {
+        if (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName)) return;
+        if (target.closest('.inputs-pane, .audit-pane, .mini-map.is-expanded')) return;
+      }
       event.preventDefault();
       const step = event.shiftKey ? STRIDE_M : STEP_M;
       setWalk(current => {
         if (!current) return current;
         if (key === 'arrowup' || key === 'w') {
-          return { ...current, position: advance(graph, current.position, step, current.yaw) };
+          return { ...current, position: advanceAvoiding(graph, current.position, step, current.yaw, isBlockedRef.current) };
         }
         if (key === 'arrowdown' || key === 's') {
-          return { ...current, position: advance(graph, current.position, -step, current.yaw) };
+          return { ...current, position: advanceAvoiding(graph, current.position, -step, current.yaw, isBlockedRef.current) };
+        }
+        if (key === 'e' || key === 'q') {
+          const delta = key === 'e' ? PITCH_STEP_RAD : -PITCH_STEP_RAD;
+          return { ...current, pitch: clampPitch(current.pitch + delta) };
         }
         const turn = key === 'arrowleft' || key === 'a' ? TURN_RAD : -TURN_RAD;
         return { ...current, yaw: current.yaw + turn };
@@ -625,19 +692,17 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
   useEffect(() => {
     if (!onWalk) return;
     onWalk(walkPoint && walk
-      ? { position: unproject(walkPoint, scenario.origin), yaw: walk.yaw }
+      ? { position: unproject(walkPoint, scenario.origin), yaw: walk.yaw, street: walkStreet }
       : null);
-  }, [onWalk, walkPoint?.x, walkPoint?.y, walk?.yaw, scenario.origin]);
+  }, [onWalk, walkPoint?.x, walkPoint?.y, walk?.yaw, walkStreet, scenario.origin]);
   /*
-   * Dragging did nothing in street mode, so the only way to look around was
-   * the arrow keys. Horizontal drag turns the view; the walk stays locked to
-   * the street network, which is what keeps the camera aligned with the model.
+   * Horizontal drag turns the view; the walk stays locked to the street
+   * network, which is what keeps the camera aligned with the model.
    */
   /*
-   * Entering Street left focus wherever it was. With a slider focused the
-   * arrow keys changed Target storeys from 16 to 18 while the HUD said they
-   * walk, and the walk never moved. Street takes focus so its own keys are the
-   * ones that answer.
+   * Street takes focus when it opens, so its arrow keys walk and turn. With a
+   * slider focused they would change Target storeys instead while the HUD says
+   * they walk.
    */
   const surfaceRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -645,13 +710,11 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     surfaceRef.current?.focus({ preventScroll: true });
   }, [mode]);
   /*
-   * A two-finger trackpad slide reaches the page as wheel events, and in
-   * Street mode those were dead: traversal was keyboard-only, so a reader on
-   * a laptop had to step pixel by pixel with the arrows instead of walking.
-   * The vertical slide advances along the street and the horizontal slide
-   * turns, both with no click at all, which is the "hover" the trackpad
-   * gives. Pinch gestures arrive with ctrl held and are left to the browser,
-   * because eye-level walking has no zoom to give them.
+   * A two-finger trackpad slide reaches the page as wheel events. The vertical
+   * slide advances along the street and the horizontal slide turns, both with
+   * no click at all, which is the "hover" the trackpad gives. Pinch gestures
+   * arrive with ctrl held and are left to the browser, because eye-level
+   * walking has no zoom to give them.
    */
   useEffect(() => {
     if (mode !== 'street') return;
@@ -665,7 +728,8 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       const metres = -event.deltaY * perPixel * WHEEL_M_PER_PX * strides;
       const turn = -event.deltaX * perPixel * DRAG_RAD_PER_PX;
       setWalk(current => (current ? {
-        position: metres ? advance(graph, current.position, metres, current.yaw) : current.position,
+        ...current,
+        position: metres ? advanceAvoiding(graph, current.position, metres, current.yaw, isBlockedRef.current) : current.position,
         yaw: turn ? current.yaw + turn : current.yaw,
       } : current));
     };
@@ -683,7 +747,8 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
    * setting off a walk.
    */
   const gesture = useRef<{
-    x: number; yaw: number; mode: 'undecided' | 'turning' | 'walking';
+    pointerId: number; x: number; y: number; yaw: number; pitch: number;
+    mode: 'undecided' | 'turning' | 'walking';
     timer: number; frame: number; last: number;
   } | null>(null);
 
@@ -694,10 +759,18 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     cancelAnimationFrame(current.frame);
     gesture.current = null;
   };
-  useEffect(() => endGesture, [mode]);
+  useEffect(() => {
+    window.addEventListener('blur', endGesture);
+    return () => {
+      window.removeEventListener('blur', endGesture);
+      endGesture();
+    };
+  }, [mode]);
 
   const streetDrag = mode === 'street' && walk && graph ? {
     onPointerDown: (event: ReactPointerEvent) => {
+      if (event.button !== 0 || gesture.current !== null) return;
+      surfaceRef.current?.focus({ preventScroll: true });
       endGesture();
       const step = (now: number) => {
         const state = gesture.current;
@@ -706,7 +779,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         state.last = now;
         setWalk(current => (current ? {
           ...current,
-          position: advance(graph, current.position, HOLD_SPEED_M_PER_S * seconds, current.yaw),
+          position: advanceAvoiding(graph, current.position, HOLD_SPEED_M_PER_S * seconds, current.yaw, isBlockedRef.current),
         } : current));
         state.frame = requestAnimationFrame(step);
       };
@@ -717,27 +790,44 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         state.last = performance.now();
         state.frame = requestAnimationFrame(step);
       }, HOLD_DELAY_MS);
-      gesture.current = { x: event.clientX, yaw: walk.yaw, mode: 'undecided', timer, frame: 0, last: 0 };
+      gesture.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        yaw: walk.yaw,
+        pitch: walk.pitch,
+        mode: 'undecided',
+        timer,
+        frame: 0,
+        last: 0,
+      };
       (event.target as Element).setPointerCapture?.(event.pointerId);
     },
     onPointerMove: (event: ReactPointerEvent) => {
       const state = gesture.current;
-      if (!state) return;
-      const travelled = event.clientX - state.x;
+      if (!state || event.pointerId !== state.pointerId) return;
+      const travelledX = event.clientX - state.x;
+      const travelledY = event.clientY - state.y;
       if (state.mode === 'undecided') {
-        if (Math.abs(travelled) < HOLD_SLOP_PX) return;
+        if (Math.hypot(travelledX, travelledY) < HOLD_SLOP_PX) return;
         state.mode = 'turning';
         window.clearTimeout(state.timer);
       }
       if (state.mode !== 'turning') return;
-      const yaw = state.yaw - travelled * DRAG_RAD_PER_PX;
-      setWalk(current => (current ? { ...current, yaw } : current));
+      const yaw = state.yaw - travelledX * DRAG_RAD_PER_PX;
+      const pitch = clampPitch(state.pitch + travelledY * DRAG_RAD_PER_PX * 0.75);
+      setWalk(current => (current ? { ...current, yaw, pitch } : current));
     },
     onPointerUp: (event: ReactPointerEvent) => {
+      if (gesture.current && event.pointerId !== gesture.current.pointerId) return;
       endGesture();
       (event.target as Element).releasePointerCapture?.(event.pointerId);
     },
-    onPointerCancel: () => endGesture(),
+    onPointerCancel: (event: ReactPointerEvent) => {
+      if (gesture.current && event.pointerId !== gesture.current.pointerId) return;
+      endGesture();
+    },
+    onLostPointerCapture: () => endGesture(),
   } : {};
 
   return <div
@@ -753,10 +843,8 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     <Canvas key={attempt} shadows frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); /* VSM stores depth in a regular RG half-float target instead of a depth texture, which is what lets the one pass render on the software GL used for capture; PCFSoft drew nothing there. */ gl.shadowMap.type = THREE.VSMShadowMap; setReady(true); }}>
       <SceneLifecycle onLost={setContextLost} />
       {/*
-        At eye height the ground used to meet the background with no horizon,
-        so the far city ended in black and the view read as a void. A sky gives
-        the street a horizon to stand against, and the fog is matched to it so
-        distance fades into sky rather than into nothing.
+        A sky gives the street a horizon to stand against, and the fog is
+        matched to it so distance fades into sky rather than into nothing.
       */}
       {/*
         Keyed on the mode. Changing only the args of an attached object leaves
@@ -797,13 +885,9 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         {showEnvelope && <Envelope plates={assessment?.envelope ?? emptyPlates} />}
       </group>
       {mode === 'street' && walkPoint
-        ? <StreetCamera point={walkPoint} yaw={walk!.yaw} centre={center} />
+        ? <StreetCamera point={walkPoint} yaw={walk!.yaw} pitch={walk!.pitch} centre={center} />
         : <CameraControls reset={cameraReset} />}
     </Canvas>
-    {mode === 'street' && <div className="street-hud">
-      <strong>{walkStreet ?? 'Off the mapped network'}</strong>
-      <span>Press and hold to walk · drag to look · two-finger slide to walk and turn · arrows step</span>
-    </div>}
     <p className="sr-only">Silom massing preview.{mode === 'street' && walkStreet ? ` Standing on ${walkStreet} at eye height.` : ''} {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
     {contextLost && <div className="scene-fallback scene-loss" role="status">
       <strong>3D rendering was interrupted.</strong><p>Your study is still available. You can continue in Plan or restart 3D.</p>

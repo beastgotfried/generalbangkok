@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { y9ReferenceProfile } from '@sitelens/data';
 import type { Point2, Scenario } from '@sitelens/domain';
 import { evaluateScenario } from './evaluate';
-import { polygonArea, polygonSetKey, polygonsArea, unionPolygons } from './geometry';
+import { polygonSetKey, polygonsArea, unionPolygons } from './geometry';
 import {
-  localRing,
   makeScenario,
   rectangle,
   syntheticSource,
-  toLonLat,
 } from './test-fixtures';
 
 function buildableArea(assessment: ReturnType<typeof evaluateScenario>): number {

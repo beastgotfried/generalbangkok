@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Assessment, Scenario, SourceReference } from '@sitelens/domain';
-import { breakdownUsableArea } from '@sitelens/engine';
+import { breakdownUsableArea, type UsableAreaRegion } from '@sitelens/engine';
+import { PROVENANCE_LABEL } from './format';
 import { allocateRounded } from './ledger';
 
 /**
@@ -9,10 +10,7 @@ import { allocateRounded } from './ledger';
  * rounding balance the floor ledger uses; the remainder row carries the
  * sub-display residue instead of letting it disappear into another row.
  */
-export type UsableAreaRegion = Extract<
-  ReturnType<typeof breakdownUsableArea>,
-  { ok: true }
->['breakdown']['regions'][number];
+export type { UsableAreaRegion };
 
 const REGION_COLORS: Record<UsableAreaRegion['id'], string> = {
   buildable: '#a8d18b',
@@ -20,14 +18,6 @@ const REGION_COLORS: Record<UsableAreaRegion['id'], string> = {
   'road-setback': '#d1905c',
   'side-setback': '#7fa8b8',
   remainder: '#f0a195',
-};
-
-/** Same engine ids the findings use, with the reader-facing words. */
-const PROVENANCE_FALLBACK: Record<string, string> = {
-  'engine:geometry': 'Geometry computed by this model',
-  'scenario:road': 'The facing road you supplied',
-  'engine:road-frontage': 'Road frontage computed by this model',
-  'engine:rule-profile': 'The selected reference rule profile',
 };
 
 const MIN_VISIBLE_AREA_M2 = 1e-6;
@@ -64,7 +54,17 @@ export function UsableArea({ assessment, scenario, sources }: {
   scenario: Scenario;
   sources: readonly SourceReference[];
 }) {
-  const result = useMemo(() => breakdownUsableArea(scenario), [scenario]);
+  // breakdownUsableArea depends only on plot geometry, road, setback, and rule sources;
+  // keying on those fields prevents program sliders from stalling the main thread.
+  const result = useMemo(
+    () => breakdownUsableArea(scenario),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scenario.plot, scenario.origin, scenario.road, scenario.rules.sideSetbackM, scenario.rules.sources],
+  );
+  const sourceById = useMemo(
+    () => new Map(sources.map(item => [item.id, item])),
+    [sources],
+  );
   if (!assessment) return null;
   if (!result.ok) {
     return <p className="usable-unavailable">The plot breakdown is unavailable: {result.reason}</p>;
@@ -93,10 +93,10 @@ export function UsableArea({ assessment, scenario, sources }: {
       <span className="usable-value">{display1(areas[index] ?? 0)}<small>m²</small><em>{display1(percents[index] ?? 0)}%</em></span>
       <p className="usable-cause">{region.cause}</p>
       <span className="usable-source">{region.sourceIds.map(id => {
-        const source = sources.find(item => item.id === id);
+        const source = sourceById.get(id);
         return source?.url
           ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
-          : <span className="usable-source-id" key={id}>{source?.title ?? PROVENANCE_FALLBACK[id] ?? id}</span>;
+          : <span className="usable-source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>;
       })}</span>
     </li>)}</ol>
     <p className="usable-sum">{areas.map((area, index) => {

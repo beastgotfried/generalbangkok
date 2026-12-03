@@ -555,12 +555,6 @@ test('the neighbourhood lens states walking access and follows the plot', async 
 });
 
 test('the plot breakdown states the arithmetic and reconciles at 320 px', async ({ page }) => {
-});
-
-test('the compact-site conflict stays a flat mark and the study stays renderable', async ({ page }) => {
-  // A full-height tan conflict used to hide the proposal on the compact site;
-  // the fix draws conflicts as flat footprints. The image here is the review
-  // evidence; the assertion only guards against renderer failure.
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');

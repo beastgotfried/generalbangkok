@@ -1,66 +1,22 @@
-import { useMemo, useRef, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { ArrowsOutIcon, ArrowsInIcon, MapPinIcon } from '@phosphor-icons/react';
-import type { LandUseClass, LonLat, SiteContext } from '@sitelens/domain';
+import type { LandUseClass, LonLat, Point2, SiteContext } from '@sitelens/domain';
+import { pointInRing, ringArea, ringCentroid } from '@sitelens/engine';
+import { LAND_USE_COLOR as CLASS_COLOR, LAND_USE_LABEL as CLASS_LABEL } from './land-use-style';
+import type { WalkerPose } from './street-graph';
 
-/**
- * Land-use overview of the study area, and the way into a part of it.
- *
- * Mapped land use only. Land carrying no OSM landuse tag is simply absent, and
- * absence is drawn as nothing rather than as a class, because unmapped is not a
- * use. This is volunteer-contributed land use, never a zoning determination.
- */
-const CLASS_COLOR: Record<LandUseClass, string> = {
-  residential: '#6b8fb5',
-  commercial: '#c9975a',
-  retail: '#c57060',
-  industrial: '#9080a8',
-  civic: '#75a396',
-  green: '#6f9463',
-  other: '#5d6a73',
-};
-
-/** Only classes actually present in Silom are worth a legend row. */
-const CLASS_LABEL: Record<LandUseClass, string> = {
-  residential: 'Residential',
-  commercial: 'Commercial',
-  retail: 'Retail',
-  industrial: 'Industrial',
-  civic: 'Civic',
-  green: 'Open space',
-  other: 'Other',
-};
-
+/** Land-use overview of the study area, and the way into a part of it. */
 const VIEW = 100;
 /** Named regions offered as keyboard targets when the map is enlarged. */
 const MAX_REGION_SHORTCUTS = 8;
 
-/** Ray casting on the outer ring, in the lon/lat the ring is stored in. */
-function ringContains(ring: readonly LonLat[], point: LonLat): boolean {
-  let inside = false;
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
-    const [ax, ay] = ring[index]!;
-    const [bx, by] = ring[previous]!;
-    if ((ay > point[1]) !== (by > point[1])
-      && point[0] < ((bx - ax) * (point[1] - ay)) / (by - ay) + ax) inside = !inside;
-  }
-  return inside;
-}
-
-const ringViewArea = (ring: readonly [number, number][]): number => {
-  let twice = 0;
-  for (let index = 0; index < ring.length; index += 1) {
-    const [ax, ay] = ring[index]!;
-    const [bx, by] = ring[(index + 1) % ring.length]!;
-    twice += ax * by - bx * ay;
-  }
-  return Math.abs(twice) / 2;
-};
+const toLonLatPoint = (point: LonLat): Point2 => ({ x: point[0], y: point[1] });
 
 export interface MiniMapProps {
   context: SiteContext;
   plot: LonLat[];
   /** Where the street view is standing, when that view is open. */
-  walker?: { position: LonLat; yaw: number } | null;
+  walker?: WalkerPose | null;
   expanded: boolean;
   onToggleExpand: () => void;
   /**
@@ -72,30 +28,76 @@ export interface MiniMapProps {
 }
 
 export function MiniMap({ context, plot, walker, expanded, onToggleExpand, onTeleport }: MiniMapProps) {
+  const figureRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const wasExpandedRef = useRef(false);
   const svg = useRef<SVGSVGElement>(null);
   const [west, south, east, north] = context.bbox;
-  // Equirectangular is adequate for one square kilometre of overview, and the
-  // minimap is never measured against. Metric work stays in EPSG:32647.
+
+  useEffect(() => {
+    if (expanded) {
+      wasExpandedRef.current = true;
+      toggleRef.current?.focus({ preventScroll: true });
+    } else if (wasExpandedRef.current) {
+      wasExpandedRef.current = false;
+      toggleRef.current?.focus({ preventScroll: true });
+    }
+  }, [expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        // Prevent Escape from leaking into Plan draw/place handlers behind the modal.
+        event.stopImmediatePropagation();
+        onToggleExpand();
+        return;
+      }
+      if (event.key === 'Tab' && figureRef.current) {
+        const focusables = [...figureRef.current.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')];
+        if (!focusables.length) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [expanded, onToggleExpand]);
+
+  const toViewPoint = useMemo(() => (point: LonLat): Point2 => ({
+    x: ((point[0] - west) / (east - west)) * VIEW,
+    y: VIEW - ((point[1] - south) / (north - south)) * VIEW,
+  }), [west, south, east, north]);
   const toView = useMemo(() => (point: LonLat) => {
-    const x = ((point[0] - west) / (east - west)) * VIEW;
-    const y = VIEW - ((point[1] - south) / (north - south)) * VIEW;
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  }, [west, south, east, north]);
+    const p = toViewPoint(point);
+    return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  }, [toViewPoint]);
   const toLonLat = useMemo(() => (x: number, y: number): LonLat => [
     west + (x / VIEW) * (east - west),
     south + ((VIEW - y) / VIEW) * (north - south),
   ], [west, south, east, north]);
 
   const areas = useMemo(
-    () => context.landUse.map(area => ({
-      id: area.id,
-      landUseClass: area.class,
-      name: area.name,
-      ring: area.rings[0],
-      // The outer ring is enough at this scale; holes are not legible at 100 px.
-      points: area.rings[0]?.map(toView).join(' ') ?? '',
-    })).filter(area => area.points),
-    [context.landUse, toView],
+    () => context.landUse.map(area => {
+      const outer = area.rings[0];
+      return {
+        id: area.id,
+        landUseClass: area.class,
+        name: area.name,
+        ringPoints: outer?.map(toLonLatPoint),
+        points: outer?.map(toView).join(' ') ?? '',
+        viewPoints: outer?.map(toViewPoint),
+      };
+    }).filter(area => area.points),
+    [context.landUse, toView, toViewPoint],
   );
 
   const present = useMemo(() => {
@@ -104,104 +106,110 @@ export function MiniMap({ context, plot, walker, expanded, onToggleExpand, onTel
     return [...counts.entries()].sort((left, right) => right[1] - left[1]);
   }, [context.landUse]);
 
-  /*
-   * Named regions, largest first, offered as buttons. Clicking the drawing is
-   * the quick way in; a named list is the one a keyboard reaches, and it also
-   * answers "where can I work" without hunting for a shape big enough to hit.
-   */
   const shortcuts = useMemo(() => areas
-    .filter(area => area.name && area.ring)
+    .filter(area => area.name && area.viewPoints)
     .map(area => {
-      const view = area.ring!.map(point => toView(point).split(',').map(Number) as [number, number]);
-      const centre = toLonLat(
-        view.reduce((sum, [x]) => sum + x, 0) / view.length,
-        view.reduce((sum, [, y]) => sum + y, 0) / view.length,
-      );
-      return { id: area.id, name: area.name!, klass: area.landUseClass, at: centre, size: ringViewArea(view) };
+      const view = area.viewPoints!;
+      const mean = ringCentroid(view);
+      const centre = toLonLat(mean.x, mean.y);
+      return { id: area.id, name: area.name!, klass: area.landUseClass, at: centre, size: ringArea(view) };
     })
     .sort((left, right) => right.size - left.size)
     .filter((area, index, all) => all.findIndex(other => other.name === area.name) === index)
-    .slice(0, MAX_REGION_SHORTCUTS), [areas, toView, toLonLat]);
+    .slice(0, MAX_REGION_SHORTCUTS), [areas, toLonLat]);
 
   const plotPoints = plot.map(toView).join(' ');
-  // A 60 m plot is under 6% of a 1 km frame, so at true scale it is almost
-  // invisible. A locator ring makes it findable without exaggerating its size.
   const locator = useMemo(() => {
     if (!plot.length) return null;
-    const points = plot.map(point => toView(point).split(',').map(Number) as [number, number]);
-    return {
-      x: points.reduce((sum, [x]) => sum + x, 0) / points.length,
-      y: points.reduce((sum, [, y]) => sum + y, 0) / points.length,
-    };
-  }, [plot, toView]);
+    const points = plot.map(toViewPoint);
+    const { x, y } = ringCentroid(points);
+    const radius = Math.max(...points.map(p => Math.hypot(p.x - x, p.y - y)));
+    return { x, y, r: Math.max(7, Math.min(20, radius + 3.5)) };
+  }, [plot, toViewPoint]);
   const walkerView = useMemo(() => {
     if (!walker) return null;
-    const [x, y] = toView(walker.position).split(',').map(Number) as [number, number];
+    const { x, y } = toViewPoint(walker.position);
     return { x, y, degrees: (-walker.yaw * 180) / Math.PI };
-  }, [walker, toView]);
+  }, [walker, toViewPoint]);
   const summary = present.map(([name, count]) => `${CLASS_LABEL[name]} ${count}`).join(', ');
 
   /*
-   * A click anywhere on the drawing is a destination, not only a click on a
-   * mapped shape: requiring a shape would refuse most of Silom, which carries
-   * no land-use tag at all and is where most of these studies actually sit.
-   * The region underneath only supplies the name.
+   * Clicking the collapsed locator enlarges it instead of hijacking 3D or
+   * Street into Plan place mode; once enlarged, clicking anywhere picks a
+   * destination cleanly.
    */
   const pick = (event: MouseEvent<SVGSVGElement>) => {
+    if (!expanded) {
+      onToggleExpand();
+      return;
+    }
     const matrix = svg.current?.getScreenCTM();
     if (!matrix) return;
     const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     const at = toLonLat(local.x, local.y);
-    const hit = areas.find(area => area.ring && ringContains(area.ring, at));
+    const pt = toLonLatPoint(at);
+    const hit = areas.find(area => area.ringPoints && pointInRing(pt, area.ringPoints));
     onTeleport(at, hit?.name ?? null);
   };
 
-  return <figure className={`mini-map ${expanded ? 'is-expanded' : ''}`}>
-    <div className="mini-map-head">
-      <strong>{expanded ? 'Pick a region to work in' : 'Study area'}</strong>
-      <button className="icon-button" onClick={onToggleExpand}
-        aria-expanded={expanded}
-        aria-label={expanded ? 'Shrink the area map' : 'Enlarge the area map to pick a region'}>
-        {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-      </button>
-    </div>
-    <svg ref={svg} viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" onClick={pick}
-      aria-label={`Mapped land use across the ${context.name} study area: ${summary}. The study boundary is marked. Click anywhere to move the plan there and start placing a plot.`}>
-      <rect x="0" y="0" width={VIEW} height={VIEW} fill="#16242a" />
-      {areas.map(area => (
-        <polygon key={area.id} points={area.points} fill={CLASS_COLOR[area.landUseClass]} fillOpacity={0.55} />
-      ))}
-      {locator && <circle className="mini-map-locator" cx={locator.x} cy={locator.y} r="8" />}
-      {plotPoints && <polygon className="mini-map-plot" points={plotPoints} />}
-      {walkerView && (
-        // Local metres run y north, the view runs y down, so the heading is
-        // mirrored. Drawing the walker from the same bbox mapping as the land
-        // use is what makes this a check on alignment rather than a decoration.
-        <polygon
-          className="mini-map-walker"
-          points="4,0 -2.5,2.6 -2.5,-2.6"
-          transform={`translate(${walkerView.x} ${walkerView.y}) rotate(${walkerView.degrees})`}
-        />
-      )}
-    </svg>
-    <figcaption>
-      {expanded && !!shortcuts.length && <ul className="mini-map-regions">
-        {shortcuts.map(area => (
-          <li key={area.id}><button className="mini-map-region" onClick={() => onTeleport(area.at, area.name)}>
-            <span style={{ background: CLASS_COLOR[area.klass] }} />
-            <span className="mini-map-region-name">{area.name}</span>
-            <MapPinIcon />
-          </button></li>
+  return <>
+    {expanded && <div className="mini-map-backdrop" aria-hidden="true" onClick={onToggleExpand} />}
+    <figure
+      ref={figureRef}
+      className={`mini-map ${expanded ? 'is-expanded' : ''}`}
+      role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded ? true : undefined}
+      aria-label={expanded ? 'Study area map and region picker' : undefined}
+    >
+      <div className="mini-map-head" onClick={!expanded ? onToggleExpand : undefined}>
+        <strong>{expanded ? 'Pick a region to work in' : 'Study area'}</strong>
+        <button
+          ref={toggleRef}
+          className="icon-button"
+          onClick={event => { event.stopPropagation(); onToggleExpand(); }}
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Shrink the area map' : 'Enlarge the area map to pick a region'}
+        >
+          {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+        </button>
+      </div>
+      <svg ref={svg} viewBox={`0 0 ${VIEW} ${VIEW}`} role={expanded ? 'application' : 'img'} onClick={pick}
+        aria-label={expanded
+          ? `Mapped land use across the ${context.name} study area: ${summary}. Click anywhere to move the plan there and start placing a plot.`
+          : `Mapped land use across the ${context.name} study area: ${summary}. Click to enlarge and pick a region.`}>
+        <rect x="0" y="0" width={VIEW} height={VIEW} fill="#16242a" />
+        {areas.map(area => (
+          <polygon key={area.id} points={area.points} fill={CLASS_COLOR[area.landUseClass]} fillOpacity={0.55} />
         ))}
-      </ul>}
-      <ul>
-        {present.map(([name]) => (
-          <li key={name}><span style={{ background: CLASS_COLOR[name] }} />{CLASS_LABEL[name]}</li>
-        ))}
-      </ul>
-      <small>{expanded
-        ? 'Click the map or a region to move the plan there. Placing a plot starts automatically.'
-        : 'Mapped land use. Unmapped land is blank, not empty.'}</small>
-    </figcaption>
-  </figure>;
+        {locator && <circle className="mini-map-locator" cx={locator.x} cy={locator.y} r={locator.r} />}
+        {plotPoints && <polygon className="mini-map-plot" points={plotPoints} />}
+        {walkerView && (
+          <polygon
+            className="mini-map-walker"
+            points="4,0 -2.5,2.6 -2.5,-2.6"
+            transform={`translate(${walkerView.x} ${walkerView.y}) rotate(${walkerView.degrees})`}
+          />
+        )}
+      </svg>
+      <figcaption>
+        {expanded && !!shortcuts.length && <ul className="mini-map-regions">
+          {shortcuts.map(area => (
+            <li key={area.id}><button className="mini-map-region" onClick={() => onTeleport(area.at, area.name)}>
+              <span style={{ background: CLASS_COLOR[area.klass] }} />
+              <span className="mini-map-region-name">{area.name}</span>
+              <MapPinIcon />
+            </button></li>
+          ))}
+        </ul>}
+        <ul>
+          {present.map(([name]) => (
+            <li key={name}><span style={{ background: CLASS_COLOR[name] }} />{CLASS_LABEL[name]}</li>
+          ))}
+        </ul>
+        <small>{expanded
+          ? 'Click the map or a region to move the plan there. Placing a plot starts automatically.'
+          : 'Mapped land use. Click to enlarge and pick a region.'}</small>
+      </figcaption>
+    </figure>
+  </>;
 }

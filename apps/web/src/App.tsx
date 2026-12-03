@@ -1,23 +1,25 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowClockwiseIcon, ArrowDownIcon, ArrowSquareOutIcon, BuildingsIcon,
-  CheckCircleIcon, CubeIcon, DownloadSimpleIcon, EyeIcon, FileTextIcon,
-  InfoIcon, MapPinIcon, PathIcon, PencilSimpleIcon, RulerIcon, StackIcon,
+  ArrowClockwiseIcon, ArrowDownIcon, ArrowSquareOutIcon, ArrowUUpLeftIcon, ArrowUUpRightIcon,
+  BuildingsIcon, CheckCircleIcon, CubeIcon, DownloadSimpleIcon, EyeIcon, FileTextIcon,
+  InfoIcon, MapPinIcon, MinusIcon, PathIcon, PencilSimpleIcon, PlusIcon, RulerIcon, StackIcon,
   PersonSimpleWalkIcon, WarningCircleIcon, XCircleIcon,
 } from '@phosphor-icons/react';
 import { siteContext as silomContext, referenceRules } from '@sitelens/data';
-import { project } from '@sitelens/engine';
+import { project, ringCentroid } from '@sitelens/engine';
 import type { Assessment, Finding, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
-import { PlanView } from './PlanView';
+import { PLAN_MAX_ZOOM, PLAN_MIN_ZOOM, PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy, storedSavedAt, studyStorageKeys } from './storage';
-import { number, plural, quantity } from './format';
+import { number, plural, PROVENANCE_LABEL, quantity } from './format';
 import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { NeighbourhoodPanel } from './Neighbourhood';
 import { AreaCharacter } from './AreaCharacter';
-import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
+import { chooseFacingRoad } from './road-choice';
+import { nearestFrontageRoads } from './place-plot';
+import type { WalkerPose } from './street-graph';
 import { UsableArea } from './UsableArea';
 import { ConstraintPanel } from './ConstraintPanel';
 
@@ -43,25 +45,7 @@ function SourceLink({ source }: { source: SourceReference }) {
   </article>;
 }
 
-/**
-   * The engine tags findings with where a value came from inside the model.
-   * Those tags are not catalogued sources, so the panel fell back to printing
-   * the raw identifier: a reader saw "scenario:plot" and "engine:far-osr-budget"
-   * on screen.
-   */
-const PROVENANCE_LABEL: Record<string, string> = {
-  'engine:geometry': 'Geometry computed by this model',
-  'engine:epsg-32647': 'Projected to EPSG:32647 local metres',
-  'engine:road-frontage': 'Road frontage computed by this model',
-  'engine:far-osr-budget': 'Floor-area and open-space budget computed by this model',
-  'engine:rule-profile': 'The selected reference rule profile',
-  'scenario:plot': 'The study boundary you supplied',
-  'scenario:zone': 'The zone evidence you supplied',
-  'scenario:road': 'The facing road you supplied',
-  'scenario:program': 'The building program you supplied',
-};
-
-function FindingRow({ finding, sources }: { finding: Finding; sources: SourceReference[] }) {
+function FindingRow({ finding, sourceById }: { finding: Finding; sourceById: ReadonlyMap<string, SourceReference> }) {
   const Icon = finding.relation === 'informational' && finding.status === 'pass' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
   // An informational row states what the model applied; it is not a test, so it
   // must not be dressed as a comparison or labelled a pass.
@@ -74,7 +58,7 @@ function FindingRow({ finding, sources }: { finding: Finding; sources: SourceRef
   return <details className={`finding ${applied ? 'informational' : finding.status}`}>
     <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{applied ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
-      {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>; })}
+      {finding.sourceIds.map(id => { const source = sourceById.get(id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>; })}
     </div>
   </details>;
 }
@@ -104,15 +88,13 @@ function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; inde
   return <button className={`scheme-choice ${active ? 'active' : ''}`} onClick={onClick} aria-pressed={active}>
     <span className="scheme-heading"><span className="scheme-number">0{index + 1}</span><span>{scheme.name}</span><span className="selection-mark" /></span>
     <span className="scheme-area">{number(scheme.metrics.grossFloorAreaM2)} <small>m² GFA</small></span>
-    <span className="scheme-meta">{scheme.metrics.floors} floor{scheme.metrics.floors === 1 ? '' : 's'} <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
+    <span className="scheme-meta">{scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')} <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
   </button>;
 }
 
 /**
  * The ledger is how a reader checks the headline, so its column has to add up
- * to the headline exactly. Rounding each row on its own did not: the shipped
- * default showed rows summing to 11,338.6 beneath a total of 11,338.8, beneath
- * a headline of 11,339. All three are now the same number.
+ * to the headline exactly.
  */
 function FloorLedger({ scheme }: { scheme: Scheme }) {
   const areas = allocateRounded(scheme.floors.map(floor => floor.areaM2), 0);
@@ -191,11 +173,17 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
   const [planReset, setPlanReset] = useState(0);
-  const [walker, setWalker] = useState<{ position: LonLat; yaw: number } | null>(null);
+  const [planZoom, setPlanZoom] = useState(1);
+  const [walker, setWalker] = useState<WalkerPose | null>(null);
+  const [undoStack, setUndoStack] = useState<Scenario[]>([]);
+  const [redoStack, setRedoStack] = useState<Scenario[]>([]);
+  const scenarioRef = useRef(scenario);
+  scenarioRef.current = scenario;
   const analysis = useAnalysis(scenario);
   const assessment = analysis.assessment;
   const scheme = assessment?.schemes[schemeIndex] ?? assessment?.schemes[0];
-  const sources = useMemo(() => [...scenario.rules.sources, ...siteContext.sources], [scenario.rules.sources]);
+  const sources = useMemo(() => [...scenario.rules.sources, ...siteContext.sources], [scenario.rules.sources, siteContext.sources]);
+  const sourceById = useMemo(() => new Map(sources.map(item => [item.id, item])), [sources]);
   /*
    * A reader who keeps working after the conflict notice has chosen this
    * tab's version, so any further edit ends the notice and saving may
@@ -203,7 +191,60 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
    * comparing the second concept must not reselect it after every reload,
    * even when the program itself is untouched.
    */
-  const edit = (update: (current: Scenario) => Scenario) => { setEdited(true); setConflict(false); setScenario(update); };
+  const edit = useCallback((update: (current: Scenario) => Scenario) => {
+    setEdited(true);
+    setConflict(false);
+    setScenario(current => {
+      const next = update(current);
+      if (next !== current) {
+        setUndoStack(stack => [...stack.slice(-24), current]);
+        setRedoStack([]);
+      }
+      return next;
+    });
+  }, []);
+  const undo = useCallback(() => {
+    setUndoStack(stack => {
+      if (stack.length === 0) return stack;
+      const previous = stack[stack.length - 1]!;
+      const current = scenarioRef.current;
+      setRedoStack(redo => [...redo.slice(-24), current]);
+      setEdited(true);
+      setConflict(false);
+      setScenario(previous);
+      return stack.slice(0, -1);
+    });
+  }, []);
+  const redo = useCallback(() => {
+    setRedoStack(stack => {
+      if (stack.length === 0) return stack;
+      const next = stack[stack.length - 1]!;
+      const current = scenarioRef.current;
+      setUndoStack(past => [...past.slice(-24), current]);
+      setEdited(true);
+      setConflict(false);
+      setScenario(next);
+      return stack.slice(0, -1);
+    });
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName));
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'z' && !typing) {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (typing || event.metaKey || event.ctrlKey || event.altKey || miniExpanded) return;
+      if (event.key === '1') { setView('3d'); setDrawing(false); setPlacing(false); }
+      else if (event.key === '2') { setView('plan'); }
+      else if (event.key === '3') { setView('street'); setDrawing(false); setPlacing(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo, miniExpanded]);
   const selectScheme = (index: number) => { setEdited(true); setConflict(false); setSchemeIndex(index); };
   const updateProgram = (patch: Partial<Program>) => edit(current => ({ ...current, program: { ...current.program, ...patch } }));
   const updatePlot = (plot: LonLat[]) => edit(current => ({ ...current, plot, plotEvidence: 'assumed' }));
@@ -271,49 +312,47 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   }, [siteContext.id, lastSavedAt]);
 
   const roadChoices = useMemo(() => {
-    const points = scenario.plot.map(p => project(p, scenario.origin));
-    const center = { x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length };
-    return siteContext.roads.filter(isFrontageCandidate).flatMap(item => {
-      let nearest: { distance: number; a: LonLat; b: LonLat } | null = null;
-      for (let i = 1; i < item.line.length; i++) {
-        const a = project(item.line[i - 1]!, scenario.origin), b = project(item.line[i]!, scenario.origin);
-        const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-        if (length2 < 4) continue;
-        const t = Math.max(0, Math.min(1, ((center.x - a.x) * (b.x - a.x) + (center.y - a.y) * (b.y - a.y)) / length2));
-        const distance = Math.hypot(center.x - a.x - t * (b.x - a.x), center.y - a.y - t * (b.y - a.y));
-        if (!nearest || distance < nearest.distance) nearest = { distance, a: item.line[i - 1]!, b: item.line[i]! };
-      }
-      return nearest ? [{ ...item, ...nearest }] : [];
-    }).sort((a, b) => a.distance - b.distance).slice(0, 30);
+    const center = ringCentroid(scenario.plot.map(p => project(p, scenario.origin)));
+    return nearestFrontageRoads(siteContext, scenario.origin, center, 30);
   }, [scenario.plot, scenario.origin, siteContext]);
 
-  const unsortedFindings = scheme ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])] : assessment?.findings ?? [];
-  const findings = [...unsortedFindings].sort((a, b) => Number(a.status === 'pass') - Number(b.status === 'pass'));
-  const legalFindings = findings.filter(finding => !MODEL_CHECK_IDS.has(finding.id));
-  const modelFindings = findings.filter(finding => MODEL_CHECK_IDS.has(finding.id));
-  const passCount = legalFindings.filter(f => f.status === 'pass' && f.relation !== 'informational').length;
-
-  const legalFailCount = legalFindings.filter(f => f.status === 'fail').length;
+  const { findings, legalFindings, modelFindings, passCount, legalFailCount } = useMemo(() => {
+    const unsorted = scheme
+      ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])]
+      : assessment?.findings ?? [];
+    const sorted = [...unsorted].sort((a, b) => Number(a.status === 'pass') - Number(b.status === 'pass'));
+    const legal = sorted.filter(finding => !MODEL_CHECK_IDS.has(finding.id));
+    const model = sorted.filter(finding => MODEL_CHECK_IDS.has(finding.id));
+    return {
+      findings: sorted,
+      legalFindings: legal,
+      modelFindings: model,
+      passCount: legal.filter(f => f.status === 'pass' && f.relation !== 'informational').length,
+      legalFailCount: legal.filter(f => f.status === 'fail').length,
+    };
+  }, [scheme, assessment]);
   const floorCount = findings.find(f => f.id === 'floor-count');
-  // The engine writes this sentence in the reader's words, naming the rule
-  // that bound the height. Re-deriving it here would let the two drift.
   const shortfall = floorCount?.status === 'fail' ? floorCount.explanation : null;
-  /*
-   * A different massing meets a different part of the envelope, so one concept
-   * can stop at 7 floors while the card beside it reaches 29. Leaving that
-   * unsaid read as the panel contradicting the card. Name the concept that
-   * goes higher, so the two numbers explain each other.
-   */
   const tallerScheme = shortfall && scheme
     ? assessment?.schemes.find(other => other.metrics.floors > scheme.metrics.floors)
     : undefined;
+  const saveAlert = conflict || /unavailable|could not be restored|needs attention/i.test(saveMessage);
 
   return <div className="app-shell">
     <header className="app-header">
       <a className="brand" href="#workspace" aria-label="SiteLens workspace"><CubeIcon weight="duotone" size={27} /><span>site<span>lens</span></span></a>
       <div className="header-divider" />
       <span className="header-location"><MapPinIcon /> Bangkok <span className="slash">/</span> Site feasibility</span>
-      <div className="header-actions"><span className="save-state">{conflict ? CONFLICT_NOTICE : saveMessage}</span><button className="export-button" disabled={!ready || !assessment} onClick={() => assessment && exportAssessment(scenario, assessment, siteContext)}><DownloadSimpleIcon /> Export JSON</button></div>
+      <div className="header-actions">
+        <span className={`save-state ${saveAlert ? 'is-alert' : ''}`} role={saveAlert ? 'status' : undefined}>
+          {conflict ? <>{CONFLICT_NOTICE} <button className="text-button inline-reload" onClick={() => window.location.reload()}>Reload</button></> : saveMessage}
+        </span>
+        <div className="history-controls" role="group" aria-label="Study history">
+          <button className="icon-button" aria-label="Undo last study edit" title="Undo (Ctrl/Cmd+Z)" disabled={undoStack.length === 0} onClick={undo}><ArrowUUpLeftIcon /></button>
+          <button className="icon-button" aria-label="Redo study edit" title="Redo (Shift+Ctrl/Cmd+Z)" disabled={redoStack.length === 0} onClick={redo}><ArrowUUpRightIcon /></button>
+        </div>
+        <button className="export-button" disabled={!ready || !assessment} onClick={() => assessment && exportAssessment(scenario, assessment, siteContext)}><DownloadSimpleIcon /> Export JSON</button>
+      </div>
     </header>
 
     <main className="workspace" id="workspace">
@@ -325,7 +364,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <label className="select-field"><span className="field-label">Example geometry</span><select aria-label="Example geometry" value={siteContext.presets.some(p => p.id === scenario.id && JSON.stringify(p.ring) === JSON.stringify(scenario.plot)) ? scenario.id : ''} onChange={event => {
             const preset = siteContext.presets.find(p => p.id === event.target.value); if (!preset) return;
             edit(current => ({ ...current, id: preset.id, plot: preset.ring, road: preset.road, plotEvidence: 'assumed' }));
-            setDrawing(false); setPlanReset(value => value + 1); setCameraReset(value => value + 1);
+            setFocus(null); setPlanZoom(1); setDrawing(false); setPlacing(false); setPlanReset(value => value + 1); setCameraReset(value => value + 1);
           }}><option value="" disabled>Custom study</option>{siteContext.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
           <div className="plot-metrics"><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2) : '…'}</strong><span>m² study area</span></div><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2 / 4) : '…'}</strong><span>square wah</span></div></div>
           <button className="outline-button full-width" onClick={enterDrawing}><PencilSimpleIcon /> Draw a new boundary</button>
@@ -363,11 +402,9 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
         <Section title="Reference constraints" icon={<StackIcon />}>
           {/*
-            This line used to read "Reference profile · zone family disputed",
-            which was true while the zone was a single-sourced transcription
-            and became false the moment the published plan layer resolved it.
-            It states where the zone actually came from, because that is the
-            difference between an illustration and a reading.
+            State where the zone came from, because that is the difference
+            between an illustration and a reading. A single-sourced
+            transcription must not read as a resolved published-plan zone.
           */}
           <div className="rule-identity"><span>{scenario.rules.zoneCode}</span><div><strong>{scenario.rules.title}</strong><small>{
             scenario.rules.zoneDetermination?.method === 'official-plan'
@@ -378,35 +415,48 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>
         </Section>
-        <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setDrawing(false); setPlacing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
+        <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setFocus(null); setPlanZoom(1); setDrawing(false); setPlacing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
       </aside>
 
       <section className="map-pane" aria-label="Site visualization">
-        <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); setPlacing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} onClick={() => { setView('street'); setDrawing(false); setPlacing(false); }}><PersonSimpleWalkIcon />Street</button></div>
-          <button className="icon-button floating" aria-label="Reset view" onClick={() => { setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /></button></div>
-        <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
         <div className="canvas-container">
           {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
-            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} focus={focus} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => { setFocus(null); edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' })); }} />}
+            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} focus={focus} zoom={planZoom} onZoomChange={setPlanZoom} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => { setFocus(null); edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' })); }} />}
         </div>
-        {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
-        <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null}
-          expanded={miniExpanded} onToggleExpand={() => setMiniExpanded(value => !value)} onTeleport={teleport} />
-        <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
+        <div className="map-hud">
+          <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} title="3D orbit view (1)" onClick={() => { setView('3d'); setDrawing(false); setPlacing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} title="2D plan editor (2)" onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} title="Street walk view (3)" onClick={() => { setView('street'); setDrawing(false); setPlacing(false); }}><PersonSimpleWalkIcon />Street</button></div>
+            <button className="icon-button floating" aria-label="Reset view" title="Reset camera and plan framing" onClick={() => { setFocus(null); setPlanZoom(1); setDrawing(false); setPlacing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /></button></div>
+          <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
+          <div className="map-middle">
+            <div className="map-hud-left">
+              {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Ground colours follow the map's land-use legend. Unmapped land stays uncoloured; these are mapped uses, not legal zones.</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
+              <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null}
+                expanded={miniExpanded} onToggleExpand={() => setMiniExpanded(value => !value)} onTeleport={teleport} />
+            </div>
+            <div className="map-hud-center">
+              {view === 'street' && <div className="street-hud">
+                <strong>{walker?.street ?? 'Off the mapped network'}</strong>
+                <span>Hold to walk · drag to look up/around · two-finger slide · arrows or WASD/QE</span>
+              </div>}
+            </div>
+            <div className="map-hud-right">
+              <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
+              {view === 'plan' && <div className="plan-zoom">
+                <button className="icon-button" aria-label="Zoom in on plan" onClick={() => setPlanZoom(value => Math.min(PLAN_MAX_ZOOM, value * 1.25))}><PlusIcon /></button>
+                <button className="icon-button" aria-label="Zoom out on plan" onClick={() => setPlanZoom(value => Math.max(PLAN_MIN_ZOOM, value / 1.25))}><MinusIcon /></button>
+              </div>}
+            </div>
+          </div>
+          <div className="map-bottom">
+            {!drawing && !placing && <div className="scheme-strip" aria-label="Concept designs">
+              {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => selectScheme(index)} />)
+                : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
+                : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
+            </div>}
+            <div className="map-caption"><span>{view === 'street' ? 'Hold to walk · drag to look · two-finger slide · Q/E tilt' : view === '3d' ? 'Drag to orbit · right-drag to pan · scroll to zoom' : drawing ? 'Drag to pan · click point 1 or Enter to finish · Escape to cancel' : placing ? 'Click to place near a road · drag to pan · Escape to cancel' : 'Drag vertices to reshape · drag map to pan · pinch or Ctrl-scroll to zoom'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
+          </div>
+        </div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
-        <div className="map-bottom">
-          {/*
-            Placing hides the concept cards for the same reason drawing does:
-            the toolbar that speaks for the mode sits exactly where the cards
-            are, and a reader choosing *where* is not choosing *which*.
-          */}
-          {!drawing && !placing && <div className="scheme-strip" aria-label="Concept designs">
-            {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => selectScheme(index)} />)
-              : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
-              : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
-          </div>}
-          <div className="map-caption"><span>{view === 'street' ? 'Hold to walk · drag to look · two-finger slide to move' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : placing ? 'Click to place the plot, nearer a road · Escape to cancel' : 'Drag vertices to reshape · two-finger slide to pan'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
-        </div>
       </section>
 
       <aside className="audit-pane" aria-label="Assessment and sources">
@@ -436,11 +486,11 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             {assessment && <UsableArea assessment={assessment} scenario={scenario} sources={sources} />}
           </div>}
           <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{legalFailCount > 0 ? ` · ${legalFailCount} fail` : ''}</span></div>
-          <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
+          <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
           {!!modelFindings.length && <details className="model-checks" open={modelFindings.some(f => f.status === 'fail')}>
             <summary>Model and input checks <span>{modelFindings.length}</span></summary>
             <p>These test the software, the inputs, or the evidence. They are not legal clearances and are excluded from the count above.</p>
-            {modelFindings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}
+            {modelFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}
           </details>}
           {scheme && <FloorLedger scheme={scheme} />}
           {!!assessment?.warnings.length && <details className="assessment-warnings"><summary><InfoIcon />Assumptions and limitations</summary><ul>{assessment.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}

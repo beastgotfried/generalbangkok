@@ -1,6 +1,7 @@
 /** Storage coordinates are longitude, latitude. Geometry and analysis use local metres. */
 export type LonLat = readonly [longitude: number, latitude: number];
 export interface Point2 { x: number; y: number }
+export interface Bounds2 { minX: number; minY: number; maxX: number; maxY: number }
 /** Rings are open (do not repeat their first vertex). Holes have explicit identity. */
 export interface Polygon2 { outer: Point2[]; holes: Point2[][] }
 export type Evidence = 'verified' | 'assumed' | 'unknown';
@@ -193,7 +194,7 @@ export interface ZoneFrame {
   /** The site origin the zoneAreas rings are measured from (EPSG:4326). */
   origin: LonLat;
   /** Cached fixture extent in the same local metres as zoneAreas rings. */
-  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+  bounds: Bounds2;
 }
 export interface Scenario {
   schemaVersion: 1;

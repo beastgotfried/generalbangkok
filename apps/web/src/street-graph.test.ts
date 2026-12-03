@@ -3,7 +3,7 @@ import { siteContext } from '@sitelens/data';
 import type { Point2 } from '@sitelens/domain';
 import { at, testContext, testRoad } from './test-fixtures';
 import {
-  advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
+  advance, advanceAvoiding, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
 } from './street-graph';
 
 /** A cross: east-west through the origin, north-south crossing it at x=0. */
@@ -84,13 +84,32 @@ describe('walking the network', () => {
     expect(Math.abs(point.x)).toBeLessThan(1);
   });
 
-  it('stops at a dead end instead of leaving the network', () => {
+  it('stops cleanly at a dead end without reversing backwards while looking into it', () => {
     const line = testContext([], [testRoad('way/stub', 'residential', [at(0, 0), at(3, 0)])]);
     const stub = buildStreetGraph(line, at(0, 0));
     const start = startPosition(stub, { x: 0, y: 0 })!;
     const moved = advance(stub, start, 1000, 0);
     const point = positionPoint(stub, moved);
     expect(Math.hypot(point.x, point.y)).toBeLessThanOrEqual(31);
+    expect(point.x).toBeGreaterThan(25);
+    // Turning around and walking forward leaves the dead end smoothly.
+    const turnedBack = advance(stub, moved, 10, Math.PI);
+    expect(positionPoint(stub, turnedBack).x).toBeLessThan(point.x - 5);
+  });
+
+  it('walks toward the heading when the walker turns around mid-street', () => {
+    const start = startPosition(graph, { x: 0, y: 0 })!;
+    const west = advance(graph, start, 15, Math.PI);
+    expect(positionPoint(graph, west).x).toBeLessThan(-10);
+    const eastAgain = advance(graph, west, 15, 0);
+    expect(positionPoint(graph, eastAgain).x).toBeGreaterThan(-3);
+  });
+
+  it('avoids landing inside a blocked obstacle while walking', () => {
+    const start = startPosition(graph, { x: -30, y: 0 })!;
+    const blocked = (p: Point2) => p.x > -24 && p.x < -16;
+    const stepped = advanceAvoiding(graph, start, 10, 0, blocked);
+    expect(blocked(positionPoint(graph, stepped))).toBe(false);
   });
 
   it('never leaves the street network however far it walks', () => {

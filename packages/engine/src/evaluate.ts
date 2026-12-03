@@ -26,7 +26,6 @@ import { isValidLonLat, project } from './projection';
 import {
   distanceToRoadSegmentM,
   makeRoadFrame,
-  roadSetbackFromCentrelineM,
   type RoadFrame,
 } from './road';
 import {
@@ -61,8 +60,6 @@ const SOURCE_PROGRAM = 'scenario:program';
 
 const RULE_SOURCE_PLAN = 'bkk-plan-2013';
 const RULE_SOURCE_ZONE_SERVICE = 'bma-plan-2556-zone-service';
-const RULE_SOURCE_AMENDMENT = 'bkk-plan-amendment-2569';
-const RULE_SOURCE_TOWN_PLANNING_ACT = 'town-planning-act-2019';
 const RULE_SOURCE_MR33 = 'mr33';
 const RULE_SOURCE_MR55 = 'mr55';
 const RULE_SOURCE_BMA = 'bma-building-2544';
@@ -125,25 +122,13 @@ function oppositeRoadBoundaryPoint(road: RoadFrame): { x: number; y: number } {
   };
 }
 
-interface PlateDraft {
-  level: number;
-  elevationM: number;
-  heightM: number;
-  polygons: Polygon2[];
-  areaM2: number;
-}
+type PlateDraft = FloorPlate;
 
 interface CandidateDraft {
-  plates: PlateDraft[];
+  plates: FloorPlate[];
   metrics: SchemeMetrics;
   insetM: number;
   highRiseBase: boolean;
-}
-
-interface CandidateSearch {
-  candidate: CandidateDraft | null;
-  base: Polygon2[];
-  maxFloors: number;
 }
 
 function finite(value: unknown): value is number {
@@ -291,9 +276,8 @@ function zoneFigureText(zone: NonNullable<ReturnType<typeof effectiveZoneNumbers
 function zoneNarration(input: {
   scenario: Scenario;
   resolution: ZoneResolution;
-  applied: 'none' | 'resolved' | 'strictest' | 'fallback';
 }): ZoneNarration {
-  const { scenario, resolution, applied } = input;
+  const { scenario, resolution } = input;
   const sourceIds = cite(scenario, RULE_SOURCE_ZONE_SERVICE, RULE_SOURCE_PLAN);
   if (resolution.kind === 'not-applicable') {
     return {
@@ -560,16 +544,54 @@ function buildBaseRegion(
   });
 }
 
+interface FootprintDepthSpan {
+  minDepth: number;
+  maxDepth: number;
+  areaM2: number;
+}
+
+function footprintDepthSpan(footprint: readonly Polygon2[], road: RoadFrame): FootprintDepthSpan {
+  const origin = oppositeRoadBoundaryPoint(road);
+  const nx = road.interiorNormal.x;
+  const ny = road.interiorNormal.y;
+  let minDepth = Number.POSITIVE_INFINITY;
+  let maxDepth = Number.NEGATIVE_INFINITY;
+  for (const polygon of footprint) {
+    for (const ring of [polygon.outer, ...polygon.holes]) {
+      for (const point of ring) {
+        const depth = (point.x - origin.x) * nx + (point.y - origin.y) * ny;
+        if (depth < minDepth) minDepth = depth;
+        if (depth > maxDepth) maxDepth = depth;
+      }
+    }
+  }
+  return { minDepth, maxDepth, areaM2: polygonsArea(footprint) };
+}
+
 function buildPlate(
   footprint: readonly Polygon2[],
   level: number,
   config: ScreeningConfig,
   road: RoadFrame,
+  span?: FootprintDepthSpan,
 ): PlateDraft | null {
   const topElevation = level * config.floorHeightM;
   // The legal 2:1 plane is measured from the opposite road-reserve boundary,
   // not from the centreline. height <= slope * distance to that boundary.
   const distanceFromOppositeBoundaryM = topElevation / config.roadHeightSlope;
+  if (span) {
+    if (span.maxDepth <= distanceFromOppositeBoundaryM - 1e-6) return null;
+    if (span.minDepth >= distanceFromOppositeBoundaryM + 1e-3) {
+      if (span.areaM2 <= MIN_AREA_M2 || span.areaM2 < MIN_USABLE_PLATE_AREA_M2) return null;
+      return {
+        level,
+        elevationM: (level - 1) * config.floorHeightM,
+        heightM: config.floorHeightM,
+        polygons: footprint as Polygon2[],
+        areaM2: span.areaM2,
+      };
+    }
+  }
   const clipped = clipPolygonsByHalfPlane(footprint, {
     point: oppositeRoadBoundaryPoint(road),
     normal: road.interiorNormal,
@@ -596,10 +618,13 @@ function buildUniformPlates(
   maxFloors: number,
   config: ScreeningConfig,
   road: RoadFrame,
+  span?: FootprintDepthSpan,
 ): PlateDraft[] {
+  if (footprint.length === 0 || maxFloors < 1) return [];
+  const depthSpan = span ?? footprintDepthSpan(footprint, road);
   const plates: PlateDraft[] = [];
   for (let level = 1; level <= maxFloors; level += 1) {
-    const plate = buildPlate(footprint, level, config, road);
+    const plate = buildPlate(footprint, level, config, road, depthSpan);
     if (!plate) break;
     plates.push(plate);
   }
@@ -655,7 +680,7 @@ function metricsSatisfy(
     if (!highRiseBase) return false;
     if (!atLeast(config.roadWidthM, config.highRiseMinimumRoadWidthM)) return false;
     // The all-round setback is applied as max(side, highRise), so testing it
-    // against highRiseSetbackM can never fail. The guard it replaced was dead.
+    // against highRiseSetbackM can never fail.
   }
   return true;
 }
@@ -680,9 +705,10 @@ function findUniformCandidate(
   road: RoadFrame,
   insetM: number,
   highRiseBase: boolean,
+  precomputedPlates?: readonly PlateDraft[],
 ): CandidateDraft | null {
   if (footprint.length === 0 || maxFloors < 1) return null;
-  const plates = buildUniformPlates(footprint, maxFloors, config, road);
+  const plates = precomputedPlates ?? buildUniformPlates(footprint, maxFloors, config, road);
   for (let floors = plates.length; floors >= 1; floors -= 1) {
     const candidate = candidateFromPlates(
       plates.slice(0, floors),
@@ -742,19 +768,38 @@ function findMinimumInsetForOneFloor(
   return null;
 }
 
+interface ErodedCacheEntry {
+  polygons: Polygon2[];
+  span: FootprintDepthSpan | null;
+  platesByLevel: Map<number, PlateDraft | null>;
+}
+
 function findFootprintFirstCandidate(
   base: readonly Polygon2[],
   maxFloors: number,
   config: ScreeningConfig,
   road: RoadFrame,
+  precomputedPlates?: readonly PlateDraft[],
 ): CandidateDraft | null {
   if (base.length === 0 || maxFloors < 1) return null;
-  const direct = findUniformCandidate(base, maxFloors, config, road, 0, false);
+  const direct = findUniformCandidate(base, maxFloors, config, road, 0, false, precomputedPlates);
   if (direct) return direct;
   const insetM = findMinimumInsetForOneFloor(base, config, road);
   if (insetM === null) return null;
   const eroded = offsetBase(base, insetM);
   return findUniformCandidate(eroded, maxFloors, config, road, insetM, false);
+}
+
+function getCachedPlate(
+  entry: ErodedCacheEntry,
+  level: number,
+  config: ScreeningConfig,
+  road: RoadFrame,
+): PlateDraft | null {
+  if (entry.platesByLevel.has(level)) return entry.platesByLevel.get(level) ?? null;
+  const plate = entry.span ? buildPlate(entry.polygons, level, config, road, entry.span) : null;
+  entry.platesByLevel.set(level, plate);
+  return plate;
 }
 
 function trySlenderAtInset(
@@ -764,12 +809,34 @@ function trySlenderAtInset(
   config: ScreeningConfig,
   road: RoadFrame,
   highRiseBase: boolean,
+  erodedCache?: Map<number, ErodedCacheEntry>,
 ): CandidateDraft | null {
   if (insetM <= 0) return null;
-  const eroded = offsetBase(base, insetM);
-  if (eroded.length === 0) return null;
-  const plates = buildUniformPlates(eroded, floors, config, road);
-  if (plates.length !== floors) return null;
+  let entry = erodedCache?.get(insetM);
+  if (!entry) {
+    const polygons = offsetBase(base, insetM);
+    entry = {
+      polygons,
+      span: polygons.length > 0 ? footprintDepthSpan(polygons, road) : null,
+      platesByLevel: new Map(),
+    };
+    erodedCache?.set(insetM, entry);
+  }
+  if (entry.polygons.length === 0 || !entry.span) return null;
+  // Height-plane clipping is monotonic in level: if the top floor fails, no
+  // full `floors`-storey stack can exist at this inset, avoiding lower clips.
+  const topPlate = getCachedPlate(entry, floors, config, road);
+  if (!topPlate) return null;
+  if (floors === 1) {
+    return candidateFromPlates([topPlate], config.plotAreaM2, insetM, highRiseBase, config);
+  }
+  const plates: PlateDraft[] = [];
+  for (let level = 1; level < floors; level += 1) {
+    const plate = getCachedPlate(entry, level, config, road);
+    if (!plate) return null;
+    plates.push(plate);
+  }
+  plates.push(topPlate);
   return candidateFromPlates(plates, config.plotAreaM2, insetM, highRiseBase, config);
 }
 
@@ -780,6 +847,7 @@ function findSlenderCandidate(
   config: ScreeningConfig,
   road: RoadFrame,
   highRiseBase: boolean,
+  precomputedBaseFloorCount?: number,
 ): CandidateDraft | null {
   if (base.length === 0 || maxFloors < 1) return null;
   const bounds = polygonBounds(base);
@@ -789,8 +857,14 @@ function findSlenderCandidate(
   const minimumInset = Math.min(3, Math.max(0.5, minDimension * 0.03));
   const maximumInset = minDimension * 0.49;
   if (minimumInset >= maximumInset) return null;
-  for (let floors = maxFloors; floors >= 1; floors -= 1) {
-    const direct = trySlenderAtInset(base, minimumInset, floors, config, road, highRiseBase);
+  // An inward inset can only shrink the buildable base, so no slender inset can
+  // reach higher than the un-eroded base under the same road height plane.
+  const reachableFloors =
+    precomputedBaseFloorCount ?? buildUniformPlates(base, maxFloors, config, road).length;
+  if (reachableFloors < 1) return null;
+  const erodedCache = new Map<number, ErodedCacheEntry>();
+  for (let floors = reachableFloors; floors >= 1; floors -= 1) {
+    const direct = trySlenderAtInset(base, minimumInset, floors, config, road, highRiseBase, erodedCache);
     if (direct) {
       return preferSlimmerCandidate(
         base,
@@ -801,6 +875,7 @@ function findSlenderCandidate(
         highRiseBase,
         maximumInset,
         minDimension,
+        erodedCache,
       );
     }
     let previous = minimumInset;
@@ -809,7 +884,7 @@ function findSlenderCandidate(
     for (let step = 0; step < 64; step += 1) {
       insetM = Math.min(maximumInset, insetM * 1.25 + 0.01);
       if (insetM <= previous) break;
-      if (trySlenderAtInset(base, insetM, floors, config, road, highRiseBase)) {
+      if (trySlenderAtInset(base, insetM, floors, config, road, highRiseBase, erodedCache)) {
         upper = insetM;
         break;
       }
@@ -820,12 +895,12 @@ function findSlenderCandidate(
     let high = upper;
     for (let iteration = 0; iteration < 26; iteration += 1) {
       const middle = (lower + high) / 2;
-      if (trySlenderAtInset(base, middle, floors, config, road, highRiseBase)) high = middle;
+      if (trySlenderAtInset(base, middle, floors, config, road, highRiseBase, erodedCache)) high = middle;
       else lower = middle;
     }
     let rounded = Math.ceil(high * 1000) / 1000;
     for (let attempt = 0; attempt < 30; attempt += 1) {
-      const candidate = trySlenderAtInset(base, rounded, floors, config, road, highRiseBase);
+      const candidate = trySlenderAtInset(base, rounded, floors, config, road, highRiseBase, erodedCache);
       if (candidate) {
         return preferSlimmerCandidate(
           base,
@@ -836,6 +911,7 @@ function findSlenderCandidate(
           highRiseBase,
           maximumInset,
           minDimension,
+          erodedCache,
         );
       }
       rounded += 0.001;
@@ -854,12 +930,13 @@ function preferSlimmerCandidate(
   highRiseBase: boolean,
   maximumInset: number,
   minDimension: number,
+  erodedCache?: Map<number, ErodedCacheEntry>,
 ): CandidateDraft {
   const preferredExtra = Math.min(3, Math.max(1, minDimension * 0.02));
   for (const extra of [preferredExtra, preferredExtra / 2, 0.5]) {
     const insetM = candidate.insetM + extra;
     if (insetM > maximumInset) continue;
-    const slimmer = trySlenderAtInset(base, insetM, floors, config, road, highRiseBase);
+    const slimmer = trySlenderAtInset(base, insetM, floors, config, road, highRiseBase, erodedCache);
     if (slimmer) return slimmer;
   }
   return candidate;
@@ -1260,7 +1337,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
         : zoneNumbers.applied === 'fallback'
           ? `${scenario.rules.zoneDetermination?.fallback?.zoneCode ?? scenario.rules.zoneCode} (fallback)`
           : scenario.rules.zoneCode;
-  const narration = zoneNarration({ scenario, resolution: zoneResolution, applied: zoneNumbers.applied });
+  const narration = zoneNarration({ scenario, resolution: zoneResolution });
   if (configErrors.length > 0) {
     const finding = makeFinding(
       'config-validity',
@@ -1524,10 +1601,18 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     );
   }
 
-  const footprintFirst = findFootprintFirstCandidate(lowBase, lowMaxFloors, config, road);
+  const footprintFirst = findFootprintFirstCandidate(lowBase, lowMaxFloors, config, road, lowPlates);
   const slenderBase = highRisePath ? highBase : lowBase;
   const slenderMaxFloors = highRisePath ? maxFloorsWithHighRise : lowMaxFloors;
-  let slender = findSlenderCandidate(slenderBase, slenderMaxFloors, config, road, highRisePath);
+  const slenderReachableFloors = highRisePath ? highPlates.length : lowPlates.length;
+  let slender = findSlenderCandidate(
+    slenderBase,
+    slenderMaxFloors,
+    config,
+    road,
+    highRisePath,
+    slenderReachableFloors,
+  );
   if (footprintFirst && slender && groundKey(footprintFirst) === groundKey(slender)) {
     warnings.push('The second candidate matched the first footprint, so it was discarded instead of fabricating a duplicate.');
     slender = null;

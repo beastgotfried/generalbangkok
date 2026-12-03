@@ -1,5 +1,21 @@
-import type { Point2, Polygon2, RuleProfile, ZonedPlanArea } from '@sitelens/domain';
-import { distanceM, intersectPolygons, polygonArea } from './geometry';
+import type { Bounds2, Point2, Polygon2, RuleProfile, ZonedPlanArea } from '@sitelens/domain';
+import {
+  boundsMinDistance,
+  boundsOverlap,
+  intersectPolygons,
+  pointToSegmentDistance,
+  polygonArea,
+  polygonBounds,
+} from './geometry';
+
+const zoneBoundsCache = new WeakMap<ZonedPlanArea, Bounds2 | null>();
+
+function getZoneBounds(zone: ZonedPlanArea): Bounds2 | null {
+  if (zoneBoundsCache.has(zone)) return zoneBoundsCache.get(zone) ?? null;
+  const bounds = polygonBounds(zone.rings);
+  zoneBoundsCache.set(zone, bounds);
+  return bounds;
+}
 
 /**
  * Plot-to-zone resolution against the cached published plan polygons carried
@@ -58,16 +74,6 @@ export type ZoneResolution =
       nearBoundary: BoundaryProximity | null;
     };
 
-function segmentDistance(point: Point2, a: Point2, b: Point2): number {
-  const edgeX = b.x - a.x;
-  const edgeY = b.y - a.y;
-  const lengthSquared = edgeX * edgeX + edgeY * edgeY;
-  if (lengthSquared <= 1e-12) return distanceM(point, a);
-  const t = Math.max(0, Math.min(1, ((point.x - a.x) * edgeX + (point.y - a.y) * edgeY) / lengthSquared));
-  const nearest = { x: a.x + t * edgeX, y: a.y + t * edgeY };
-  return distanceM(point, nearest);
-}
-
 function distanceToRings(point: Point2, polygons: readonly Polygon2[]): number {
   let minimum = Infinity;
   for (const polygon of polygons) {
@@ -77,14 +83,14 @@ function distanceToRings(point: Point2, polygons: readonly Polygon2[]): number {
         const a = ring[index];
         const b = ring[(index + 1) % ring.length];
         if (!a || !b) continue;
-        minimum = Math.min(minimum, segmentDistance(point, a, b));
+        minimum = Math.min(minimum, pointToSegmentDistance(point, a, b));
       }
     }
   }
   return minimum;
 }
 
-function distanceToFrame(point: Point2, bounds: { minX: number; minY: number; maxX: number; maxY: number }): number {
+function distanceToFrame(point: Point2, bounds: Bounds2): number {
   const corners: Point2[] = [
     { x: bounds.minX, y: bounds.minY },
     { x: bounds.maxX, y: bounds.minY },
@@ -95,7 +101,7 @@ function distanceToFrame(point: Point2, bounds: { minX: number; minY: number; ma
   for (let index = 0; index < corners.length; index += 1) {
     const start = corners[index];
     const end = corners[(index + 1) % corners.length];
-    if (start && end) minimum = Math.min(minimum, segmentDistance(point, start, end));
+    if (start && end) minimum = Math.min(minimum, pointToSegmentDistance(point, start, end));
   }
   return minimum;
 }
@@ -122,9 +128,10 @@ export function strictestOf(zones: readonly ZonedPlanArea[]): ZonedPlanArea {
   return strictest;
 }
 
-function frameMatches(rules: RuleProfile, origin: readonly [number, number] | null): boolean {
+/** Whether the cached zone rings use the same site origin as this scenario. */
+export function frameCheck(rules: RuleProfile, origin: readonly [number, number]): boolean {
   const frame = rules.zoneFrame;
-  if (!frame || !origin) return false;
+  if (!frame) return false;
   return (
     Math.abs(frame.origin[0] - origin[0]) <= FRAME_MISMATCH_DEG_EPS &&
     Math.abs(frame.origin[1] - origin[1]) <= FRAME_MISMATCH_DEG_EPS
@@ -137,10 +144,6 @@ function frameMatches(rules: RuleProfile, origin: readonly [number, number] | nu
  * the same frame (the engine does, against the scenario origin). The caller
  * computes frameMatches via exported frameCheck and passes it here.
  */
-export function frameCheck(rules: RuleProfile, origin: readonly [number, number]): boolean {
-  return frameMatches(rules, origin);
-}
-
 export function resolvePlotZone(input: {
   plot: Polygon2;
   plotAreaM2: number;
@@ -156,7 +159,10 @@ export function resolvePlotZone(input: {
   if (input.frameMatches === false) return { kind: 'not-applicable' };
   const overlaps: ZoneOverlap[] = [];
   let coveredAreaM2 = 0;
+  const plotBox = polygonBounds([plot]);
   for (const zone of rules.zoneAreas) {
+    const zoneBox = getZoneBounds(zone);
+    if (plotBox && zoneBox && !boundsOverlap(plotBox, zoneBox)) continue;
     const intersection = intersectPolygons([plot], zone.rings);
     const areaM2 = intersection.reduce((sum, polygon) => sum + polygonArea(polygon), 0);
     if (areaM2 > MIN_OVERLAP_AREA_M2) {
@@ -205,6 +211,12 @@ function proximity(
   let best: BoundaryProximity | null = null;
   for (const vertex of plotVertices(plot)) {
     for (const zone of others) {
+      const zoneBox = getZoneBounds(zone);
+      if (zoneBox) {
+        const lowerBound = boundsMinDistance(vertex, zoneBox);
+        if (lowerBound > ZONE_BOUNDARY_CAUTION_M) continue;
+        if (best && lowerBound >= best.distanceM) continue;
+      }
       const distance = distanceToRings(vertex, zone.rings);
       best = nearer(best, {
         distanceM: distance,

@@ -81,8 +81,6 @@ async function read(page: Page) {
   });
 }
 
-const ignore = (page: Page) => page.locator('.layer-controls, .audit-pane, .inputs-pane');
-
 async function gotoStudy(page: Page) {
   await page.goto('/');
   await page.locator('.map-status').filter({ hasText: /Model updated|Study needs attention/ }).waitFor();
@@ -620,7 +618,6 @@ test.describe('vertices', () => {
 
 
 const SITE_ID = 'bang-rak-silom';
-const KEY = 'sitelens.study.v1';
 const RING: [number, number][] = [[100.5284525, 13.7259862], [100.5289747, 13.7261692], [100.5288344, 13.7265521], [100.5283121, 13.7263692]];
 const ROAD = { a: [100.5281654, 13.7264018], b: [100.5305539, 13.7272384], widthM: 10.5, name: 'Si Lom Road' };
 const study = (over: Record<string, unknown> = {}) => JSON.stringify({

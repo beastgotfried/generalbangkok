@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import type { LandUseArea, LandUseClass, LonLat, BuildingUse } from '@sitelens/domain';
-import { project } from '@sitelens/engine';
+import type { Bounds2, BuildingUse, LandUseArea, LandUseClass, LonLat, Point2 } from '@sitelens/domain';
+import { pointInRing, project, ringBounds, ringCentroid } from '@sitelens/engine';
 import { number } from './format';
+import { LAND_USE_COLOR as CLASS_COLOR, LAND_USE_LABEL as CLASS_LABEL } from './land-use-style';
+import { SpatialGrid } from './spatial-index';
 
 /**
  * What kind of place this is: residential, commercial, or neither clearly.
@@ -43,21 +45,47 @@ export interface CharacterReading {
   samples: number;
 }
 
-const ringContains = (ring: readonly { x: number; y: number }[], px: number, py: number): boolean => {
-  let inside = false;
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
-    const a = ring[index]!;
-    const b = ring[previous]!;
-    if ((a.y > py) !== (b.y > py) && px < ((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+interface ProjectedLandUseRegion {
+  order: number;
+  klass: LandUseClass;
+  ring: Point2[];
+  bounds: Bounds2;
+}
+
+const landUseGridCache = new WeakMap<
+  readonly LandUseArea[],
+  Map<string, SpatialGrid<ProjectedLandUseRegion>>
+>();
+
+function getLandUseGrid(
+  landUse: readonly LandUseArea[],
+  origin: LonLat,
+): SpatialGrid<ProjectedLandUseRegion> {
+  const originKey = `${origin[0]},${origin[1]}`;
+  let byOrigin = landUseGridCache.get(landUse);
+  if (!byOrigin) {
+    byOrigin = new Map();
+    landUseGridCache.set(landUse, byOrigin);
   }
-  return inside;
-};
+  const cached = byOrigin.get(originKey);
+  if (cached) return cached;
+  const grid = new SpatialGrid<ProjectedLandUseRegion>(50);
+  landUse.forEach((area, order) => {
+    const outer = area.rings[0];
+    if (!outer || outer.length < 3) return;
+    const ring = outer.map(point => project(point, origin));
+    const bounds = ringBounds(ring);
+    if (!bounds) return;
+    grid.insert(bounds, { order, klass: area.class, ring, bounds });
+  });
+  if (byOrigin.size >= 8) byOrigin.clear();
+  byOrigin.set(originKey, grid);
+  return grid;
+}
 
 /**
- * Sample the disc and classify each point. Regions are reduced to projected
- * rings with a bounding box first: without the box this is every sample
- * against all 1,828 mapped regions, and the panel would stall the frame on
- * every boundary drag.
+ * Sample the disc and classify each point via a cached spatial grid so
+ * boundary drags never re-project 184 land-use rings or scan linearly.
  */
 export function readCharacter(
   plot: LonLat[],
@@ -70,31 +98,8 @@ export function readCharacter(
     character: 'unmapped', samples: 0,
   };
   if (!plot.length) return empty;
-  let cx = 0;
-  let cy = 0;
-  for (const point of plot) {
-    const local = project(point, origin);
-    cx += local.x;
-    cy += local.y;
-  }
-  cx /= plot.length;
-  cy /= plot.length;
-
-  const regions = landUse.flatMap(area => {
-    const outer = area.rings[0];
-    if (!outer || outer.length < 3) return [];
-    const ring = outer.map(point => project(point, origin));
-    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
-    for (const point of ring) {
-      if (point.x < minX) minX = point.x;
-      if (point.x > maxX) maxX = point.x;
-      if (point.y < minY) minY = point.y;
-      if (point.y > maxY) maxY = point.y;
-    }
-    // Only regions that reach the disc can classify any sample in it.
-    if (maxX < cx - radiusM || minX > cx + radiusM || maxY < cy - radiusM || minY > cy + radiusM) return [];
-    return [{ klass: area.class, ring, minX, minY, maxX, maxY }];
-  });
+  const { x: cx, y: cy } = ringCentroid(plot.map(point => project(point, origin)));
+  const grid = getLandUseGrid(landUse, origin);
 
   const counts = new Map<LandUseClass, number>();
   let samples = 0;
@@ -106,14 +111,17 @@ export function readCharacter(
       const dy = iy * SAMPLE_PITCH_M;
       if (dx * dx + dy * dy > radiusM * radiusM) continue;
       samples += 1;
-      const px = cx + dx;
-      const py = cy + dy;
+      const sample: Point2 = { x: cx + dx, y: cy + dy };
+      const candidates = grid.queryPoint(sample);
+      let hitOrder = Number.POSITIVE_INFINITY;
       let hit: LandUseClass | null = null;
-      for (const region of regions) {
-        if (px < region.minX || px > region.maxX || py < region.minY || py > region.maxY) continue;
-        if (!ringContains(region.ring, px, py)) continue;
+      for (const region of candidates) {
+        if (region.order >= hitOrder) continue;
+        const b = region.bounds;
+        if (sample.x < b.minX || sample.x > b.maxX || sample.y < b.minY || sample.y > b.maxY) continue;
+        if (!pointInRing(sample, region.ring)) continue;
+        hitOrder = region.order;
         hit = region.klass;
-        break;
       }
       if (hit === null) unmapped += 1;
       else counts.set(hit, (counts.get(hit) ?? 0) + 1);
@@ -140,26 +148,6 @@ export function readCharacter(
     : 'mixed';
   return { shares, unmappedShare, residentialShare, commercialShare, character, samples };
 }
-
-const CLASS_LABEL: Record<LandUseClass, string> = {
-  residential: 'Residential',
-  commercial: 'Commercial',
-  retail: 'Retail',
-  industrial: 'Industrial',
-  civic: 'Civic',
-  green: 'Open space',
-  other: 'Other',
-};
-
-const CLASS_COLOR: Record<LandUseClass, string> = {
-  residential: '#6b8fb5',
-  commercial: '#c9975a',
-  retail: '#c57060',
-  industrial: '#9080a8',
-  civic: '#75a396',
-  green: '#6f9463',
-  other: '#5d6a73',
-};
 
 const CHARACTER_HEADLINE: Record<Character, string> = {
   residential: 'Mostly residential',

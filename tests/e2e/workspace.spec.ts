@@ -473,3 +473,129 @@ test('the flat ground is declared an assumption, not left unsaid', async ({ page
   // An assumption with nothing that supersedes it is a dead end.
   await expect(entry).toContainText('Topographic survey');
 });
+
+test('HUD overlays have zero collisions across desktop, tablet, and mobile viewports', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  const checkNoCollisions = async (label: string) => {
+    const collisions = await page.evaluate(() => {
+      const selectors = [
+        '.map-topbar',
+        '.map-location',
+        '.layer-controls',
+        '.mini-map',
+        '.street-hud',
+        '.map-status',
+        '.plan-zoom',
+        '.map-bottom',
+      ];
+      const boxes: Array<{ name: string; rect: DOMRect }> = [];
+      for (const sel of selectors) {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (!el) continue;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        boxes.push({ name: sel, rect });
+      }
+      const overlaps: string[] = [];
+      for (let i = 0; i < boxes.length; i += 1) {
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          const a = boxes[i]!;
+          const b = boxes[j]!;
+          const ix = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+          const iy = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+          if (ix > 0.5 && iy > 0.5) {
+            overlaps.push(`${a.name} x ${b.name} (${ix.toFixed(1)}x${iy.toFixed(1)}px)`);
+          }
+        }
+      }
+      return overlaps;
+    });
+    expect(collisions, `overlay collisions at ${label}`).toEqual([]);
+  };
+
+  for (const [width, height] of [
+    [1600, 900],
+    [1366, 850],
+    [1150, 780],
+    [1024, 768],
+    [390, 844],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await checkNoCollisions(`${width}x${height} 3D`);
+    await page.getByRole('button', { name: 'Street', exact: true }).click();
+    await checkNoCollisions(`${width}x${height} Street`);
+    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+    await checkNoCollisions(`${width}x${height} Plan`);
+  }
+});
+
+test('plan scale bar stays pinned during pan and expanded minimap closes on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  // Expanded minimap closes on Escape.
+  await page.getByRole('button', { name: 'Enlarge the area map to pick a region' }).click();
+  await expect(page.locator('.mini-map.is-expanded')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mini-map.is-expanded')).toHaveCount(0);
+
+  // Plan scale bar stays inside SVG bounds after panning.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const svg = page.locator('.plan-view > svg');
+  const scale = page.locator('.plan-scale');
+  await expect(scale).toBeVisible();
+  const before = (await scale.boundingBox())!;
+  const svgBox = (await svg.boundingBox())!;
+  await page.mouse.move(svgBox.x + svgBox.width / 2, svgBox.y + svgBox.height / 2);
+  await page.mouse.wheel(320, 240);
+  await page.waitForTimeout(150);
+  const after = (await scale.boundingBox())!;
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});
+
+test('mobility ergonomics: single Backspace undo, Escape isolation, collapsed minimap expand, and study undo/redo', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  // Clicking collapsed minimap expands it without leaving 3D view.
+  await page.locator('.mini-map > svg').click();
+  await expect(page.locator('.mini-map.is-expanded')).toBeVisible();
+  await expect(page.getByRole('button', { name: '3D', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mini-map.is-expanded')).toHaveCount(0);
+
+  // Study-level Undo/Redo reverses a program change.
+  await page.getByRole('button', { name: 'Office', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Office', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Undo last study edit' }).click();
+  await expect(page.getByRole('button', { name: 'Condominium', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Redo study edit' }).click();
+  await expect(page.getByRole('button', { name: 'Office', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  // Plan draw: Backspace deletes exactly one vertex, and Escape on expanded minimap does not cancel drawing.
+  await page.getByRole('button', { name: 'Draw a new boundary' }).click();
+  const svg = page.locator('.plan-view > svg');
+  const box = (await svg.boundingBox())!;
+  await svg.click({ position: { x: box.width * 0.42, y: box.height * 0.42 } });
+  await svg.click({ position: { x: box.width * 0.56, y: box.height * 0.42 } });
+  await svg.click({ position: { x: box.width * 0.56, y: box.height * 0.56 } });
+  await expect(page.locator('.drawing-toolbar')).toContainText('3 vertices');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.drawing-toolbar')).toContainText('2 vertices');
+
+  // Open expanded minimap during draw, press Escape -> minimap closes while draw stays active with 2 vertices.
+  await page.getByRole('button', { name: 'Enlarge the area map to pick a region' }).click();
+  await expect(page.locator('.mini-map.is-expanded')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mini-map.is-expanded')).toHaveCount(0);
+  await expect(page.locator('.drawing-toolbar')).toContainText('2 vertices');
+});

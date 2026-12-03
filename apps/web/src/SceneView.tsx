@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { project } from '@sitelens/engine';
 import type { Assessment, FloorPlate, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { buildMassingGeometry, makeShape, mergeAndDispose } from './scene-geometry';
+import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose } from './scene-geometry';
 
 function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenario['origin'] }) {
   const buildings = useMemo(() => {
@@ -60,7 +60,7 @@ function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenar
 }
 
 const emptyPlates: FloorPlate[] = [];
-function Massing({ plates, envelope = false }: { plates: readonly FloorPlate[]; envelope?: boolean }) {
+function Massing({ plates }: { plates: readonly FloorPlate[] }) {
   const geometry = useMemo(() => buildMassingGeometry(plates), [plates]);
   useEffect(() => () => { geometry.solid.dispose(); geometry.edges.dispose(); }, [geometry]);
   return <>
@@ -69,16 +69,24 @@ function Massing({ plates, envelope = false }: { plates: readonly FloorPlate[]; 
       solid behind its own outlines so neither the plate joins nor the edges
       z-fight into a moire stripe.
     */}
-    {!envelope && <mesh geometry={geometry.solid} renderOrder={1}>
+    <mesh geometry={geometry.solid} renderOrder={1}>
       <meshStandardMaterial
         color="#c4e7a5" roughness={0.7} flatShading
         polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
       />
-    </mesh>}
-    <lineSegments geometry={geometry.edges} renderOrder={envelope ? 3 : 2}>
-      <lineBasicMaterial color={envelope ? '#cce0d4' : '#607652'} transparent opacity={envelope ? 0.28 : 0.55} depthWrite={false} />
+    </mesh>
+    <lineSegments geometry={geometry.edges} renderOrder={2}>
+      <lineBasicMaterial color="#607652" transparent opacity={0.55} depthWrite={false} />
     </lineSegments>
   </>;
+}
+
+function Envelope({ plates }: { plates: readonly FloorPlate[] }) {
+  const geometry = useMemo(() => buildEnvelopeOutline(plates), [plates]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <lineSegments geometry={geometry} renderOrder={3}>
+    <lineBasicMaterial color="#cce0d4" transparent opacity={0.5} depthWrite={false} />
+  </lineSegments>;
 }
 
 function Boundary({ points, valid }: { points: Point2[]; valid: boolean }) {
@@ -165,7 +173,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         <FacingRoad road={scenario.road} origin={scenario.origin} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
         <Massing plates={scheme?.floors ?? emptyPlates} />
-        {showEnvelope && <Massing plates={assessment?.envelope ?? emptyPlates} envelope />}
+        {showEnvelope && <Envelope plates={assessment?.envelope ?? emptyPlates} />}
       </group>
       <CameraControls reset={cameraReset} />
     </Canvas>

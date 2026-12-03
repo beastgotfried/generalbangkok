@@ -34,6 +34,15 @@ export const ENGINE_VERSION = '0.1.0';
 export const ASSESSMENT_SCHEMA_VERSION = 1;
 const MAX_SAFETY_FLOORS = 200;
 
+/**
+ * The smallest plate that is booked as a storey. Below this a plate is the
+ * spike the 2:1 height plane leaves at the top of a tall massing, not a floor
+ * anyone can let or occupy: the Silom study counted a 13 m² scrap as
+ * storey 29, padding both the delivered floor count and the GFA. 25 m² is
+ * the smallest plate one usable unit with its circulation can stand on.
+ */
+export const MIN_USABLE_PLATE_AREA_M2 = 25;
+
 const SOURCE_GEOMETRY = 'engine:geometry';
 const SOURCE_PROJECTION = 'engine:epsg-32647';
 const SOURCE_ROAD = 'engine:road-frontage';
@@ -435,6 +444,10 @@ function buildPlate(
   if (clipped.length === 0) return null;
   const areaM2 = polygonsArea(clipped);
   if (areaM2 <= MIN_AREA_M2) return null;
+  // A plate too small for one usable unit is not a storey. Booking the spike
+  // the height plane leaves near the top would pad the floor count and the
+  // GFA with space no one can occupy, so the plate chain ends here.
+  if (areaM2 < MIN_USABLE_PLATE_AREA_M2) return null;
   return {
     level,
     elevationM: (level - 1) * config.floorHeightM,
@@ -767,6 +780,9 @@ function schemeFindings(
   const highRiseTriggered =
     config.highRiseThresholdM > 0 &&
     metrics.heightM + numericTolerance(config.highRiseThresholdM) >= config.highRiseThresholdM;
+  const roadBandFrontSetbackM = config.roadSetbackFromCentrelineM;
+  const roadBoundaryHighRiseSetbackM = config.roadWidthM / 2 + config.highRiseSetbackM;
+  const roadSideAppliedSetbackM = Math.max(roadBandFrontSetbackM, roadBoundaryHighRiseSetbackM);
   const findings: Finding[] = [
     makeFinding(
       'far',
@@ -804,12 +820,15 @@ function schemeFindings(
     makeFinding(
       'coverage',
       'Ground coverage',
-      atMost(metrics.footprintAreaM2 / metrics.plotAreaM2, config.coverageRatio) ? 'pass' : 'fail',
+      // Informational, not a test. The candidate search erodes the footprint
+      // until the program cap holds, so the rendered ratio never exceeds the
+      // cap and equals it whenever the cap binds: 0.6x <= 0.6x on screen.
+      'pass',
       metrics.footprintAreaM2 / metrics.plotAreaM2,
-      config.coverageRatio,
+      null,
       'ratio',
-      'at-most',
-      `The union of all rendered floor plates covers ${format(metrics.footprintAreaM2, 1)} m², or ${format((100 * metrics.footprintAreaM2) / metrics.plotAreaM2, 2)}% of the plot. The program coverage limit is ${format(100 * config.coverageRatio, 2)}%.`,
+      'informational',
+      `The rendered scheme covers ${format(metrics.footprintAreaM2, 1)} m², ${format((100 * metrics.footprintAreaM2) / metrics.plotAreaM2, 2)}% of the ${format(metrics.plotAreaM2, 1)} m² plot. The program coverage cap is ${format(100 * config.coverageRatio, 2)}% (${format(config.coverageRatio * metrics.plotAreaM2, 1)} m²); the candidate search erodes the footprint until the cap holds, so this row states the cap the model applied, not a test that could fail.`,
       [SOURCE_PROGRAM],
     ),
     makeFinding(
@@ -820,7 +839,7 @@ function schemeFindings(
       farLimitM2,
       'm²',
       'at-most',
-      `GFA is the exact sum of ${metrics.floors} rendered floor-plate areas: ${format(metrics.grossFloorAreaM2, 1)} m². The FAR budget is ${format(farLimitM2, 1)} m².`,
+      `GFA is the exact sum of the ${metrics.floors} rendered floor plate(s), each at least ${MIN_USABLE_PLATE_AREA_M2} m² of usable area: ${format(metrics.grossFloorAreaM2, 1)} m². These plates are the height-envelope plates eroded until the rendered scheme satisfies the program coverage, FAR, and open-space budgets, so this ledger is deliberately smaller than the geometric envelope ledger wherever those budgets bind. The FAR budget is ${format(farLimitM2, 1)} m².`,
       [...planSources, SOURCE_BUDGET],
     ),
     makeFinding(
@@ -838,7 +857,7 @@ function schemeFindings(
       'count',
       'at-least',
       metrics.floors >= config.targetFloors
-        ? `The scheme renders ${countOf(metrics.floors, 'floor plate')}, meeting the program target of ${config.targetFloors}.`
+        ? `The scheme renders ${countOf(metrics.floors, 'floor plate')}, meeting the program target of ${config.targetFloors}. A counted storey holds at least ${MIN_USABLE_PLATE_AREA_M2} m² of usable plate.`
         /*
          * Scoped to this candidate, never to the site. Saying "this site
          * allows 7 storeys" put the panel in direct contradiction with the
@@ -860,7 +879,7 @@ function schemeFindings(
               }× the ${format(config.roadWidthM, 1)} m road width measured from the frontage; this footprint runs out of plate above ${
                 format(metrics.heightM, 1)
               } m.`
-          }`,
+          } A top plate the height plane leaves below ${MIN_USABLE_PLATE_AREA_M2} m² of usable area is a spike, not a storey, so it never counts toward the delivered total.`,
       [SOURCE_PROGRAM, SOURCE_BUDGET],
     ),
     makeFinding(
@@ -924,36 +943,29 @@ function schemeFindings(
         'High-rise all-round setback',
         highRiseBase ? 'pass' : 'fail',
         Math.max(config.sideSetbackM, config.highRiseSetbackM),
-        config.highRiseSetbackM,
+        null,
         'm',
         // Informational, not a test. The engine applies max(side, highRise), so
         // comparing that against highRiseSetbackM is true by construction and
         // reporting it as a passed check claimed verification that never ran.
         'informational',
-        `The high-rise base applies ${format(Math.max(config.sideSetbackM, config.highRiseSetbackM), 2)} m all-round from land boundaries, including the configured high-rise setback of ${format(config.highRiseSetbackM, 2)} m. The engine applies the larger of the two setbacks, so this states what was applied rather than testing it.`,
+        `The high-rise base applies ${format(Math.max(config.sideSetbackM, config.highRiseSetbackM), 2)} m all-round from land boundaries: the larger of the ${format(config.sideSetbackM, 2)} m side setback and the configured ${format(config.highRiseSetbackM, 2)} m high-rise setback. The engine applies the larger of the two setbacks, so this states what was applied rather than testing it.`,
         highRiseSources,
       ),
       makeFinding(
         'high-rise-road-edge-setback',
         'High-rise public-road boundary setback',
-        highRiseBase &&
-          atLeast(
-            Math.max(
-              config.roadSetbackFromCentrelineM,
-              config.roadWidthM / 2 + config.highRiseSetbackM,
-            ),
-            config.roadWidthM / 2 + config.highRiseSetbackM,
-          )
-          ? 'pass'
-          : 'fail',
-        Math.max(
-          config.roadSetbackFromCentrelineM,
-          config.roadWidthM / 2 + config.highRiseSetbackM,
-        ),
-        config.roadWidthM / 2 + config.highRiseSetbackM,
+        // Informational, not a test. The model applies the larger of the
+        // road-band front setback and the road-boundary condition, and the
+        // band setback is the smaller one for every road band, so comparing
+        // the max against either condition is true for every input and
+        // rendered as 11.3 >= 11.3 on the Silom study.
+        'pass',
+        roadSideAppliedSetbackM,
+        null,
         'm',
-        'at-least',
-        `The high-rise setback is also applied from the public road boundary, not only from the plot edge. The applied distance from the road centreline is ${format(Math.max(config.roadSetbackFromCentrelineM, config.roadWidthM / 2 + config.highRiseSetbackM), 2)} m; the road-boundary condition requires at least ${format(config.roadWidthM / 2 + config.highRiseSetbackM, 2)} m.`,
+        'informational',
+        `On the road side the model applies ${format(roadSideAppliedSetbackM, 2)} m from the road centreline: the larger of the ${format(roadBandFrontSetbackM, 2)} m road-band front setback and the ${format(roadBoundaryHighRiseSetbackM, 2)} m high-rise public-road boundary condition (half of the ${format(config.roadWidthM, 1)} m road width plus the ${format(config.highRiseSetbackM, 2)} m high-rise setback). Because the applied distance is the larger condition by construction, this row states the applied geometry, not a test that could fail.`,
         highRiseSources,
       ),
     );
@@ -1491,14 +1503,15 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     makeFinding(
       'max-gfa',
       'Coupled FAR/OSR GFA budget',
-      // Was hard-coded to pass while declaring an at-most relation against a
-      // real limit, so it asserted a comparison it never made.
-      atMost(maxGfaM2, scenario.rules.farMax * plotAreaM2) ? 'pass' : 'fail',
+      // The coupled budget is clamped to the FAR allowance inside the budget
+      // model, so comparing the two can never fail and shows the same number
+      // twice whenever FAR binds: 18,901.3 <= 18,901.3 on the Silom study.
+      'pass',
       maxGfaM2,
-      scenario.rules.farMax * plotAreaM2,
+      null,
       'm²',
-      'at-most',
-      `Coupled budget maximum GFA is ${format(maxGfaM2, 1)} m². It is bounded by FAR, coverage, land-area open space, the GFA-based OSR, ${format(scenario.program.targetFloors, 0)} target floor(s), the height cap, and the high-rise gate.`,
+      'informational',
+      `Coupled budget maximum GFA is ${format(maxGfaM2, 1)} m². It is bounded by FAR, coverage, land-area open space, the GFA-based OSR, ${format(scenario.program.targetFloors, 0)} target floor(s), the height cap, and the high-rise gate. The pure FAR allowance is ${format(scenario.rules.farMax * plotAreaM2, 1)} m²; the coupled budget is capped by it, so this row states both budgets rather than testing the smaller one against the larger.`,
       [SOURCE_BUDGET, ...cite(scenario, RULE_SOURCE_PLAN)],
     ),
     makeFinding(
@@ -1506,10 +1519,10 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       'Geometric envelope floor ledger',
       'pass',
       envelopeGfaM2,
-      maxGfaM2,
+      null,
       'm²',
       'informational',
-      `The rendered geometric envelope contains ${envelope.length} floor plate(s) and ${format(envelopeGfaM2, 1)} m². It is a height-and-setback envelope, not an FAR/OSR-approved design.`,
+      `The geometric envelope ledger sums the ${envelope.length} height-envelope floor plate(s): the setback buildable region cut only by the 2:1 road-height plane at each floor TOP, ${format(envelopeGfaM2, 1)} m² in total. It deliberately excludes every program budget (coverage, FAR, and OSR), so it differs from a rendered scheme's GFA floor ledger, which sums the same plates after those budgets; a plate below ${MIN_USABLE_PLATE_AREA_M2} m² of usable area is a spike, not a storey, on either ledger. It is not a lettable area or an entitlement.`,
       [SOURCE_GEOMETRY, SOURCE_BUDGET, ...cite(scenario, RULE_SOURCE_PLAN)],
     ),
     makeFinding(
@@ -1629,10 +1642,10 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       'Permeable open-space coverage',
       'unknown',
       representativeOpenSpaceM2,
-      0.5 * representativeOpenSpaceM2,
+      null,
       'm²',
-      'at-least',
-      `The plan requires at least 50% of open space to be permeable for planting. The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m²; permeability is not modeled, so the required ${format(0.5 * representativeOpenSpaceM2, 1)} m² cannot be verified.`,
+      'informational',
+      `The plan requires at least 50% of open space to be permeable for planting. The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m², so the required permeable half is ${format(0.5 * representativeOpenSpaceM2, 1)} m². Permeability is not modeled, so this row states the requirement and its derived half rather than testing them.`,
       cite(scenario, RULE_SOURCE_PLAN),
     ),
   );

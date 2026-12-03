@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArrowUUpLeftIcon, CheckIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { project, unproject } from '@sitelens/engine';
-import type { Assessment, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import type { Assessment, LonLat, Point2, RoadInput, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { placePlot } from './place-plot';
 
 const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${-p.y}`).join(' ') + ' Z';
 
@@ -12,14 +13,22 @@ const WHEEL_PX_PER_LINE = 30;
 /** The most vertices a drawn boundary may carry. */
 const MAX_VERTICES = 64;
 
-export function PlanView({ context, scenario, assessment, scheme, drawing, onFinishDrawing, onPlotChange }: {
+export function PlanView({ context, scenario, assessment, scheme, drawing, placing, onFinishDrawing, onFinishPlacing, onPlotChange, onPlace }: {
   context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme?: Scheme;
-  drawing: boolean; onFinishDrawing: () => void; onPlotChange: (ring: LonLat[]) => void;
+  drawing: boolean; placing: boolean;
+  onFinishDrawing: () => void; onFinishPlacing: () => void;
+  onPlotChange: (ring: LonLat[]) => void; onPlace: (ring: LonLat[], road: RoadInput) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef<number | null>(null);
   const moved = useRef(false);
   const [draft, setDraft] = useState<Point2[]>([]);
+  /*
+   * The refusal reason for the last placement attempt, shown in the placing
+   * toolbar. It clears when the mode closes, so the next visit starts with
+   * the hint, not a stale complaint about an earlier spot.
+   */
+  const [placeMessage, setPlaceMessage] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   /*
    * Panning the plan. The centre is deliberately fixed so a vertex drag does
@@ -51,6 +60,9 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
     setDraft([]); onFinishDrawing();
   };
   const road = [project(scenario.road.a, scenario.origin), project(scenario.road.b, scenario.origin)];
+  useEffect(() => {
+    setPlaceMessage(null);
+  }, [placing]);
   useEffect(() => {
     const element = svg.current;
     if (!element) return;
@@ -92,8 +104,8 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
    * metres, so the bar is sized in the same units the reader is measuring.
    */
   const scaleM = SCALE_STEPS_M.find(step => step <= 170 / zoom) ?? SCALE_STEPS_M[SCALE_STEPS_M.length - 1]!;
-  return <div className={`plan-view ${drawing ? 'is-drawing' : ''}`}>
-    <svg ref={svg} role="img" tabIndex={0} data-plates={plates.length} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
+  return <div className={`plan-view ${drawing ? 'is-drawing' : ''} ${placing ? 'is-placing' : ''}`}>
+    <svg ref={svg} role="img" tabIndex={0} data-plates={plates.length} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : placing ? 'Place a starting plot: click the plan where the study should sit, or Escape to cancel. Drag a numbered boundary vertex to reshape at any time.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
       viewBox={`${center.x + pan.x - 175 / zoom} ${-center.y + pan.y - 145 / zoom} ${350 / zoom} ${290 / zoom}`}
       onPointerMove={event => {
         if (dragging.current === null) return;
@@ -106,10 +118,41 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
       onPointerCancel={() => { dragging.current = null; }}
       onClick={event => {
         if (moved.current) { moved.current = false; return; }
+        if (placing) {
+          /*
+           * A tap on a vertex handle is the start of a drag, never a
+           * placement: the handle carries its own pointer channel and the
+           * plan must not replace the study under the hand that is about to
+           * reshape it. The moved guard above already covers real drags.
+           */
+          if (!(event.target instanceof Element) || event.target.closest('.plot-handle')) return;
+          const point = toPoint(event);
+          if (!point) return;
+          if (!inContext(point)) { setPlaceMessage('The clicked point is outside the mapped coverage. Nothing was placed.'); return; }
+          const result = placePlot({
+            at: unproject(point, scenario.origin),
+            context,
+            previousRoad: scenario.road,
+          });
+          if (result.ok) {
+            /* The mode ends on success; the placed plot then behaves exactly
+             * like a drawn or example boundary, and the next deliberate click
+             * can only arrive after re-entering the mode. */
+            onPlace(result.ring, result.road);
+            onFinishPlacing();
+          } else {
+            setPlaceMessage(result.reason);
+          }
+          return;
+        }
         if (!drawing || draft.length >= MAX_VERTICES) return;
         const point = toPoint(event); if (point && inContext(point)) setDraft(previous => [...previous, point]);
       }}
       onKeyDown={event => {
+        if (placing) {
+          if (event.key === 'Escape') { event.preventDefault(); onFinishPlacing(); }
+          return;
+        }
         if (!drawing) return;
         if (event.key === 'Enter') { event.preventDefault(); finish(); }
         if (event.key === 'Backspace') { event.preventDefault(); setDraft(points => points.slice(0, -1)); }
@@ -165,6 +208,12 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
       <button className="icon-button" aria-label="Undo last vertex" disabled={!draft.length} onClick={() => setDraft(points => points.slice(0, -1))}><ArrowUUpLeftIcon /></button>
       <button className="small-button primary" disabled={draft.length < 3} onClick={finish}><CheckIcon /> Finish</button>
       <button className="icon-button" aria-label="Cancel drawing" onClick={() => { setDraft([]); onFinishDrawing(); }}><XIcon /></button>
+    </div>}
+    {placing && <div className="drawing-toolbar placing-toolbar" role="status">
+      {placeMessage
+        ? <span className="placing-warning">{placeMessage}</span>
+        : <span>Click the plan where the study should sit.</span>}
+      <button className="icon-button" aria-label="Cancel placing" onClick={() => { setPlaceMessage(null); onFinishPlacing(); }}><XIcon /></button>
     </div>}
   </div>;
 }

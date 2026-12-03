@@ -336,3 +336,14 @@ svg { flex-shrink: 0; }
 /* A program the site cannot carry outranks every checklist row. */
 .shortfall { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 7px; background: #2a2420; border: 1px solid #98774c; color: #f0d9bc; font-size: 11px; line-height: 1.7; }
 .shortfall > svg { flex: none; font-size: 15px; color: var(--amber); margin-top: 1px; }
+
+/* Place-a-plot mode. The same sticky rule that keeps a drawing on screen at
+   phone widths: entering the mode from the inputs pane scrolls the map up,
+   and the plan must come with it instead of sitting above the viewport. */
+@media (max-width: 679px) {
+  .map-pane:has(.plan-view.is-placing) { position: sticky; top: 0; z-index: 6; }
+}
+.plan-view.is-placing > svg { cursor: crosshair; }
+/* A refusal reads a sentence, not a badge: unlike the vertex counter it must wrap. */
+.placing-toolbar > span { max-width: 340px; white-space: normal; line-height: 1.5; }
+.placing-toolbar .placing-warning { color: var(--amber); }

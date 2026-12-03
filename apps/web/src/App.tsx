@@ -159,6 +159,10 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const [conflict, setConflict] = useState(false);
   const [view, setView] = useState<'3d' | 'plan' | 'street'>('3d');
   const [drawing, setDrawing] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  // The two boundary modes are mutually exclusive; entering one leaves the other.
+  const enterDrawing = () => { setView('plan'); setDrawing(true); setPlacing(false); };
+  const enterPlacing = () => { setView('plan'); setPlacing(true); setDrawing(false); };
   const [rightTab, setRightTab] = useState<'checks' | 'sources'>('checks');
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
@@ -301,7 +305,8 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             setDrawing(false); setPlanReset(value => value + 1); setCameraReset(value => value + 1);
           }}><option value="" disabled>Custom study</option>{siteContext.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
           <div className="plot-metrics"><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2) : '…'}</strong><span>m² study area</span></div><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2 / 4) : '…'}</strong><span>square wah</span></div></div>
-          <button className="outline-button full-width" onClick={() => { setView('plan'); setDrawing(true); }}><PencilSimpleIcon /> Draw a new boundary</button>
+          <button className="outline-button full-width" onClick={enterDrawing}><PencilSimpleIcon /> Draw a new boundary</button>
+          <button className="outline-button full-width" onClick={enterPlacing}><MapPinIcon /> Place a plot here</button>
           <p className="field-hint">Illustrative boundaries on a real site. Land titles and zone boundaries are unconfirmed.</p>
           <details className="vertex-editor"><summary>Edit vertices <span>{scenario.plot.length} {plural(scenario.plot.length, 'point')}</span></summary><p>Longitude / latitude. Points follow the boundary in order.</p>
             {scenario.plot.map((p, index) => <div className="vertex-row" key={`${scenario.id}-${index}`}><span>{index + 1}</span>
@@ -339,16 +344,16 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>
         </Section>
-        <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setDrawing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
+        <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setDrawing(false); setPlacing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
       </aside>
 
       <section className="map-pane" aria-label="Site visualization">
-        <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} onClick={() => { setView('street'); setDrawing(false); }}><PersonSimpleWalkIcon />Street</button></div>
+        <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); setPlacing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} onClick={() => { setView('street'); setDrawing(false); setPlacing(false); }}><PersonSimpleWalkIcon />Street</button></div>
           <button className="icon-button floating" aria-label="Reset view" onClick={() => { setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /></button></div>
         <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
         <div className="canvas-container">
           {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
-            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} onFinishDrawing={() => setDrawing(false)} onPlotChange={updatePlot} />}
+            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' }))} />}
         </div>
         {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
         <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null} />
@@ -360,7 +365,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
           </div>}
-          <div className="map-caption"><span>{view === 'street' ? 'Hold to walk · drag to look · two-finger slide to move' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape · two-finger slide to pan'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
+          <div className="map-caption"><span>{view === 'street' ? 'Hold to walk · drag to look · two-finger slide to move' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : placing ? 'Click to place the plot, nearer a road · Escape to cancel' : 'Drag vertices to reshape · two-finger slide to pan'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
         </div>
       </section>
 

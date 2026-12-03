@@ -1,0 +1,85 @@
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { ArrowUUpLeftIcon, CheckIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
+import { project, unproject } from '@sitelens/engine';
+import type { Assessment, LonLat, Point2, Scenario, SiteContext } from '@sitelens/domain';
+
+const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${-p.y}`).join(' ') + ' Z';
+
+export function PlanView({ context, scenario, assessment, drawing, onFinishDrawing, onPlotChange }: {
+  context: SiteContext; scenario: Scenario; assessment: Assessment | null; drawing: boolean;
+  onFinishDrawing: () => void; onPlotChange: (ring: LonLat[]) => void;
+}) {
+  const svg = useRef<SVGSVGElement>(null);
+  const dragging = useRef<number | null>(null);
+  const moved = useRef(false);
+  const [draft, setDraft] = useState<Point2[]>([]);
+  const [zoom, setZoom] = useState(1);
+  const plot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
+  // Keep the viewport fixed while a vertex moves; resetting the preset remounts this view.
+  const [center] = useState(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }));
+  const roads = useMemo(() => context.roads.map(road => ({ ...road, points: road.line.map(p => project(p, scenario.origin)) })), [context, scenario.origin]);
+  const buildings = useMemo(() => context.buildings.map(building => ({ id: building.id, rings: building.rings.map(ring => ring.map(p => project(p, scenario.origin))) })), [context, scenario.origin]);
+  const toPoint = (event: PointerEvent<SVGSVGElement> | React.MouseEvent<SVGSVGElement>) => {
+    const matrix = svg.current?.getScreenCTM();
+    if (!matrix) return null;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return { x: point.x, y: -point.y };
+  };
+  const inContext = (point: Point2) => {
+    const p = unproject(point, scenario.origin);
+    return p[0] >= context.bbox[0] && p[0] <= context.bbox[2] && p[1] >= context.bbox[1] && p[1] <= context.bbox[3];
+  };
+  const finish = () => {
+    if (draft.length < 3) return;
+    onPlotChange(draft.map(p => unproject(p, scenario.origin)));
+    setDraft([]); onFinishDrawing();
+  };
+  const road = [project(scenario.road.a, scenario.origin), project(scenario.road.b, scenario.origin)];
+  return <div className={`plan-view ${drawing ? 'is-drawing' : ''}`}>
+    <svg ref={svg} role="img" tabIndex={0} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
+      viewBox={`${center.x - 175 / zoom} ${-center.y - 145 / zoom} ${350 / zoom} ${290 / zoom}`}
+      onPointerMove={event => {
+        if (dragging.current === null) return;
+        const point = toPoint(event);
+        if (!point || !inContext(point)) return;
+        moved.current = true;
+        const next = [...scenario.plot]; next[dragging.current] = unproject(point, scenario.origin); onPlotChange(next);
+      }}
+      onPointerUp={event => { dragging.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+      onPointerCancel={() => { dragging.current = null; }}
+      onClick={event => {
+        if (moved.current) { moved.current = false; return; }
+        if (!drawing || draft.length >= 64) return;
+        const point = toPoint(event); if (point && inContext(point)) setDraft(previous => [...previous, point]);
+      }}
+      onKeyDown={event => {
+        if (!drawing) return;
+        if (event.key === 'Enter') { event.preventDefault(); finish(); }
+        if (event.key === 'Backspace') { event.preventDefault(); setDraft(points => points.slice(0, -1)); }
+        if (event.key === 'Escape') { setDraft([]); onFinishDrawing(); }
+      }}>
+      {roads.map(item => <polyline key={item.id} points={item.points.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#34464d" strokeWidth={item.widthM} strokeLinecap="round" strokeLinejoin="round" />)}
+      {buildings.map(building => <path key={building.id} d={building.rings.map(pathFor).join(' ')} fill="#43535a" stroke="#627178" strokeWidth={0.3} fillRule="evenodd" />)}
+      <path d={pathFor(plot)} fill="#b9dda3" fillOpacity={0.16} stroke="#d6efc1" strokeWidth={0.8} />
+      {assessment?.buildable.map((polygon, index) => <path key={index} d={[polygon.outer, ...polygon.holes].map(pathFor).join(' ')} fill="#b9dda3" fillOpacity={0.23} stroke="#b4d79a" strokeWidth={0.5} strokeDasharray="2 2" fillRule="evenodd" />)}
+      <polyline points={road.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#e8b779" strokeWidth={1.3} strokeDasharray="3 2" />
+      {!drawing && plot.map((point, index) => <g key={index} onPointerDown={event => {
+        event.stopPropagation(); dragging.current = index; moved.current = false; svg.current?.setPointerCapture(event.pointerId);
+      }} className="plot-handle">
+        <circle cx={point.x} cy={-point.y} r={3.5 / zoom} fill="#d5efbc" stroke="#101b1e" strokeWidth={0.75} />
+        <text x={point.x} y={-point.y + 1.2 / zoom} textAnchor="middle" fill="#13201b" fontSize={3.7 / zoom} pointerEvents="none">{index + 1}</text>
+      </g>)}
+      {drawing && <>
+        <polyline points={draft.map(p => `${p.x},${-p.y}`).join(' ')} fill={draft.length > 2 ? '#c8e8ad' : 'none'} fillOpacity={0.18} stroke="#d6efc1" strokeWidth={0.9} />
+        {draft.map((p, i) => <circle key={i} cx={p.x} cy={-p.y} r={1.5 / zoom} fill="#d6efc1" />)}
+      </>}
+    </svg>
+    <div className="plan-zoom"><button className="icon-button" aria-label="Zoom in on plan" onClick={() => setZoom(value => Math.min(3, value * 1.25))}><PlusIcon /></button><button className="icon-button" aria-label="Zoom out on plan" onClick={() => setZoom(value => Math.max(0.5, value / 1.25))}><MinusIcon /></button></div>
+    {drawing && <div className="drawing-toolbar" role="status">
+      <span>{draft.length} vertices · click to add</span>
+      <button className="icon-button" aria-label="Undo last vertex" disabled={!draft.length} onClick={() => setDraft(points => points.slice(0, -1))}><ArrowUUpLeftIcon /></button>
+      <button className="small-button primary" disabled={draft.length < 3} onClick={finish}><CheckIcon /> Finish</button>
+      <button className="icon-button" aria-label="Cancel drawing" onClick={() => { setDraft([]); onFinishDrawing(); }}><XIcon /></button>
+    </div>}
+  </div>;
+}

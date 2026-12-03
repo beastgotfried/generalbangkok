@@ -1350,7 +1350,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     );
   }
   warnings.push(
-    `maxGfaM2 ${format(maxGfaM2, 1)} m² is a coupled budget upper bound. It assumes a uniform footprint per floor within the target floor count, applies FAR, coverage, the land-area open-space test, and the GFA-based OSR test, and considers both legal low-rise and high-rise bases. It is not a rendered design or an entitlement.`,
+    `The coupled budget upper bound is ${format(maxGfaM2, 1)} m². It assumes a uniform footprint per floor within the target floor count, applies FAR, coverage, the land-area open-space test, and the GFA-based OSR test, and considers both legal low-rise and high-rise bases. It is not a rendered design or an entitlement.`,
   );
   if (scenario.rules.status !== 'verified') {
     warnings.push(

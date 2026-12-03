@@ -11,7 +11,7 @@ import type { Assessment, Finding, LonLat, Program, Scenario, Scheme, SiteContex
 import { PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy } from './storage';
-import { number, quantity } from './format';
+import { number, plural, quantity } from './format';
 import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
@@ -39,6 +39,24 @@ function SourceLink({ source }: { source: SourceReference }) {
   </article>;
 }
 
+/**
+   * The engine tags findings with where a value came from inside the model.
+   * Those tags are not catalogued sources, so the panel fell back to printing
+   * the raw identifier: a reader saw "scenario:plot" and "engine:far-osr-budget"
+   * on screen.
+   */
+const PROVENANCE_LABEL: Record<string, string> = {
+  'engine:geometry': 'Geometry computed by this model',
+  'engine:epsg-32647': 'Projected to EPSG:32647 local metres',
+  'engine:road-frontage': 'Road frontage computed by this model',
+  'engine:far-osr-budget': 'Floor-area and open-space budget computed by this model',
+  'engine:rule-profile': 'The selected reference rule profile',
+  'scenario:plot': 'The study boundary you supplied',
+  'scenario:zone': 'The zone evidence you supplied',
+  'scenario:road': 'The facing road you supplied',
+  'scenario:program': 'The building program you supplied',
+};
+
 function FindingRow({ finding, sources }: { finding: Finding; sources: SourceReference[] }) {
   const Icon = finding.relation === 'informational' && finding.status === 'pass' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
   // An informational row states what the model applied; it is not a test, so it
@@ -52,7 +70,7 @@ function FindingRow({ finding, sources }: { finding: Finding; sources: SourceRef
   return <details className={`finding ${applied ? 'informational' : finding.status}`}>
     <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{applied ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
-      {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? id}</span>; })}
+      {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>; })}
     </div>
   </details>;
 }
@@ -202,7 +220,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="plot-metrics"><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2) : '…'}</strong><span>m² study area</span></div><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2 / 4) : '…'}</strong><span>square wah</span></div></div>
           <button className="outline-button full-width" onClick={() => { setView('plan'); setDrawing(true); }}><PencilSimpleIcon /> Draw a new boundary</button>
           <p className="field-hint">Illustrative boundaries on a real site. Land titles and zone boundaries are unconfirmed.</p>
-          <details className="vertex-editor"><summary>Edit vertices <span>{scenario.plot.length} points</span></summary><p>Longitude / latitude. Points follow the boundary in order.</p>
+          <details className="vertex-editor"><summary>Edit vertices <span>{scenario.plot.length} {plural(scenario.plot.length, 'point')}</span></summary><p>Longitude / latitude. Points follow the boundary in order.</p>
             {scenario.plot.map((p, index) => <div className="vertex-row" key={`${scenario.id}-${index}`}><span>{index + 1}</span>
               {([0, 1] as const).map(axis => <input key={`${axis}-${p[axis]}`} type="number" step="0.00001" aria-label={`Vertex ${index + 1} ${axis === 0 ? 'longitude' : 'latitude'}`} defaultValue={p[axis].toFixed(6)} onBlur={event => {
                 const value = event.currentTarget.valueAsNumber;
@@ -219,7 +237,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             <button aria-pressed={scenario.program.use === 'condominium'} className={scenario.program.use === 'condominium' ? 'active' : ''} onClick={() => updateProgram({ use: 'condominium', floorHeightM: 3.2 })}>Condominium</button>
             <button aria-pressed={scenario.program.use === 'office'} className={scenario.program.use === 'office' ? 'active' : ''} onClick={() => updateProgram({ use: 'office', floorHeightM: 3.6 })}>Office</button>
           </div>
-          <Slider label="Target storeys" value={scenario.program.targetFloors} min={1} max={30} suffix="floors" onChange={targetFloors => updateProgram({ targetFloors })} />
+          <Slider label="Target storeys" value={scenario.program.targetFloors} min={1} max={30} suffix={plural(scenario.program.targetFloors, ' floor')} onChange={targetFloors => updateProgram({ targetFloors })} />
           <Slider label="Floor-to-floor" value={scenario.program.floorHeightM} min={2.8} max={4.5} step={0.1} suffix="m" onChange={floorHeightM => updateProgram({ floorHeightM })} />
           <Slider label="Target coverage" value={scenario.program.coverageRatio * 100} min={20} max={80} step={5} suffix="%" onChange={value => updateProgram({ coverageRatio: value / 100 })} hint="Candidates may use less to satisfy open-space and floor-area limits." />
         </Section>
@@ -268,7 +286,9 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         {rightTab === 'checks' ? <>
           <div className="assessment-heading"><span className="eyebrow">FEASIBILITY SCREENING</span><h2>{scheme?.name ?? 'Your site, evaluated'}</h2><p>{scheme?.description ?? 'The envelope and concepts update as you change the study.'}</p></div>
           <div className={`verdict-note ${failCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{failCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{failCount ? 'Review the failed constraints below.' : 'Numeric checks cover this reference profile. Parcel, zone, road access, and full legal coverage need confirmation.'}</p></div></div>
-          {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong></div>
+          {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
+              <p className="plain-summary">About {number(scheme.metrics.grossFloorAreaM2)} m² of floor space, spread over {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')}, reaching {number(scheme.metrics.heightM, 1)} m.</p>
+            </div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
           </div>}
           <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{legalFailCount > 0 ? ` · ${legalFailCount} fail` : ''}</span></div>

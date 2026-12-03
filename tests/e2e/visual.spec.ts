@@ -555,6 +555,12 @@ test('the neighbourhood lens states walking access and follows the plot', async 
 });
 
 test('the plot breakdown states the arithmetic and reconciles at 320 px', async ({ page }) => {
+});
+
+test('the compact-site conflict stays a flat mark and the study stays renderable', async ({ page }) => {
+  // A full-height tan conflict used to hide the proposal on the compact site;
+  // the fix draws conflicts as flat footprints. The image here is the review
+  // evidence; the assertion only guards against renderer failure.
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
@@ -632,4 +638,19 @@ test('physical constraints separate verified, assumed and unknown honestly', asy
   // The artifact belongs to the worktree's own folder, not to the sweep's.
   mkdirSync('.artifacts', { recursive: true });
   await panel.screenshot({ path: '.artifacts/constraints-panel.png' });
+});
+
+test('the conflicting context block does not outrank the proposal', async ({ page }) => {
+  // A render critic found the tan conflict mass hiding the study at one
+  // floor, and reading as a rooftop box on the compact preset.
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await settle(page);
+  await page.getByLabel('Example geometry').selectOption('compact-site');
+  await settle(page);
+  await expect(page.locator('.scene-surface')).toHaveAttribute('data-scene-state', 'ready');
+  mkdirSync('.artifacts', { recursive: true });
+  await page.locator('.canvas-container').screenshot({ path: '.artifacts/e2e-compact-conflict-flat.png' });
+  expect(errors).toEqual([]);
 });

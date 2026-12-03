@@ -289,3 +289,37 @@ test('the shortfall note does not contradict the concept card beside it', async 
   }
   await page.locator('.audit-pane').screenshot({ path: '.artifacts/22-shortfall-agrees.png' });
 });
+
+test('the plan draws the proposal, and two concepts draw differently', async ({ page }) => {
+  // The architect persona counted 1,644 shapes in the plan: 1,642 context
+  // footprints, the boundary and the setback ring. None of them was the
+  // building. A 731 m2 tower and a 1,620 m2 slab produced the same drawing.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan' }).click();
+  const svg = page.locator('.plan-view > svg');
+  await expect(svg).toBeVisible();
+
+  const plateD = () => page.evaluate(() => {
+    const plates = [...document.querySelectorAll('.plan-view > svg path')]
+      .filter(path => path.getAttribute('stroke') === '#7fa468');
+    return plates.map(path => path.getAttribute('d')).join('|');
+  });
+
+  await expect(svg).not.toHaveAttribute('data-plates', '0');
+  const broad = await plateD();
+  expect(broad.length).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: /Slender footprint/ }).click();
+  await expect(page.locator('.assessment-heading h2')).toContainText('Slender');
+  const slender = await plateD();
+  expect(slender.length).toBeGreaterThan(0);
+  // The whole point: the drawing must change when the proposal changes.
+  expect(slender).not.toBe(broad);
+
+  // A plan without a scale is a picture, not a drawing.
+  const scale = page.locator('.plan-scale');
+  await expect(scale).toBeVisible();
+  await expect(scale).toContainText(/^\d+ m$/);
+  await page.locator('.map-pane').screenshot({ path: '.artifacts/23-plan-with-plate.png' });
+});

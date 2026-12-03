@@ -1,13 +1,18 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArrowUUpLeftIcon, CheckIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { project, unproject } from '@sitelens/engine';
-import type { Assessment, LonLat, Point2, Scenario, SiteContext } from '@sitelens/domain';
+import type { Assessment, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
 
 const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${-p.y}`).join(' ') + ' Z';
 
-export function PlanView({ context, scenario, assessment, drawing, onFinishDrawing, onPlotChange }: {
-  context: SiteContext; scenario: Scenario; assessment: Assessment | null; drawing: boolean;
-  onFinishDrawing: () => void; onPlotChange: (ring: LonLat[]) => void;
+/** Metres per scale-bar segment, longest first; the widest that fits is used. */
+const SCALE_STEPS_M = [100, 50, 20, 10, 5];
+/** The most vertices a drawn boundary may carry. */
+const MAX_VERTICES = 64;
+
+export function PlanView({ context, scenario, assessment, scheme, drawing, onFinishDrawing, onPlotChange }: {
+  context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme?: Scheme;
+  drawing: boolean; onFinishDrawing: () => void; onPlotChange: (ring: LonLat[]) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef<number | null>(null);
@@ -35,8 +40,30 @@ export function PlanView({ context, scenario, assessment, drawing, onFinishDrawi
     setDraft([]); onFinishDrawing();
   };
   const road = [project(scenario.road.a, scenario.origin), project(scenario.road.b, scenario.origin)];
+  /*
+   * Distinct plate outlines only. A 30-storey scheme stacks 30 plates, and
+   * drawing every one of them in plan lays identical rings on top of each
+   * other: the duplicates add nothing a reader can see and thicken the stroke
+   * until the setbacks stop reading.
+   */
+  const plates = useMemo(() => {
+    const seen = new Set<string>();
+    return (scheme?.floors ?? []).filter(plate => {
+      const key = plate.polygons
+        .map(polygon => polygon.outer.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';'))
+        .join('|');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [scheme]);
+  /*
+   * A plan without a scale is a picture, not a drawing. The viewBox is in
+   * metres, so the bar is sized in the same units the reader is measuring.
+   */
+  const scaleM = SCALE_STEPS_M.find(step => step <= 170 / zoom) ?? SCALE_STEPS_M[SCALE_STEPS_M.length - 1]!;
   return <div className={`plan-view ${drawing ? 'is-drawing' : ''}`}>
-    <svg ref={svg} role="img" tabIndex={0} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
+    <svg ref={svg} role="img" tabIndex={0} data-plates={plates.length} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
       viewBox={`${center.x - 175 / zoom} ${-center.y - 145 / zoom} ${350 / zoom} ${290 / zoom}`}
       onPointerMove={event => {
         if (dragging.current === null) return;
@@ -49,7 +76,7 @@ export function PlanView({ context, scenario, assessment, drawing, onFinishDrawi
       onPointerCancel={() => { dragging.current = null; }}
       onClick={event => {
         if (moved.current) { moved.current = false; return; }
-        if (!drawing || draft.length >= 64) return;
+        if (!drawing || draft.length >= MAX_VERTICES) return;
         const point = toPoint(event); if (point && inContext(point)) setDraft(previous => [...previous, point]);
       }}
       onKeyDown={event => {
@@ -62,6 +89,23 @@ export function PlanView({ context, scenario, assessment, drawing, onFinishDrawi
       {buildings.map(building => <path key={building.id} d={building.rings.map(pathFor).join(' ')} fill="#43535a" stroke="#627178" strokeWidth={0.3} fillRule="evenodd" />)}
       <path d={pathFor(plot)} fill="#b9dda3" fillOpacity={0.16} stroke="#d6efc1" strokeWidth={0.8} />
       {assessment?.buildable.map((polygon, index) => <path key={index} d={[polygon.outer, ...polygon.holes].map(pathFor).join(' ')} fill="#b9dda3" fillOpacity={0.23} stroke="#b4d79a" strokeWidth={0.5} strokeDasharray="2 2" fillRule="evenodd" />)}
+      {/*
+        The proposal itself. Without it the plan drew the plot, a setback ring
+        and the neighbours, so a slender tower and a broad slab produced the
+        same drawing: the pane called the authoritative editor showed nothing
+        of what was being decided. The ground plate is filled because it is
+        what meets the site; the plates above are outlined so a setback or a
+        step reads as a line of its own rather than thickening the fill.
+      */}
+      {!drawing && plates.map((plate, index) => <path
+        key={plate.level}
+        d={plate.polygons.map(polygon => [polygon.outer, ...polygon.holes].map(pathFor).join(' ')).join(' ')}
+        fill={index === 0 ? '#cdeeb0' : 'none'}
+        fillOpacity={index === 0 ? 0.5 : 0}
+        stroke="#7fa468"
+        strokeWidth={index === 0 ? 0.7 : 0.35}
+        fillRule="evenodd"
+      />)}
       <polyline points={road.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#e8b779" strokeWidth={1.3} strokeDasharray="3 2" />
       {!drawing && plot.map((point, index) => <g key={index} onPointerDown={event => {
         event.stopPropagation(); dragging.current = index; moved.current = false; svg.current?.setPointerCapture(event.pointerId);
@@ -73,10 +117,21 @@ export function PlanView({ context, scenario, assessment, drawing, onFinishDrawi
         <polyline points={draft.map(p => `${p.x},${-p.y}`).join(' ')} fill={draft.length > 2 ? '#c8e8ad' : 'none'} fillOpacity={0.18} stroke="#d6efc1" strokeWidth={0.9} />
         {draft.map((p, i) => <circle key={i} cx={p.x} cy={-p.y} r={1.5 / zoom} fill="#d6efc1" />)}
       </>}
+      {/*
+        Scale bar, bottom left, in the viewBox's own metres. Line weights are
+        divided by zoom so the annotation keeps one apparent thickness while
+        the drawing scales under it.
+      */}
+      <g className="plan-scale" pointerEvents="none" transform={`translate(${center.x + 158 / zoom - scaleM} ${-center.y + 86 / zoom})`}>
+        <line x1={0} y1={0} x2={scaleM} y2={0} stroke="#cfdcd6" strokeWidth={0.9 / zoom} />
+        <line x1={0} y1={-2.5 / zoom} x2={0} y2={2.5 / zoom} stroke="#cfdcd6" strokeWidth={0.9 / zoom} />
+        <line x1={scaleM} y1={-2.5 / zoom} x2={scaleM} y2={2.5 / zoom} stroke="#cfdcd6" strokeWidth={0.9 / zoom} />
+        <text x={scaleM / 2} y={-5 / zoom} textAnchor="middle" fill="#cfdcd6" fontSize={7 / zoom}>{scaleM} m</text>
+      </g>
     </svg>
     <div className="plan-zoom"><button className="icon-button" aria-label="Zoom in on plan" onClick={() => setZoom(value => Math.min(3, value * 1.25))}><PlusIcon /></button><button className="icon-button" aria-label="Zoom out on plan" onClick={() => setZoom(value => Math.max(0.5, value / 1.25))}><MinusIcon /></button></div>
     {drawing && <div className="drawing-toolbar" role="status">
-      <span>{draft.length} vertices · click to add</span>
+      <span>{draft.length} {draft.length === 1 ? 'vertex' : 'vertices'} · {draft.length >= MAX_VERTICES ? `limit of ${MAX_VERTICES} reached` : 'click to add'}</span>
       <button className="icon-button" aria-label="Undo last vertex" disabled={!draft.length} onClick={() => setDraft(points => points.slice(0, -1))}><ArrowUUpLeftIcon /></button>
       <button className="small-button primary" disabled={draft.length < 3} onClick={finish}><CheckIcon /> Finish</button>
       <button className="icon-button" aria-label="Cancel drawing" onClick={() => { setDraft([]); onFinishDrawing(); }}><XIcon /></button>

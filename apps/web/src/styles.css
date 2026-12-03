@@ -355,3 +355,29 @@ svg { flex-shrink: 0; }
 .neighbourhood-note { color: #93a8a4; font-size: 10px; line-height: 1.65; margin: 12px 0 0; }
 .neighbourhood-source { color: #7c918d; font-size: 10px; margin: 5px 0 0; }
 .neighbourhood-source a { text-decoration: underline; text-underline-offset: 2px; }
+/* Plot area breakdown: which rule takes which part of the plot, with a bar
+   and a ledger a reader can add up. Sized to stay legible in the audit pane
+   down to the narrowest supported viewport. */
+.usable-area { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 15px; }
+.usable-area h3 { font-size: 11px; font-weight: 700; margin: 0 0 12px; color: #c7d7c2; }
+.usable-bar { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: #23333a; }
+.usable-bar span { display: block; height: 100%; flex: 0 0 auto; min-width: 0; box-shadow: inset -1px 0 0 #172024; }
+.usable-rows { list-style: none; margin: 13px 0 0; padding: 0; }
+.usable-rows li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed #2a383b; }
+.usable-rows li:last-child { border-bottom: 0; padding-bottom: 0; }
+.usable-chip { width: 9px; height: 9px; border-radius: 2px; grid-row: 1; align-self: center; }
+.usable-label { grid-column: 2; font-size: 10.5px; font-weight: 600; color: #c9d6cd; }
+.usable-value { grid-column: 3; font-family: var(--mono); font-size: 11px; color: #e2eadf; text-align: right; white-space: nowrap; }
+.usable-value small { color: #92aaa3; font-size: 10px; margin-left: 4px; }
+.usable-value em { font-style: normal; color: #9cb5a8; margin-left: 7px; font-size: 10px; }
+.usable-cause { grid-column: 2 / 4; margin: 0; font-size: 10px; line-height: 1.7; color: #a9bcb7; }
+.usable-source { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; }
+.usable-source a { color: #c2dcb2; }
+.usable-source a:hover { color: #e2f5d0; }
+.usable-source-id { font-family: var(--mono); font-size: 9.5px; overflow-wrap: anywhere; color: #8ca39d; }
+.usable-rows .is-residual .usable-label { color: #a4b3b0; font-weight: 400; }
+.usable-rows .is-residual .usable-value { color: #aebdb9; }
+.usable-sum { margin: 12px 0 0; font-family: var(--mono); font-size: 11px; line-height: 1.7; color: #d3e6c4; overflow-wrap: anywhere; }
+.usable-sum strong { color: #e4f4d2; font-weight: 600; }
+.usable-balance { margin: 4px 0 0; font-size: 10px; line-height: 1.7; color: #93a8a4; }
+.usable-unavailable { color: #a9bcb7; font-size: 11px; line-height: 1.7; }

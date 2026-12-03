@@ -552,3 +552,37 @@ test('the neighbourhood lens states walking access and follows the plot', async 
   await panel.scrollIntoViewIfNeeded();
   await panel.screenshot({ path: '.artifacts/neighbourhood-panel.png' });
 });
+
+test('the plot breakdown states the arithmetic and reconciles at 320 px', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await settle(page);
+
+  const area = page.locator('.usable-area');
+  await expect(area).toBeVisible();
+  // The reader can check the column: every printed part must add up to the
+  // printed total, which is the plot area at the stated one-decimal precision.
+  const total = Number(await area.locator('.usable-sum [data-total]').getAttribute('data-total'));
+  const parts = await area.locator('.usable-sum [data-part]').evaluateAll(nodes =>
+    nodes.map(node => Number((node as HTMLElement).dataset.part)));
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.reduce((sum, value) => sum + value, 0)).toBeCloseTo(total, 2);
+  const plotMetric = Number((await page.locator('.plot-metrics strong').first().textContent())?.replaceAll(',', ''));
+  expect(Math.abs(total - plotMetric)).toBeLessThan(0.51);
+  await expect(area.locator('.usable-balance')).toContainText('100.0%');
+  // No empty region may reach the bar as a sliver.
+  for (const segment of await area.locator('.usable-bar span').all()) {
+    const basis = Number.parseFloat(await segment.evaluate(node => (node as HTMLElement).style.flexBasis));
+    expect(basis, 'bar segment share').toBeGreaterThan(0.4);
+  }
+  await area.screenshot({ path: '.artifacts/usable-area.png' });
+
+  // The whole ledger must stay readable at the narrowest supported width.
+  await page.setViewportSize({ width: 320, height: 760 });
+  await area.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll at 320 px').toBe(true);
+  await area.screenshot({ path: '.artifacts/usable-area-320.png' });
+  expect(errors).toEqual([]);
+});

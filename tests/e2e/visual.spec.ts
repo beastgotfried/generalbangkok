@@ -654,3 +654,26 @@ test('the conflicting context block does not outrank the proposal', async ({ pag
   await page.locator('.canvas-container').screenshot({ path: '.artifacts/e2e-compact-conflict-flat.png' });
   expect(errors).toEqual([]);
 });
+
+test('the plan names the place it is drawing', async ({ page }) => {
+  // The plan was grey shapes on a dark field: true, and unreadable as a
+  // place. It names roads, buildings and land-use regions, in the minimap's
+  // palette so the two views teach one legend.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan' }).click();
+  const svg = page.locator('.plan-view > svg');
+  await expect(svg).toBeVisible();
+
+  const labels = page.locator('.plan-labels text');
+  expect(await labels.count()).toBeGreaterThan(10);
+  // The road the study faces must be named, beside the study.
+  await expect(page.locator('.plan-labels text', { hasText: 'Si Lom Road' })).toHaveCount(1);
+
+  // One label per road name: a road arrives from OSM as many ways, and
+  // printing each read as a rendering fault rather than as a name.
+  const names = await labels.allTextContents();
+  const roadNames = names.filter(name => /road|silom|rajanagarindra/i.test(name));
+  expect(new Set(roadNames).size, 'road names must not repeat').toBe(roadNames.length);
+  await page.locator('.map-pane').screenshot({ path: '.artifacts/map-named.png' });
+});

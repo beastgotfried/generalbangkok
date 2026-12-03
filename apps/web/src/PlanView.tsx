@@ -6,6 +6,53 @@ import { placePlot } from './place-plot';
 
 const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${-p.y}`).join(' ') + ' Z';
 
+/*
+ * The same land-use palette the minimap uses. The plan and the minimap show
+ * the same city, so a reader who learns the colours in one must not have to
+ * learn them again in the other.
+ */
+const LAND_USE_COLOR: Record<string, string> = {
+  residential: '#6b8fb5',
+  commercial: '#c9975a',
+  retail: '#c57060',
+  industrial: '#9080a8',
+  civic: '#75a396',
+  green: '#6f9463',
+  other: '#5d6a73',
+};
+
+/** Below this a label is noise: the shape is too small to carry its name. */
+const MIN_LABEL_AREA_M2 = 900;
+/** Roads thinner than this are service lanes; naming them all buries Silom. */
+const MIN_LABELLED_ROAD_WIDTH_M = 8;
+
+const ringArea = (ring: readonly Point2[]): number => {
+  let twice = 0;
+  for (let index = 0; index < ring.length; index += 1) {
+    const a = ring[index]!;
+    const b = ring[(index + 1) % ring.length]!;
+    twice += a.x * b.y - b.x * a.y;
+  }
+  return Math.abs(twice) / 2;
+};
+
+const ringCentroid = (ring: readonly Point2[]): Point2 => ({
+  x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length,
+  y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length,
+});
+
+/** The longest straight run of a polyline, which is where a name fits. */
+function longestSegment(points: readonly Point2[]): { a: Point2; b: Point2; length: number } | null {
+  let best: { a: Point2; b: Point2; length: number } | null = null;
+  for (let index = 1; index < points.length; index += 1) {
+    const a = points[index - 1]!;
+    const b = points[index]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (!best || length > best.length) best = { a, b, length };
+  }
+  return best;
+}
+
 /** Metres per scale-bar segment, longest first; the widest that fits is used. */
 const SCALE_STEPS_M = [100, 50, 20, 10, 5];
 /** Mouse wheels report lines, trackpads report pixels; one line is this many pixels. */
@@ -44,6 +91,70 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, placi
   const [center] = useState(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }));
   const roads = useMemo(() => context.roads.map(road => ({ ...road, points: road.line.map(p => project(p, scenario.origin)) })), [context, scenario.origin]);
   const buildings = useMemo(() => context.buildings.map(building => ({ id: building.id, rings: building.rings.map(ring => ring.map(p => project(p, scenario.origin))) })), [context, scenario.origin]);
+  /*
+   * Land-use regions, drawn under everything else. Without them the plan was
+   * grey shapes on a dark field: true, and unreadable as a place. The colours
+   * are the minimap's, so the two views teach the same legend once.
+   */
+  const landUse = useMemo(() => (context.landUse ?? []).map(area => ({
+    id: area.id,
+    klass: area.class,
+    name: area.name,
+    rings: area.rings.map(ring => ring.map(p => project(p, scenario.origin))),
+  })), [context, scenario.origin]);
+  /*
+   * Labels are filtered, not exhaustive. Every one of the 556 mapped roads
+   * carries a name and 250 buildings do; printing them all turns the drawing
+   * into a word cloud. Only roads wide enough to matter and shapes large
+   * enough to hold their own name are labelled.
+   */
+  const roadLabels = useMemo(() => roads
+    .filter(road => road.widthM >= MIN_LABELLED_ROAD_WIDTH_M && road.name)
+    .map(road => {
+      const segment = longestSegment(road.points);
+      if (!segment || segment.length < 40) return null;
+      const angle = Math.atan2(-(segment.b.y - segment.a.y), segment.b.x - segment.a.x) * 180 / Math.PI;
+      return {
+        id: road.id,
+        name: road.name,
+        x: (segment.a.x + segment.b.x) / 2,
+        y: -(segment.a.y + segment.b.y) / 2,
+        // Keep text upright: a name mirrored end-for-end is unreadable.
+        angle: angle > 90 || angle < -90 ? angle + 180 : angle,
+        length: segment.length,
+      };
+    })
+    .filter((label): label is NonNullable<typeof label> => label !== null)
+    /*
+     * One label per road name, and it must be the run nearest the study. A
+     * road arrives from OSM as many ways, so Naradhiwas Rajanagarindra Road
+     * printed three times down one street and read as a rendering fault.
+     * Keeping the longest run instead deduplicated correctly and then put Si
+     * Lom Road's label off-screen, which loses the name that matters most
+     * here: the one the study faces.
+     */
+    .sort((left, right) =>
+      Math.hypot(left.x - center.x, left.y + center.y)
+      - Math.hypot(right.x - center.x, right.y + center.y))
+    .filter((label, index, all) => all.findIndex(other => other.name === label.name) === index),
+    [roads, center]);
+  const buildingLabels = useMemo(() => buildings
+    .map(building => {
+      const outer = building.rings[0];
+      const name = context.buildings.find(item => item.id === building.id)?.name;
+      if (!outer || !name || ringArea(outer) < MIN_LABEL_AREA_M2) return null;
+      const centre = ringCentroid(outer);
+      return { id: building.id, name, x: centre.x, y: -centre.y };
+    })
+    .filter((label): label is NonNullable<typeof label> => label !== null), [buildings, context]);
+  const regionLabels = useMemo(() => landUse
+    .map(area => {
+      const outer = area.rings[0];
+      if (!outer || !area.name || ringArea(outer) < MIN_LABEL_AREA_M2 * 4) return null;
+      const centre = ringCentroid(outer);
+      return { id: area.id, name: area.name, klass: area.klass, x: centre.x, y: -centre.y };
+    })
+    .filter((label): label is NonNullable<typeof label> => label !== null), [landUse]);
   const toPoint = (event: PointerEvent<SVGSVGElement> | React.MouseEvent<SVGSVGElement>) => {
     const matrix = svg.current?.getScreenCTM();
     if (!matrix) return null;
@@ -158,8 +269,39 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, placi
         if (event.key === 'Backspace') { event.preventDefault(); setDraft(points => points.slice(0, -1)); }
         if (event.key === 'Escape') { setDraft([]); onFinishDrawing(); }
       }}>
+      {landUse.map(area => <path
+        key={area.id}
+        d={area.rings.map(pathFor).join(' ')}
+        fill={LAND_USE_COLOR[area.klass] ?? LAND_USE_COLOR.other}
+        fillOpacity={0.3}
+        stroke={LAND_USE_COLOR[area.klass] ?? LAND_USE_COLOR.other}
+        strokeOpacity={0.45}
+        strokeWidth={0.4}
+        fillRule="evenodd"
+      />)}
       {roads.map(item => <polyline key={item.id} points={item.points.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#34464d" strokeWidth={item.widthM} strokeLinecap="round" strokeLinejoin="round" />)}
       {buildings.map(building => <path key={building.id} d={building.rings.map(pathFor).join(' ')} fill="#43535a" stroke="#627178" strokeWidth={0.3} fillRule="evenodd" />)}
+      {/*
+        Names sit above the city and below the study, so the proposal always
+        reads on top of its context. Font sizes divide by zoom so a label
+        keeps one apparent size while the drawing scales under it.
+      */}
+      <g className="plan-labels" pointerEvents="none">
+        {regionLabels.map(label => <text
+          key={label.id} x={label.x} y={label.y} textAnchor="middle"
+          fill={LAND_USE_COLOR[label.klass] ?? LAND_USE_COLOR.other}
+          fillOpacity={0.95} fontSize={4.6 / zoom} fontWeight={600}
+        >{label.name}</text>)}
+        {buildingLabels.map(label => <text
+          key={label.id} x={label.x} y={label.y} textAnchor="middle"
+          fill="#9fb0b6" fontSize={3.4 / zoom}
+        >{label.name}</text>)}
+        {roadLabels.map(label => <text
+          key={label.id} x={label.x} y={label.y} textAnchor="middle"
+          transform={`rotate(${label.angle} ${label.x} ${label.y})`}
+          fill="#c3d2d6" fontSize={3.8 / zoom} letterSpacing={0.4 / zoom}
+        >{label.name}</text>)}
+      </g>
       <path d={pathFor(plot)} fill="#b9dda3" fillOpacity={0.16} stroke="#d6efc1" strokeWidth={0.8} />
       {assessment?.buildable.map((polygon, index) => <path key={index} d={[polygon.outer, ...polygon.holes].map(pathFor).join(' ')} fill="#b9dda3" fillOpacity={0.23} stroke="#b4d79a" strokeWidth={0.5} strokeDasharray="2 2" fillRule="evenodd" />)}
       {/*

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SiteLens architecture map</title>
+<style>
+:root{--ink:#172225;--muted:#617477;--paper:#f5f7f4;--line:#cbd6d1;--green:#d8e9c8;--green-ink:#2f5235;--blue:#d9e8ef;--blue-ink:#315967;--amber:#f4e3bf;--amber-ink:#704d1a;--rose:#f1d8d1;--rose-ink:#6d3e37;--white:#fff}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif} main{max-width:1180px;margin:0 auto;padding:44px 28px 72px}.kicker{font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#547065}h1{font-size:clamp(34px,5vw,62px);line-height:1.02;letter-spacing:-.065em;margin:12px 0 16px;max-width:760px} .lede{max-width:690px;color:var(--muted);font-size:16px;line-height:1.7;margin:0 0 38px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px}.tag{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:11px;background:#fff}.tag strong{color:var(--ink);margin-right:5px}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 16px 40px rgba(34,54,49,.06)}.panel h2{margin:0 0 4px;font-size:16px;letter-spacing:-.02em}.panel>p{margin:0 0 18px;color:var(--muted);font-size:12px}.flow{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr;align-items:center;gap:8px}.node{min-height:84px;border-radius:10px;padding:13px;border:1px solid var(--line);background:#fafcf9}.node strong{display:block;font-size:12px}.node small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:6px}.node.domain{background:var(--green);border-color:#b9d1ad;color:var(--green-ink)}.node.data{background:var(--blue);border-color:#b7d1dc;color:var(--blue-ink)}.node.rule{background:var(--amber);border-color:#ead3a1;color:var(--amber-ink)}.node.ui{background:#edf1ed}.arrow{text-align:center;color:#82948c;font-size:22px}.flow-caption{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:4px}.stack{display:flex;flex-direction:column;gap:8px}.stack-row{display:grid;grid-template-columns:142px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid #e4eae6}.stack-row:last-child{border-bottom:0}.stack-row strong{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#39594a}.stack-row span{font-size:12px}.tree{font:12px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:#3e5554;white-space:pre;overflow:auto;background:#f8faf8;border:1px solid #e5ebe7;border-radius:9px;padding:16px}.section-title{margin:30px 0 14px;font-size:20px;letter-spacing:-.03em}.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.legend span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}.dot.green{background:#a9cc98}.dot.blue{background:#9fc8d7}.dot.amber{background:#e2bf70}.dot.rose{background:#d99787}.callout{margin-top:18px;border-left:3px solid #9db996;background:#f0f6ec;padding:12px 14px;color:#51665a;font-size:12px}.footer{margin-top:34px;color:var(--muted);font-size:11px}.footer a{color:#436b52}
+@media (max-width:800px){main{padding:30px 17px 52px}.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:6px}.arrow{transform:rotate(90deg);height:22px}.stack-row{grid-template-columns:1fr;gap:2px}.tree{font-size:10px}}
+</style>
+</head>
+<body><main>
+<div class="kicker">SiteLens / architecture map</div>
+<h1>One evaluator. Two real Bangkok contexts. Every number stays traceable.</h1>
+<p class="lede">The browser edits a study scenario, the worker evaluates the exact geometry, and the UI renders the same assessment in plan, 3D, checklist, and export. Data refresh is an explicit build-time operation, never a hidden runtime dependency.</p>
+<div class="meta"><span class="tag"><strong>default</strong>Silom · Bang Rak</span><span class="tag"><strong>fixture</strong>Ari · Phaya Thai</span><span class="tag"><strong>engine</strong>TypeScript + Web Worker</span><span class="tag"><strong>evidence</strong>unknown stays visible</span></div>
+<section class="panel"><h2>Runtime flow</h2><p>The arrows describe ownership. The UI never calculates legal quantities.</p><div class="flow">
+<div class="node data"><strong>Context + rules</strong><small>Bundled OSM snapshots, citations, evidence flags, versioned reference profile</small></div><div class="arrow">→</div>
+<div class="node ui"><strong>Study workspace</strong><small>Region, boundary, road, building use, floor count, coverage and setback inputs</small></div><div class="arrow">→</div>
+<div class="node domain"><strong>Scenario contract</strong><small>Serializable, bounded, safe to send across a Worker boundary</small></div>
+<div class="flow-caption">Every edit increments a request ID. The current result is cleared before a newer assessment can arrive.</div>
+<div class="node domain"><strong>Analysis Worker</strong><small>Projection, validation, offsets, road plane, floor plates, candidate search and findings</small></div><div class="arrow">→</div>
+<div class="node domain"><strong>Assessment</strong><small>Envelope, two concepts, exact floor ledger, FAR, OSR, land open space and source IDs</small></div><div class="arrow">→</div>
+<div class="node ui"><strong>Four views</strong><small>Plan editor · 3D context · checklist · JSON record</small></div>
+</div><div class="legend"><span><i class="dot data"></i>data and evidence</span><span><i class="dot green"></i>domain contract</span><span><i class="dot amber"></i>reference law</span><span><i class="dot rose"></i>unknown or blocked</span></div></section>
+<div class="grid" style="margin-top:18px"><section class="panel"><h2>Package boundaries</h2><p>Each package can evolve without moving responsibility into the wrong layer.</p><div class="stack"><div class="stack-row"><strong>@sitelens/domain</strong><span>Serializable types: Scenario, SiteContext, RuleProfile, Assessment, Scheme, FloorPlate and Finding.</span></div><div class="stack-row"><strong>@sitelens/engine</strong><span>Pure evaluator: EPSG:32647 projection, simple polygon validation, road-aware envelope, exact area ledger and deterministic candidates.</span></div><div class="stack-row"><strong>@sitelens/data</strong><span>Bang Rak default, Ari fixture, ODbL source records, synthetic study boundaries and Y.9 reference profile.</span></div><div class="stack-row"><strong>apps/web</strong><span>React editing, PlanView, SceneView, Worker lifecycle, local persistence, evidence panel and export.</span></div><div class="stack-row"><strong>scripts/data</strong><span>Explicit Overpass acquisition, normalization, fixture hashes and notices. No network request at app startup.</span></div></div><div class="callout">The current assessment can be numeric and useful while remaining indeterminate. A district is not a zoning polygon, OSM is not a parcel survey, and estimated heights are labeled estimates.</div></section>
+<section class="panel"><h2>Evidence gate</h2><p>Missing legal coverage never becomes an accidental pass.</p><div class="stack"><div class="stack-row"><strong>verified</strong><span>Source-backed input or rule value. Still evaluated only within the loaded scope.</span></div><div class="stack-row"><strong>assumed</strong><span>User-drawn boundary, estimated road reserve, or derived context attribute.</span></div><div class="stack-row"><strong>unknown</strong><span>Zone, frontage, access, overlay, permeability, or other omitted condition.</span></div><div class="stack-row"><strong>export</strong><span>Scenario, engine version, source records, fingerprint and result are bound together.</span></div></div></section></div>
+<h2 class="section-title">Repository structure</h2><section class="panel"><div class="tree">.
+├── apps/web/src
+│   ├── App.tsx              workspace + context selector
+│   ├── PlanView.tsx         SVG boundary editor
+│   ├── SceneView.tsx        lazy React Three Fiber scene
+│   ├── analysis.worker.ts   background evaluator entry
+│   ├── storage.ts           validated per-context local save
+│   └── styles.css           responsive product system
+├── packages
+│   ├── domain/src           contracts and evidence states
+│   ├── engine/src           projection, geometry, roads, evaluator
+│   └── data/src             Bang Rak + Ari fixtures and rules
+├── scripts/data             explicit context refresh CLI
+├── data                     source hashes, notices, ignored raw cache
+├── tests/e2e                browser workflows
+└── docs                     brief, engine, data, regulations, roadmap, maps</div></section>
+<p class="footer">For the full ownership guide, see <a href="STRUCTURE.md">docs/STRUCTURE.md</a>. For runtime decisions and growth path, see <a href="ARCHITECTURE.md">docs/ARCHITECTURE.md</a>.</p>
+</main></body></html>

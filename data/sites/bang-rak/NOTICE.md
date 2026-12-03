@@ -29,7 +29,7 @@ This statement is not legal advice.
 - Retrieved: 2026-12-03T10:01:47.930Z
 - Query SHA-256: 5cc86bac4136f9a2dbfeb2708978060244785fe0c405e4d1372193e42166db2d
 - Raw response SHA-256: 339c5bc19a7f8becc931a15596314d168d97012890198825d5461d511c1d81be
-- Fixture SHA-256: 481c239b799c2022f0f9b648a954f9382b5b33a425b8d46a83f5de5d31676e10
+- Fixture SHA-256: 6728bd2ab4bef8ce12096e92922407af151f8ace82baf39538969bd5afd44004
 - Buildings: 1642
 - Building holes: 0
 - Roads: 556
@@ -43,8 +43,13 @@ is not distributed in the repository.
 
 ## Changes to the source data
 
-- Selected building ways, building multipolygon relations, and selected drivable
-  highway ways in the declared bounding box.
+- Selected building ways, building multipolygon relations, selected drivable
+  highway ways, and landuse ways and multipolygon relations in the declared
+  bounding box.
+- Classified each landuse value into a coarse class. Land carrying no landuse
+  tag is absent from the layer; unmapped is not a use. A landuse polygon
+  covering the whole study area is excluded as a district blanket because it
+  carries no plot-level information.
 - Joined relation member ways into open rings. Kept inner rings as holes.
 - Clipped road lines to the bounding box and split disjoint parts.
 - Sorted records by OSM type and numeric ID.

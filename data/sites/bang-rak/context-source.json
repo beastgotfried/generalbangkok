@@ -19,7 +19,7 @@
     "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
     "copyrightUrl": "https://www.openstreetmap.org/copyright",
     "attributionGuidelines": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
-    "attribution": "© OpenStreetMap contributors. OSM building and road data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.",
+    "attribution": "© OpenStreetMap contributors. OSM building, road, and land-use data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped land use is volunteer-contributed and is not a zoning determination. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.",
     "rawCache": "data/cache/overpass-5cc86bac4136f9a2.json (git-ignored)"
   },
   "coverage": {
@@ -56,13 +56,13 @@
     "buildings": 1642,
     "buildingHoles": 0,
     "roads": 556,
-    "landUse": 185,
+    "landUse": 184,
     "presets": 3
   },
   "fixture": {
     "path": "packages/data/src/sites/bang-rak.json",
-    "sha256": "481c239b799c2022f0f9b648a954f9382b5b33a425b8d46a83f5de5d31676e10",
-    "bytes": 2154326,
+    "sha256": "6728bd2ab4bef8ce12096e92922407af151f8ace82baf39538969bd5afd44004",
+    "bytes": 2048731,
     "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
   },
   "roadGraph": {
@@ -89,6 +89,7 @@
     "relationsEmitted": 1,
     "roadsExcludedShort": 11,
     "landUseExcludedInvalid": 1,
+    "landUseExcludedBlanket": 1,
     "landUseUnclassified": 8,
     "heightFromTag": 7,
     "heightFromLevels": 770,
@@ -126,6 +127,7 @@
   },
   "warnings": [
     "way/1199768386: landuse ring invalid; skipped",
+    "relation/20990598: landuse=residential spans the whole study area; excluded as a district blanket, not plot-level land use.",
     "Road segment way/1366520600 (274.4 m, deviation 0.5 m); side scores +1=21, -1=18; chose north."
   ]
 }

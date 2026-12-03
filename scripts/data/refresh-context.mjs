@@ -822,6 +822,7 @@ function buildContext(source) {
     relationsEmitted: 0,
     roadsExcludedShort: 0,
     landUseExcludedInvalid: 0,
+    landUseExcludedBlanket: 0,
     landUseUnclassified: 0,
     heightFromTag: 0,
     heightFromLevels: 0,
@@ -992,7 +993,26 @@ function buildContext(source) {
    * and defaulting it to anything would invent evidence.
    */
   const landUse = [];
+  /*
+   * A landuse polygon covering the whole study area cannot distinguish one part
+   * of it from another, so it carries no plot-level information and is excluded.
+   * OSM blankets Bang Rak with a single 29 km2 landuse=residential relation,
+   * 29 times the study area; drawing it in the same visual language as a parcel
+   * would assert that every plot here is residential.
+   */
+  const bboxAreaM2 = Math.abs(
+    (project([BBOX[2], BBOX[3]])[0] - project([BBOX[0], BBOX[1]])[0]) *
+      (project([BBOX[2], BBOX[3]])[1] - project([BBOX[0], BBOX[1]])[1]),
+  );
   const emitLandUse = (id, rings, tags) => {
+    const outerLocal = rings[0].map((point) => project(point));
+    if (Math.abs(ringArea(outerLocal)) >= bboxAreaM2) {
+      stats.landUseExcludedBlanket += 1;
+      warnings.push(
+        `${id}: landuse=${tags.landuse} spans the whole study area; excluded as a district blanket, not plot-level land use.`,
+      );
+      return;
+    }
     const sourceTag = String(tags.landuse);
     const landUseClass = LAND_USE_CLASS[sourceTag] ?? 'other';
     if (landUseClass === 'other') stats.landUseUnclassified += 1;
@@ -1102,7 +1122,7 @@ function buildContext(source) {
       },
     ],
     attribution:
-      '© OpenStreetMap contributors. OSM building and road data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.',
+      '© OpenStreetMap contributors. OSM building, road, and land-use data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped land use is volunteer-contributed and is not a zoning determination. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.',
     dataTimestamp: source.osmTimestamp,
   };
 
@@ -1582,8 +1602,13 @@ is not distributed in the repository.
 
 ## Changes to the source data
 
-- Selected building ways, building multipolygon relations, and selected drivable
-  highway ways in the declared bounding box.
+- Selected building ways, building multipolygon relations, selected drivable
+  highway ways, and landuse ways and multipolygon relations in the declared
+  bounding box.
+- Classified each landuse value into a coarse class. Land carrying no landuse
+  tag is absent from the layer; unmapped is not a use. A landuse polygon
+  covering the whole study area is excluded as a district blanket because it
+  carries no plot-level information.
 - Joined relation member ways into open rings. Kept inner rings as holes.
 - Clipped road lines to the bounding box and split disjoint parts.
 - Sorted records by OSM type and numeric ID.

@@ -154,3 +154,39 @@ test('a storey target the site cannot carry is stated, not passed off as a tick'
   const row = page.locator('.finding', { hasText: 'Rendered floor count' });
   await expect(row).not.toContainText('MODEL PASS');
 });
+
+test('a saved study that could not be restored is not destroyed', async ({ page }) => {
+  // The warning showed for 7 ms, then the default study overwrote the payload
+  // and the header read "Saved on this device".
+  await page.addInitScript(() => {
+    localStorage.setItem('sitelens.study.v1:bang-rak-silom', '{');
+  });
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.save-state')).toContainText('could not be restored');
+
+  // The rejected bytes must still be there a second later, not replaced.
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.save-state')).toContainText('could not be restored');
+  const stored = await page.evaluate(() => localStorage.getItem('sitelens.study.v1:bang-rak-silom'));
+  expect(stored).toBe('{');
+
+  // Only a deliberate edit may overwrite it.
+  await page.getByRole('button', { name: 'Office', exact: true }).click();
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+  expect(await page.evaluate(() => localStorage.getItem('sitelens.study.v1:bang-rak-silom'))).not.toBe('{');
+});
+
+test('a study that does not evaluate does not report a clean save', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Draw a new boundary' }).click();
+  const svg = page.locator('.plan-view > svg');
+  const box = (await svg.boundingBox())!;
+  for (const [x, y] of [[0.38, 0.4], [0.6, 0.6], [0.38, 0.6], [0.6, 0.4]]) {
+    await svg.click({ position: { x: box.width * x!, y: box.height * y! } });
+  }
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.locator('.map-status')).toContainText('needs attention');
+  await expect(page.locator('.save-state')).toContainText('needs attention');
+});

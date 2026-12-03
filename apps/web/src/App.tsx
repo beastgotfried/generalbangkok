@@ -167,11 +167,35 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const analysisError = analysis.error ?? inputFailure?.explanation ?? null;
   const ready = analysis.status === 'ready' && !inputFailure;
   const evidenceUnknown = assessment?.verdict === 'indeterminate';
+  /*
+   * Nothing is written until the reader changes something. Saving on mount
+   * destroyed the very payload that had just been rejected: a corrupt saved
+   * study was replaced by the example within 7 ms, behind a header that then
+   * read "Saved on this device", so there was no sign anything had been lost
+   * and nothing left to recover from.
+   */
+  const untouched = scenario === restored.scenario;
   useEffect(() => {
+    if (untouched) return;
     setSaveMessage('Saving study…');
-    const timer = window.setTimeout(() => setSaveMessage(saveStudy(scenario) ? 'Saved on this device' : 'Local save unavailable'), 400);
+    const timer = window.setTimeout(() => {
+      if (!saveStudy(scenario)) return setSaveMessage('Local save unavailable');
+      // A saved study that does not evaluate is still saved, and saying only
+      // "Saved" next to a failing study reads as "all is well".
+      setSaveMessage(inputFailure ? 'Saved on this device · needs attention' : 'Saved on this device');
+    }, 400);
     return () => window.clearTimeout(timer);
-  }, [scenario]);
+  }, [scenario, untouched, inputFailure]);
+  /*
+   * A reload inside the 400 ms debounce lost the last edit while the next page
+   * said "Saved". Flush on the way out so the window cannot swallow a change.
+   */
+  useEffect(() => {
+    if (untouched) return;
+    const flush = () => { saveStudy(scenario); };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, [scenario, untouched]);
 
   const roadChoices = useMemo(() => {
     const points = scenario.plot.map(p => project(p, scenario.origin));

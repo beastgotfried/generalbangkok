@@ -328,7 +328,16 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       ? toStudy
       : positionHeading(graph, position);
     setWalk({ position, yaw });
-  }, [graph, center, plot, footprints, cameraReset]);
+    /*
+     * Deliberately not keyed on the study. Depending on centre, plot or
+     * footprints sent the walker back to the start on every edit: 300 steps up
+     * Surawong Road were undone by one click on Office, and the street name
+     * changed under a camera that had not moved. The viewpoint is recomputed
+     * only on entering Street or on an explicit camera reset; the scene around
+     * the walker still updates, because only this starting position is pinned.
+     */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graph, cameraReset]);
   useEffect(() => {
     if (!graph) return;
     const onKey = (event: KeyboardEvent) => {
@@ -366,6 +375,18 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
    * the arrow keys. Horizontal drag turns the view; the walk stays locked to
    * the street network, which is what keeps the camera aligned with the model.
    */
+  /*
+   * Entering Street left focus wherever it was. With a slider focused the
+   * arrow keys changed Target storeys from 16 to 18 while the HUD said they
+   * walk, and the walk never moved. Street takes focus so its own keys are the
+   * ones that answer.
+   */
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode !== 'street') return;
+    surfaceRef.current?.focus({ preventScroll: true });
+  }, [mode]);
+
   const dragFrom = useRef<{ x: number; yaw: number } | null>(null);
   const streetDrag = mode === 'street' && walk ? {
     onPointerDown: (event: ReactPointerEvent) => {
@@ -385,8 +406,12 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
   } : {};
 
   return <div
+    ref={surfaceRef}
     className="scene-surface"
     data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}
+    tabIndex={mode === 'street' ? 0 : undefined}
+    role={mode === 'street' ? 'application' : undefined}
+    aria-label={mode === 'street' ? 'Street view. Arrow keys or WASD to walk and turn.' : undefined}
     style={mode === 'street' ? { cursor: 'grab', touchAction: 'none' } : undefined}
     {...streetDrag}
   >

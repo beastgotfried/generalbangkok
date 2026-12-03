@@ -222,3 +222,41 @@ test('street view has a horizon and the drag turns the view', async ({ page }) =
   expect(place(after)).toBe(place(before));
   await page.locator('.map-pane').screenshot({ path: 'test-results/visual/21-street-dragged.png' });
 });
+
+test('the walk holds its place when the study changes', async ({ page }) => {
+  // A destructive pass walked 300 steps up Surawong Road, clicked Office, and
+  // was returned to the starting viewpoint on Si Lom Road without a word.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Street' }).click();
+  const walker = page.locator('.mini-map-walker');
+  await expect(walker).toBeVisible();
+
+  for (let step = 0; step < 6; step += 1) await page.keyboard.press('ArrowUp');
+  const walked = await walker.getAttribute('transform');
+  expect(walked).not.toBe(null);
+
+  await page.getByRole('button', { name: 'Office', exact: true }).click();
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  expect(await walker.getAttribute('transform')).toBe(walked);
+});
+
+test('street mode takes the keys from a focused slider', async ({ page }) => {
+  // With a slider focused, ArrowUp moved Target storeys from 16 to 18 while
+  // the HUD said the arrow keys walk.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const storeys = page.locator('input[type=range][aria-label="Target storeys"]');
+  await storeys.focus();
+  const before = await storeys.inputValue();
+
+  await page.getByRole('button', { name: 'Street' }).click();
+  const walker = page.locator('.mini-map-walker');
+  await expect(walker).toBeVisible();
+  const parked = await walker.getAttribute('transform');
+
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  expect(await storeys.inputValue()).toBe(before);
+  expect(await walker.getAttribute('transform')).not.toBe(parked);
+});

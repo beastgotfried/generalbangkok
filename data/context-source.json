@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "site": {
+    "slug": "bang-rak",
+    "default": true,
+    "contextNote": "Silom and Bang Rak have dense mapped footpaths, named non-service roads, and height or level tags on many buildings."
+  },
+  "contextId": "bang-rak-silom",
+  "source": {
+    "id": "osm-overpass-bang-rak",
+    "provider": "OpenStreetMap",
+    "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "query": "[out:json][timeout:180];\n(\n  way[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  relation[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$\"](13.7240,100.5239,13.7330,100.5331);\n);\nout meta geom;",
+    "querySha256": "ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f",
+    "rawSha256": "19d4877d74c80b5f58da214f190349d35e6d01754fd016435bd8f95bbf198092",
+    "retrievedAt": "2026-12-03T00:57:28.000Z",
+    "osmTimestamp": "2026-12-03T00:56:25Z",
+    "license": "ODbL 1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "copyrightUrl": "https://www.openstreetmap.org/copyright",
+    "attributionGuidelines": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
+    "attribution": "© OpenStreetMap contributors. OSM building and road data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.",
+    "rawCache": "data/cache/overpass-ccf263bbf279e107.json (git-ignored)"
+  },
+  "coverage": {
+    "center": [
+      100.5285,
+      13.7285
+    ],
+    "halfContextM": 500,
+    "bbox": [
+      100.5239,
+      13.724,
+      100.5331,
+      13.733
+    ],
+    "bboxOrder": "west, south, east, north",
+    "featureCoverage": {
+      "buildings": {
+        "sourceWays": 1753,
+        "withHeightTag": 8,
+        "withLevelsTag": 808,
+        "withHeightOrLevels": 816,
+        "heightOrLevelsPercent": 46.5
+      },
+      "roads": {
+        "sourceWays": 567,
+        "namedWays": 178,
+        "namedNonServiceWays": 138,
+        "namedPercent": 31.4,
+        "namedNonServicePercent": 24.3
+      }
+    }
+  },
+  "counts": {
+    "buildings": 1642,
+    "buildingHoles": 0,
+    "roads": 556,
+    "presets": 3
+  },
+  "fixture": {
+    "path": "packages/data/src/sites/bang-rak.json",
+    "defaultPath": "packages/data/src/context.json",
+    "sha256": "e1b998752bda517944d8842ce4a54b93bb9aca31dac278fe1ce039d5e58f8e48",
+    "bytes": 1759800,
+    "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
+  },
+  "roadGraph": {
+    "nodes": 2202,
+    "segments": 2254,
+    "components": 25,
+    "largestComponentNodes": 2026,
+    "largestComponentRoads": 510
+  },
+  "normalization": {
+    "sourceElements": 2321,
+    "sourceBuildingWays": 1753,
+    "sourceBuildingRelations": 1,
+    "sourceRoadWays": 567,
+    "buildingsExcludedOutsideBbox": 113,
+    "buildingsExcludedInvalid": 0,
+    "buildingsExcludedAsRelationMember": 0,
+    "relationsExcluded": 0,
+    "relationsExcludedInvalid": 0,
+    "relationsExcludedOutsideBbox": 0,
+    "relationsEmitted": 1,
+    "roadsExcludedShort": 11,
+    "heightFromTag": 7,
+    "heightFromLevels": 770,
+    "heightFromCategory": 865,
+    "widthFromTag": 4,
+    "widthFromCarriageway": 0,
+    "widthFromLanes": 81,
+    "widthFromCategory": 471,
+    "presetBuildingOverlaps": [
+      {
+        "id": "study-boundary",
+        "buildings": 9
+      },
+      {
+        "id": "courtyard-study",
+        "buildings": 12
+      },
+      {
+        "id": "compact-site",
+        "buildings": 0
+      }
+    ],
+    "rings": "open (first vertex is not repeated)",
+    "winding": "outer counter-clockwise, holes clockwise, in EPSG:32647 local metres",
+    "sorting": "OSM type and numeric ID, then suffix",
+    "heights": "OSM height tag; else building:levels x 3.0 m; else category default",
+    "widths": "OSM width tag; else width:carriageway; else lanes x 3.5 m; else category default",
+    "projection": "proj4 EPSG:4326 to EPSG:32647, origin-relative local metres",
+    "targetRoad": {
+      "configuredWayId": 1366520600,
+      "selection": "straight-run",
+      "minSegmentM": 190,
+      "maxDeviationM": 1.5
+    }
+  },
+  "warnings": [
+    "Road segment way/1366520600 (274.4 m, deviation 0.5 m); side scores +1=21, -1=18; chose north."
+  ]
+}

@@ -16,6 +16,7 @@ import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
+import { UsableArea } from './UsableArea';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
   label: string; value: number; min: number; max: number; step?: number;
@@ -388,6 +389,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               </p>}
             </div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
+            {assessment && <UsableArea assessment={assessment} scenario={scenario} sources={sources} />}
           </div>}
           <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{legalFailCount > 0 ? ` · ${legalFailCount} fail` : ''}</span></div>
           <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>

@@ -10,7 +10,7 @@ import { project } from '@sitelens/engine';
 import type { Assessment, Finding, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
 import { PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
-import { initialScenario, restoreStudy, saveStudy } from './storage';
+import { initialScenario, restoreStudy, saveStudy, storedSavedAt, studyStorageKeys } from './storage';
 import { number, plural, quantity } from './format';
 import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
@@ -82,6 +82,11 @@ function FindingRow({ finding, sources }: { finding: Finding; sources: SourceRef
  * the software, and "Ground coverage 0.6x <= 0.6x" compares an input with
  * itself. They stay visible, in their own group, outside the headline count.
  */
+// Two tabs can hold conflicting versions of one stored study at once, and
+// the header must then state the choice in the reader's words: load the
+// other tab's version, or keep editing here to replace it.
+const CONFLICT_NOTICE = 'This study changed in another tab. Reload to load it, or keep editing here to replace it.';
+
 const MODEL_CHECK_IDS = new Set([
   'buildable-area', 'candidate-count', 'candidate-feasibility', 'config-validity',
   'envelope-gfa', 'gfa-ledger', 'max-gfa', 'plot-area', 'plot-validity',
@@ -147,11 +152,14 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const baseScenario = useMemo(() => initialScenario(siteContext, referenceRules), [siteContext]);
   const [restored] = useState(() => restoreStudy(baseScenario, siteContext));
   const [scenario, setScenario] = useState(restored.scenario);
+  const [schemeIndex, setSchemeIndex] = useState(restored.schemeIndex);
+  const [lastSavedAt, setLastSavedAt] = useState(restored.savedAt);
   const [saveMessage, setSaveMessage] = useState(restored.message);
+  const [edited, setEdited] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const [view, setView] = useState<'3d' | 'plan' | 'street'>('3d');
   const [drawing, setDrawing] = useState(false);
   const [rightTab, setRightTab] = useState<'checks' | 'sources'>('checks');
-  const [schemeIndex, setSchemeIndex] = useState(0);
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
@@ -161,8 +169,17 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const assessment = analysis.assessment;
   const scheme = assessment?.schemes[schemeIndex] ?? assessment?.schemes[0];
   const sources = useMemo(() => [...scenario.rules.sources, ...siteContext.sources], [scenario.rules.sources]);
-  const updateProgram = (patch: Partial<Program>) => setScenario(current => ({ ...current, program: { ...current.program, ...patch } }));
-  const updatePlot = (plot: LonLat[]) => setScenario(current => ({ ...current, plot, plotEvidence: 'assumed' }));
+  /*
+   * A reader who keeps working after the conflict notice has chosen this
+   * tab's version, so any further edit ends the notice and saving may
+   * resume. Selecting a concept is also a change worth saving: a reader
+   * comparing the second concept must not reselect it after every reload,
+   * even when the program itself is untouched.
+   */
+  const edit = (update: (current: Scenario) => Scenario) => { setEdited(true); setConflict(false); setScenario(update); };
+  const selectScheme = (index: number) => { setEdited(true); setConflict(false); setSchemeIndex(index); };
+  const updateProgram = (patch: Partial<Program>) => edit(current => ({ ...current, program: { ...current.program, ...patch } }));
+  const updatePlot = (plot: LonLat[]) => edit(current => ({ ...current, plot, plotEvidence: 'assumed' }));
   const inputFailure = assessment?.findings.find(finding => finding.status === 'fail' && ['plot-validity', 'config-validity', 'road-frontage'].includes(finding.id));
   const analysisError = analysis.error ?? inputFailure?.explanation ?? null;
   const ready = analysis.status === 'ready' && !inputFailure;
@@ -174,28 +191,57 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
    * read "Saved on this device", so there was no sign anything had been lost
    * and nothing left to recover from.
    */
-  const untouched = scenario === restored.scenario;
+  const untouched = scenario === restored.scenario && schemeIndex === restored.schemeIndex && !edited;
   useEffect(() => {
-    if (untouched) return;
+    if (untouched || conflict) return;
     setSaveMessage('Saving study…');
     const timer = window.setTimeout(() => {
-      if (!saveStudy(scenario)) return setSaveMessage('Local save unavailable');
+      const savedAt = saveStudy(scenario, schemeIndex);
+      if (savedAt === null) return setSaveMessage('Local save unavailable');
+      setLastSavedAt(savedAt);
       // A saved study that does not evaluate is still saved, and saying only
       // "Saved" next to a failing study reads as "all is well".
       setSaveMessage(inputFailure ? 'Saved on this device · needs attention' : 'Saved on this device');
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [scenario, untouched, inputFailure]);
+  }, [scenario, schemeIndex, untouched, conflict, inputFailure]);
   /*
    * A reload inside the 400 ms debounce lost the last edit while the next page
    * said "Saved". Flush on the way out so the window cannot swallow a change.
+   * A conflicting tab stops the flush too: this page must not cast the deciding
+   * overwrite while the reader has not even seen the notice.
    */
   useEffect(() => {
-    if (untouched) return;
-    const flush = () => { saveStudy(scenario); };
+    if (untouched || conflict) return;
+    const flush = () => { saveStudy(scenario, schemeIndex); };
     window.addEventListener('pagehide', flush);
     return () => window.removeEventListener('pagehide', flush);
-  }, [scenario, untouched]);
+  }, [scenario, schemeIndex, untouched, conflict]);
+  /*
+   * A stored concept index can outlive the study that produced it: the same
+   * index then points past the end of a shorter concept list. Clamping keeps
+   * a selection on screen, and the write that follows records the fallback so
+   * the stale index cannot come back on the next load.
+   */
+  useEffect(() => {
+    if (assessment && assessment.schemes.length > 0 && schemeIndex >= assessment.schemes.length) setSchemeIndex(0);
+  }, [assessment, schemeIndex]);
+  /*
+   * localStorage is shared by every open tab, so a save made in a sibling tab
+   * never updates this page's state; without this, whichever tab saves last
+   * silently wins. The storage event names the shared key that changed, and
+   * the write time says whether it is newer than this tab's last save. Only
+   * then does the header tell the reader, because a merge must not be invented.
+   */
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || !studyStorageKeys(siteContext.id).includes(event.key)) return;
+      const written = storedSavedAt(event.newValue, siteContext.id);
+      if (written !== null && written > lastSavedAt) setConflict(true);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [siteContext.id, lastSavedAt]);
 
   const roadChoices = useMemo(() => {
     const points = scenario.plot.map(p => project(p, scenario.origin));
@@ -240,7 +286,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
       <a className="brand" href="#workspace" aria-label="SiteLens workspace"><CubeIcon weight="duotone" size={27} /><span>site<span>lens</span></span></a>
       <div className="header-divider" />
       <span className="header-location"><MapPinIcon /> Bangkok <span className="slash">/</span> Site feasibility</span>
-      <div className="header-actions"><span className="save-state">{saveMessage}</span><button className="export-button" disabled={!ready || !assessment} onClick={() => assessment && exportAssessment(scenario, assessment, siteContext)}><DownloadSimpleIcon /> Export JSON</button></div>
+      <div className="header-actions"><span className="save-state">{conflict ? CONFLICT_NOTICE : saveMessage}</span><button className="export-button" disabled={!ready || !assessment} onClick={() => assessment && exportAssessment(scenario, assessment, siteContext)}><DownloadSimpleIcon /> Export JSON</button></div>
     </header>
 
     <main className="workspace" id="workspace">
@@ -251,7 +297,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         <Section title="Site boundary" icon={<PathIcon />}>
           <label className="select-field"><span className="field-label">Example geometry</span><select aria-label="Example geometry" value={siteContext.presets.some(p => p.id === scenario.id && JSON.stringify(p.ring) === JSON.stringify(scenario.plot)) ? scenario.id : ''} onChange={event => {
             const preset = siteContext.presets.find(p => p.id === event.target.value); if (!preset) return;
-            setScenario(current => ({ ...current, id: preset.id, plot: preset.ring, road: preset.road, plotEvidence: 'assumed' }));
+            edit(current => ({ ...current, id: preset.id, plot: preset.ring, road: preset.road, plotEvidence: 'assumed' }));
             setDrawing(false); setPlanReset(value => value + 1); setCameraReset(value => value + 1);
           }}><option value="" disabled>Custom study</option>{siteContext.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
           <div className="plot-metrics"><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2) : '…'}</strong><span>m² study area</span></div><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2 / 4) : '…'}</strong><span>square wah</span></div></div>
@@ -282,18 +328,18 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         <Section title="Facing road" icon={<RulerIcon />}>
           <label className="select-field"><span className="field-label">Road segment</span><select aria-label="Facing road segment" value="current" onChange={event => {
             const road = roadChoices.find(r => r.id === event.target.value); if (!road) return;
-            setScenario(current => ({ ...current, road: chooseFacingRoad(current.road, road, road.a, road.b) }));
+            edit(current => ({ ...current, road: chooseFacingRoad(current.road, road, road.a, road.b) }));
           }}><option value="current">{scenario.road.name}</option>{roadChoices.map(road => <option key={road.id} value={road.id}>{road.name} · {number(road.distance)} m away</option>)}</select></label>
-          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => setScenario(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="Assumed reserve, independent of mapped road width. Selecting a road keeps this value; confirm its legal reserve and public access." />
+          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => edit(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="Assumed reserve, independent of mapped road width. Selecting a road keeps this value; confirm its legal reserve and public access." />
         </Section>
 
         <Section title="Reference constraints" icon={<StackIcon />}>
           <div className="rule-identity"><span>{scenario.rules.zoneCode}</span><div><strong>{scenario.rules.title}</strong><small>Reference profile · zone family disputed</small></div></div>
           <div className="rule-pair"><span>FAR maximum<strong>{number(scenario.rules.farMax, 1)}×</strong></span><span>OSR minimum<strong>{number(scenario.rules.osrMinPercent, 1)}%</strong></span></div>
-          <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => setScenario(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
+          <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>
         </Section>
-        <button className="reset-study text-button" onClick={() => { setScenario(baseScenario); setSchemeIndex(0); setDrawing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
+        <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setDrawing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
       </aside>
 
       <section className="map-pane" aria-label="Site visualization">
@@ -310,7 +356,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
         <div className="map-bottom">
           {!drawing && <div className="scheme-strip" aria-label="Concept designs">
-            {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => setSchemeIndex(index)} />)
+            {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => selectScheme(index)} />)
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
           </div>}

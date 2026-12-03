@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleProfile, SiteContext } from '@sitelens/domain';
-import { initialScenario, parseSavedStudy } from './storage';
+import { initialScenario, parseSavedStudy, storedSavedAt, studyStorageKeys } from './storage';
 
 const site: SiteContext = {
   id: 'test-site', name: 'Test site', district: 'Test', origin: [100.54, 13.78], bbox: [100.53, 13.77, 100.55, 13.79], buildings: [], roads: [], landUse: [], sources: [], attribution: 'Test fixture', dataTimestamp: '2026-01-01',
@@ -16,7 +16,7 @@ const serialized = () => ({ ...base, sideSetbackM: 3 });
 describe('saved study boundary', () => {
   it('restores valid editor values while retaining the current reference rules', () => {
     const saved = { ...serialized(), program: { ...base.program, targetFloors: 8 }, rules: { ...rules, farMax: 100, status: 'verified' }, zoneEvidence: 'verified', plotEvidence: 'verified' };
-    const restored = parseSavedStudy(JSON.stringify(saved), base, site)!;
+    const restored = parseSavedStudy(JSON.stringify(saved), base, site)!.scenario;
     expect(restored.program.targetFloors).toBe(8);
     expect(restored.rules.farMax).toBe(4);
     expect(restored.rules.status).toBe('reference');
@@ -32,5 +32,26 @@ describe('saved study boundary', () => {
     expect(parseSavedStudy(JSON.stringify({ ...serialized(), plot: Array.from({ length: 65 }, () => base.plot[0]) }), base, site)).toBeNull();
     expect(parseSavedStudy(JSON.stringify({ ...serialized(), program: { ...base.program, targetFloors: 4.5 } }), base, site)).toBeNull();
     expect(parseSavedStudy(JSON.stringify({ ...serialized(), road: { ...base.road, widthM: -1 } }), base, site)).toBeNull();
+  });
+  it('restores the concept a reader had selected with its write time', () => {
+    const restored = parseSavedStudy(JSON.stringify({ ...serialized(), schemeIndex: 1, savedAt: 1234 }), base, site)!;
+    expect(restored.schemeIndex).toBe(1);
+    expect(restored.savedAt).toBe(1234);
+  });
+  it('keeps payloads without a usable concept index on the first concept', () => {
+    expect(parseSavedStudy(JSON.stringify(serialized()), base, site)!.schemeIndex).toBe(0);
+    expect(parseSavedStudy(JSON.stringify({ ...serialized(), schemeIndex: -2 }), base, site)!.schemeIndex).toBe(0);
+    expect(parseSavedStudy(JSON.stringify({ ...serialized(), schemeIndex: 1.5 }), base, site)!.schemeIndex).toBe(0);
+    expect(parseSavedStudy(JSON.stringify({ ...serialized(), schemeIndex: '1' }), base, site)!.schemeIndex).toBe(0);
+  });
+  it('reads the write time only from a usable study payload', () => {
+    expect(storedSavedAt(null, site.id)).toBeNull();
+    expect(storedSavedAt('{', site.id)).toBeNull();
+    expect(storedSavedAt(JSON.stringify(serialized()), site.id)).toBeNull();
+    expect(storedSavedAt(JSON.stringify({ ...serialized(), savedAt: 999 }), 'other-site')).toBeNull();
+    expect(storedSavedAt(JSON.stringify({ ...serialized(), savedAt: 999 }), site.id)).toBe(999);
+  });
+  it('names both keys a stored study can live under', () => {
+    expect(studyStorageKeys(site.id)).toEqual([`sitelens.study.v1:${site.id}`, 'sitelens.study.v1']);
   });
 });

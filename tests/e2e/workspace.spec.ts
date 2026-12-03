@@ -190,3 +190,74 @@ test('a study that does not evaluate does not report a clean save', async ({ pag
   await expect(page.locator('.map-status')).toContainText('needs attention');
   await expect(page.locator('.save-state')).toContainText('needs attention');
 });
+
+test('the concept a reader selects survives a reload', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.assessment-heading h2')).toHaveText('Broad footprint');
+  await page.locator('.scheme-choice').nth(1).click();
+  await expect(page.locator('.assessment-heading h2')).toHaveText('Slender footprint');
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+  await page.reload();
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.assessment-heading h2')).toHaveText('Slender footprint');
+  await expect(page.locator('.scheme-choice').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.scheme-choice').nth(0)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a stored concept index past the concept list falls back to the first', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.locator('.scheme-choice').nth(1).click();
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+  // Fresh load, so nothing is flushed on the way out and the sabotage below survives.
+  await page.reload();
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.assessment-heading h2')).toHaveText('Slender footprint');
+  // Make the stored index point past any concept list this study can produce.
+  await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('sitelens.study.v1:bang-rak-silom')!);
+    stored.schemeIndex = 99;
+    localStorage.setItem('sitelens.study.v1:bang-rak-silom', JSON.stringify(stored));
+  });
+  await page.reload();
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.assessment-heading h2')).toHaveText('Broad footprint');
+  await expect(page.locator('.scheme-choice').nth(0)).toHaveAttribute('aria-pressed', 'true');
+  // The fallback is written back, so the stale index cannot come back.
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sitelens.study.v1:bang-rak-silom')!));
+  expect(stored.schemeIndex).toBe(0);
+});
+
+test('a newer study saved in another tab is announced, not silently replaced', async ({ context }) => {
+  const errors: string[] = [];
+  const a = await context.newPage();
+  const b = await context.newPage();
+  a.on('pageerror', error => errors.push(error.message));
+  b.on('pageerror', error => errors.push(error.message));
+  await Promise.all([a.goto('/'), b.goto('/')]);
+  await expect(a.locator('.map-status')).toContainText('Model updated');
+  await expect(b.locator('.map-status')).toContainText('Model updated');
+  const aStoreys = a.locator('input[type=range][aria-label="Target storeys"]');
+  const bStoreys = b.locator('input[type=range][aria-label="Target storeys"]');
+
+  // Tab A changes the study and saves it.
+  await aStoreys.focus();
+  await a.keyboard.press('Home');
+  await expect(a.locator('.save-state')).toContainText('Saved on this device');
+  // Tab B was open throughout and must be told, not silently matched.
+  await expect(b.locator('.save-state')).toContainText('This study changed in another tab');
+  expect(Number(await bStoreys.inputValue())).toBe(7);
+  // Reloading B loads the newer study; B itself had changed nothing.
+  await b.reload();
+  await expect(b.locator('.map-status')).toContainText('Model updated');
+  expect(Number(await bStoreys.inputValue())).toBe(1);
+  // A reader who keeps editing in B replaces the other version only after
+  // reading the notice; tab A must keep its own values and be told in turn.
+  await b.getByRole('button', { name: 'Office', exact: true }).click();
+  await expect(b.locator('.save-state')).toContainText('Saved on this device');
+  await expect(a.locator('.save-state')).toContainText('This study changed in another tab');
+  expect(Number(await aStoreys.inputValue())).toBe(1);
+  expect(errors).toEqual([]);
+});

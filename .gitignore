@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.env
+.env.*
+!.env.example
+data/cache/
+*.log
+playwright-report/
+test-results/
+.local/
+# Private application credentials and raw AI sessions never belong in the repository.
+transcripts/
+credentials*

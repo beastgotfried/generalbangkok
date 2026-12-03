@@ -1,0 +1,11 @@
+{
+  "name": "@sitelens/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sitelens/domain": "*",
+    "@sitelens/engine": "*",
+    "@sitelens/data": "*"
+  }
+}

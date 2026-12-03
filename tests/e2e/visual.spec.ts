@@ -232,13 +232,33 @@ test('the walk holds its place when the study changes', async ({ page }) => {
   const walker = page.locator('.mini-map-walker');
   await expect(walker).toBeVisible();
 
+  /*
+   * Each key press moves the walker through React state, so the transform is
+   * still settling for up to a second afterwards. Reading it straight after
+   * the last press captured a mid-settle value and the comparison below then
+   * failed for a timing reason rather than a behavioural one.
+   */
+  const settled = async () => {
+    let previous: string | null = null;
+    await expect.poll(async () => {
+      const current = await walker.getAttribute('transform');
+      const stable = current !== null && current === previous;
+      previous = current;
+      return stable;
+    }, { timeout: 8_000, intervals: [150] }).toBe(true);
+    return previous as string | null;
+  };
+
+  const start = await settled();
   for (let step = 0; step < 6; step += 1) await page.keyboard.press('ArrowUp');
-  const walked = await walker.getAttribute('transform');
+  const walked = await settled();
   expect(walked).not.toBe(null);
+  // Without this the test passes when the keys do nothing at all.
+  expect(walked, 'six presses must move the walker').not.toBe(start);
 
   await page.getByRole('button', { name: 'Office', exact: true }).click();
   await expect(page.locator('.map-status')).toContainText('Model updated');
-  expect(await walker.getAttribute('transform')).toBe(walked);
+  expect(await settled()).toBe(walked);
 });
 
 test('street mode takes the keys from a focused slider', async ({ page }) => {

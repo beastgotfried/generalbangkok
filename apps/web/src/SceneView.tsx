@@ -4,7 +4,7 @@ import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { intersectPolygons, polygonsArea, project, unproject } from '@sitelens/engine';
 import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, pointInRing, polygonsOverlap } from './scene-geometry';
+import { buildEnvelopeOutline, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, pointInRing, polygonsOverlap, REPLACED_FRACTION } from './scene-geometry';
 import {
   advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
   type StreetPosition,
@@ -43,43 +43,50 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     return geometry;
   };
 
-  // All mapped buildings remain visible, including those inside a study boundary.
-  const buildings = useMemo(() => mergeAndDispose(footprints.map(extrude)), [footprints]);
-
   /*
-   * A building mostly inside the boundary is not a conflict, it is the thing
-   * being replaced: you cannot redevelop a plot without removing what stands on
-   * it. Drawing those as solid brown masses buried the proposal in its own
-   * demolition and made every example look broken. They are drawn as a ground
-   * outline instead, so what is there now is still legible without competing
-   * with what is proposed.
+   * Every footprint gets exactly one treatment.
    *
-   * A building only clipped by the boundary is a genuine conflict, because the
-   * study is taking part of someone else's land. Those stay solid and marked.
+   * A building mostly inside the boundary is not a conflict, it is the thing
+   * being replaced: you cannot redevelop a plot without removing what stands
+   * on it. Those are drawn as a ground outline, so what is there now stays
+   * legible without competing with what is proposed. A building only clipped
+   * by the boundary is a genuine conflict, because the study is taking part of
+   * someone else's land; those stay solid and marked.
+   *
+   * Drawing the untouched set as "all footprints" put the overlapping ones on
+   * screen twice, solid grey underneath and tan on top. The coplanar pair
+   * z-fought into dotted diagonal seams across every roof and facade, and the
+   * ground outline was buried under the solid grey copy it was meant to
+   * replace, so in 79 review frames the outline treatment never appeared once
+   * despite being described in the legend.
    */
-  const { conflicting, replacedOutline } = useMemo(() => {
-    const plotPolygon = [{ outer: plot, holes: [] }];
+  const { buildings, conflicting, replacedOutline } = useMemo(() => {
+    const plain: THREE.BufferGeometry[] = [];
     const conflicts: THREE.BufferGeometry[] = [];
     const outlines: number[] = [];
     for (const footprint of footprints) {
-      if (!polygonsOverlap(footprint.outer, plot)) continue;
-      const own = Math.abs(polygonsArea([{ outer: footprint.outer, holes: footprint.holes }]));
-      const shared = own > 0
-        ? Math.abs(polygonsArea(intersectPolygons([{ outer: footprint.outer, holes: [] }], plotPolygon)))
-        : 0;
-      if (own > 0 && shared / own >= REPLACED_FRACTION) {
-        for (let index = 0; index < footprint.outer.length; index += 1) {
-          const a = footprint.outer[index]!;
-          const b = footprint.outer[(index + 1) % footprint.outer.length]!;
-          outlines.push(a.x, 0.14, -a.y, b.x, 0.14, -b.y);
-        }
-      } else {
-        conflicts.push(extrude(footprint));
+      const treatment = classifyFootprint(
+        footprint, plot, polygonsOverlap,
+        rings => polygonsArea(rings as never),
+        (outer, ring) => Math.abs(polygonsArea(
+          intersectPolygons([{ outer: outer as Point2[], holes: [] }], [{ outer: ring as Point2[], holes: [] }]),
+        )),
+      );
+      if (treatment === 'plain') { plain.push(extrude(footprint)); continue; }
+      if (treatment === 'conflicting') { conflicts.push(extrude(footprint)); continue; }
+      for (let index = 0; index < footprint.outer.length; index += 1) {
+        const a = footprint.outer[index]!;
+        const b = footprint.outer[(index + 1) % footprint.outer.length]!;
+        outlines.push(a.x, 0.14, -a.y, b.x, 0.14, -b.y);
       }
     }
     const outline = new THREE.BufferGeometry();
     outline.setAttribute('position', new THREE.Float32BufferAttribute(outlines, 3));
-    return { conflicting: mergeAndDispose(conflicts), replacedOutline: outline };
+    return {
+      buildings: mergeAndDispose(plain),
+      conflicting: mergeAndDispose(conflicts),
+      replacedOutline: outline,
+    };
   }, [footprints, plot]);
   const roads = useMemo(() => {
     const positions: number[] = [];
@@ -174,13 +181,36 @@ function Boundary({ points, valid }: { points: Point2[]; valid: boolean }) {
   </>;
 }
 
+/** How wide the facing-frontage marker is drawn, metres. */
+const FRONTAGE_BAND_M = 1.6;
+
+/*
+ * A one-pixel line laid on the ground plane z-fought with it and broke into a
+ * dashed trail that read as a stray mark across empty space. The frontage is
+ * drawn as a narrow band instead: it sits in the scene at a real width, so it
+ * stays solid at every zoom and reads as a marked edge of the road.
+ */
 function FacingRoad({ road, origin }: { road: Scenario['road']; origin: Scenario['origin'] }) {
   const geometry = useMemo(() => {
-    const points = [road.a, road.b].map(p => project(p, origin));
-    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(p => [p.x, 0.2, -p.y]), 3));
+    const [a, b] = [road.a, road.b].map(p => project(p, origin)) as [Point2, Point2];
+    const span = Math.hypot(b.x - a.x, b.y - a.y);
+    const geo = new THREE.BufferGeometry();
+    if (span < 1e-6) return geo;
+    const nx = (-(b.y - a.y) / span) * (FRONTAGE_BAND_M / 2);
+    const ny = ((b.x - a.x) / span) * (FRONTAGE_BAND_M / 2);
+    const corners = [
+      [a.x + nx, 0.2, -a.y - ny], [a.x - nx, 0.2, -a.y + ny],
+      [b.x - nx, 0.2, -b.y + ny], [b.x + nx, 0.2, -b.y - ny],
+    ];
+    const positions: number[] = [];
+    for (const index of [0, 1, 2, 0, 2, 3]) positions.push(...corners[index]!);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    return geo;
   }, [road.a, road.b, origin]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <lineSegments geometry={geometry}><lineBasicMaterial color="#e8b779" /></lineSegments>;
+  return <mesh geometry={geometry} renderOrder={1}>
+    <meshBasicMaterial color="#e8b779" side={THREE.DoubleSide} depthWrite={false} />
+  </mesh>;
 }
 
 function SceneLifecycle({ onLost }: { onLost: (lost: boolean) => void }) {
@@ -260,8 +290,6 @@ const STRIDE_M = 22;
 const TURN_RAD = Math.PI / 12;
 /** How far back along the street to stand so the study fits in the frame. */
 const VIEWING_DISTANCE_M = 45;
-/** At or above this share inside the boundary, a building is being replaced. */
-const REPLACED_FRACTION = 0.6;
 /** How far a drag of one pixel turns the view, radians. */
 const DRAG_RAD_PER_PX = 0.0045;
 

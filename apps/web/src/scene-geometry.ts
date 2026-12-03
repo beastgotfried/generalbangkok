@@ -159,3 +159,29 @@ export function buildEnvelopeOutline(plates: readonly FloorPlate[]): THREE.Buffe
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   return geometry;
 }
+
+/** At or above this share inside the boundary, a building is being replaced. */
+export const REPLACED_FRACTION = 0.6;
+
+export type ContextTreatment = 'plain' | 'replaced' | 'conflicting';
+
+/**
+ * Decide the one treatment a mapped building gets against the study boundary.
+ *
+ * Exactly one, which is the point. Drawing the untouched set as "all
+ * footprints" and then drawing the overlapping ones again on top put coplanar
+ * copies on screen that z-fought into dotted seams, and buried the ground
+ * outline under the solid copy it was meant to replace.
+ */
+export function classifyFootprint(
+  footprint: { outer: readonly Point2[]; holes: readonly Point2[][] },
+  plot: readonly Point2[],
+  overlaps: (left: readonly Point2[], right: readonly Point2[]) => boolean,
+  areaOf: (rings: { outer: readonly Point2[]; holes: readonly Point2[][] }[]) => number,
+  sharedWith: (outer: readonly Point2[], plot: readonly Point2[]) => number,
+): ContextTreatment {
+  if (!overlaps(footprint.outer, plot)) return 'plain';
+  const own = Math.abs(areaOf([{ outer: footprint.outer, holes: footprint.holes }]));
+  if (own <= 0) return 'conflicting';
+  return sharedWith(footprint.outer, plot) / own >= REPLACED_FRACTION ? 'replaced' : 'conflicting';
+}

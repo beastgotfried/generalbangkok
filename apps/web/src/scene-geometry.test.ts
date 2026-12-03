@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FloorPlate, Point2 } from '@sitelens/domain';
-import { buildEnvelopeOutline, polygonsOverlap } from './scene-geometry';
+import { polygonsArea } from '@sitelens/engine';
+import { buildEnvelopeOutline, classifyFootprint, polygonsOverlap } from './scene-geometry';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
   [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
@@ -85,5 +86,61 @@ describe('buildEnvelopeOutline', () => {
 
   it('draws a stepped envelope with more geometry than a prism', () => {
     expect(vertexCount(taperedPlates(8, 0.4))).toBeGreaterThan(vertexCount(taperedPlates(8)));
+  });
+});
+
+describe('classifyFootprint', () => {
+  const square = (cx: number, cy: number, size: number): Point2[] => {
+    const h = size / 2;
+    return [
+      { x: cx - h, y: cy - h }, { x: cx + h, y: cy - h },
+      { x: cx + h, y: cy + h }, { x: cx - h, y: cy + h },
+    ];
+  };
+  const plot = square(0, 0, 100);
+  const ringArea = (ring: readonly Point2[]) =>
+    Math.abs(polygonsArea([{ outer: ring as Point2[], holes: [] }]));
+  const classify = (outer: Point2[], shared: number) => classifyFootprint(
+    { outer, holes: [] }, plot, polygonsOverlap,
+    rings => ringArea(rings[0]!.outer),
+    () => shared,
+  );
+
+  it('leaves a building clear of the boundary alone', () => {
+    // Far away: never drawn twice, never outlined.
+    expect(classify(square(400, 400, 20), 0)).toBe('plain');
+  });
+
+  it('outlines a building the study replaces', () => {
+    const inside = square(0, 0, 20);
+    const own = Math.abs(ringArea(inside));
+    expect(classify(inside, own)).toBe('replaced');
+  });
+
+  it('keeps a building the study only clips solid', () => {
+    const straddling = square(50, 0, 20);
+    const own = Math.abs(ringArea(straddling));
+    expect(classify(straddling, own * 0.5)).toBe('conflicting');
+  });
+
+  it('gives every building exactly one treatment', () => {
+    // The defect was a building counted as both plain and conflicting, which
+    // drew it twice: the copies z-fought and hid the outline beneath.
+    const cases: [Point2[], number][] = [
+      [square(400, 400, 20), 0],
+      [square(0, 0, 20), Math.abs(ringArea(square(0, 0, 20)))],
+      [square(50, 0, 20), Math.abs(ringArea(square(50, 0, 20))) * 0.5],
+      [square(49, 49, 4), Math.abs(ringArea(square(49, 49, 4))) * 0.25],
+    ];
+    const seen = cases.map(([outer, shared]) => classify(outer, shared));
+    for (const treatment of seen) {
+      expect(['plain', 'replaced', 'conflicting']).toContain(treatment);
+    }
+    expect(seen.filter(t => t === 'plain')).toHaveLength(1);
+  });
+
+  it('treats a degenerate footprint as a conflict rather than dropping it', () => {
+    const line: Point2[] = [{ x: -5, y: 0 }, { x: 5, y: 0 }, { x: -5, y: 0 }];
+    expect(classify(line, 0)).toBe('conflicting');
   });
 });

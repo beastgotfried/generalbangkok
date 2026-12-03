@@ -2,9 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { project } from '@sitelens/engine';
-import type { Assessment, FloorPlate, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { project, unproject } from '@sitelens/engine';
+import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
 import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
+import {
+  advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
+  type StreetPosition,
+} from './street-graph';
 
 function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
   // Projected once per context. The plot moves far more often than the context
@@ -158,6 +162,32 @@ function SceneLifecycle({ onLost }: { onLost: (lost: boolean) => void }) {
   return null;
 }
 
+/**
+ * Eye-level camera for street traversal. The walker's position comes from the
+ * street graph in local metres, and the scene group is offset by the study
+ * centre, so the same offset is applied here. Both derive from one origin,
+ * which is what keeps the walker aligned with the massing at every step.
+ */
+function StreetCamera({ point, yaw, centre }: { point: Point2; yaw: number; centre: Point2 }) {
+  const { camera, invalidate } = useThree();
+  useEffect(() => {
+    camera.position.set(point.x - centre.x, EYE_HEIGHT_M, -point.y + centre.y);
+    camera.lookAt(
+      camera.position.x + Math.cos(yaw) * 25,
+      EYE_HEIGHT_M,
+      camera.position.z - Math.sin(yaw) * 25,
+    );
+    if (camera instanceof THREE.PerspectiveCamera) {
+      // A 1 m near plane clips the pavement you are standing on.
+      camera.near = 0.2;
+      camera.fov = 72;
+      camera.updateProjectionMatrix();
+    }
+    invalidate();
+  }, [camera, invalidate, point.x, point.y, yaw, centre.x, centre.y]);
+  return null;
+}
+
 function CameraControls({ reset }: { reset: number }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const { camera, invalidate } = useThree();
@@ -180,15 +210,93 @@ function CameraControls({ reset }: { reset: number }) {
 export interface SceneViewProps {
   context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme: Scheme | undefined;
   showEnvelope: boolean; showContext: boolean; cameraReset: number; onPlan: () => void;
+  mode?: '3d' | 'street';
+  /** Reports the walker so the minimap can show where the view is standing. */
+  onWalk?: (walk: { position: LonLat; yaw: number } | null) => void;
 }
 
-export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan }: SceneViewProps) {
+/** Standing eye height, metres. */
+const EYE_HEIGHT_M = 1.7;
+/** One pace per key press, and a longer stride with shift held. */
+const STEP_M = 7;
+const STRIDE_M = 22;
+const TURN_RAD = Math.PI / 12;
+/** How far back along the street to stand so the study fits in the frame. */
+const VIEWING_DISTANCE_M = 45;
+
+export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk }: SceneViewProps) {
   const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
   const plot = assessment?.plot.outer ?? inputPlot;
   const center = useMemo(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }), [plot]);
   const [contextLost, setContextLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
+
+  // The walkable network is derived only when street mode is on, so orbiting
+  // never pays to build it.
+  const graph = useMemo(
+    () => (mode === 'street' ? buildStreetGraph(context, scenario.origin) : null),
+    [mode, context, scenario.origin],
+  );
+  const [walk, setWalk] = useState<{ position: StreetPosition; yaw: number } | null>(null);
+  useEffect(() => {
+    if (!graph) { setWalk(null); return; }
+    const start = startPosition(graph, center);
+    if (!start) { setWalk(null); return; }
+    /*
+     * The nearest street point to the study is often the service road the plot
+     * stands on, which puts the camera inside the proposal with its near face
+     * filling the frame. Back up the network until the study is far enough to
+     * look at, then turn to face it: arriving along whichever edge happened to
+     * snap would leave the proposal behind the walker.
+     */
+    let position = start;
+    const stand = positionPoint(graph, position);
+    const away = Math.atan2(stand.y - center.y, stand.x - center.x);
+    for (let retreat = 0; retreat < 10; retreat += 1) {
+      const here = positionPoint(graph, position);
+      if (Math.hypot(here.x - center.x, here.y - center.y) >= VIEWING_DISTANCE_M) break;
+      position = advance(graph, position, 10, away);
+    }
+    const viewpoint = positionPoint(graph, position);
+    const toStudy = Math.atan2(center.y - viewpoint.y, center.x - viewpoint.x);
+    const yaw = Math.hypot(center.x - viewpoint.x, center.y - viewpoint.y) > 1
+      ? toStudy
+      : positionHeading(graph, position);
+    setWalk({ position, yaw });
+  }, [graph, center, cameraReset]);
+  useEffect(() => {
+    if (!graph) return;
+    const onKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) return;
+      const target = event.target as HTMLElement | null;
+      if (target && /^(input|textarea|select)$/i.test(target.tagName)) return;
+      event.preventDefault();
+      const step = event.shiftKey ? STRIDE_M : STEP_M;
+      setWalk(current => {
+        if (!current) return current;
+        if (key === 'arrowup' || key === 'w') {
+          return { ...current, position: advance(graph, current.position, step, current.yaw) };
+        }
+        if (key === 'arrowdown' || key === 's') {
+          return { ...current, position: advance(graph, current.position, -step, current.yaw) };
+        }
+        const turn = key === 'arrowleft' || key === 'a' ? TURN_RAD : -TURN_RAD;
+        return { ...current, yaw: current.yaw + turn };
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [graph]);
+  const walkPoint = graph && walk ? positionPoint(graph, walk.position) : null;
+  const walkStreet = graph && walk ? streetName(graph, walk.position) : null;
+  useEffect(() => {
+    if (!onWalk) return;
+    onWalk(walkPoint && walk
+      ? { position: unproject(walkPoint, scenario.origin), yaw: walk.yaw }
+      : null);
+  }, [onWalk, walkPoint?.x, walkPoint?.y, walk?.yaw, scenario.origin]);
   return <div className="scene-surface" data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}>
     <Canvas key={attempt} frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); setReady(true); }}>
       <SceneLifecycle onLost={setContextLost} />
@@ -206,9 +314,15 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         <Massing plates={scheme?.floors ?? emptyPlates} />
         {showEnvelope && <Envelope plates={assessment?.envelope ?? emptyPlates} />}
       </group>
-      <CameraControls reset={cameraReset} />
+      {mode === 'street' && walkPoint
+        ? <StreetCamera point={walkPoint} yaw={walk!.yaw} centre={center} />
+        : <CameraControls reset={cameraReset} />}
     </Canvas>
-    <p className="sr-only">Silom massing preview. {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
+    {mode === 'street' && <div className="street-hud">
+      <strong>{walkStreet ?? 'Off the mapped network'}</strong>
+      <span>Arrow keys or WASD to walk and turn · hold shift to stride</span>
+    </div>}
+    <p className="sr-only">Silom massing preview.{mode === 'street' && walkStreet ? ` Standing on ${walkStreet} at eye height.` : ''} {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
     {contextLost && <div className="scene-fallback scene-loss" role="status">
       <strong>3D rendering was interrupted.</strong><p>Your study is still available. You can continue in Plan or restart 3D.</p>
       <button className="small-button primary" onClick={onPlan}>Use plan view</button>

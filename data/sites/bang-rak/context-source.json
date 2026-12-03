@@ -61,8 +61,8 @@
   },
   "fixture": {
     "path": "packages/data/src/sites/bang-rak.json",
-    "sha256": "6728bd2ab4bef8ce12096e92922407af151f8ace82baf39538969bd5afd44004",
-    "bytes": 2048731,
+    "sha256": "bb98f56bee5612ff9389456221a87f0e370da20c7c1862b062ce37b22fca02ba",
+    "bytes": 2048787,
     "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
   },
   "roadGraph": {
@@ -101,15 +101,15 @@
     "presetBuildingOverlaps": [
       {
         "id": "study-boundary",
-        "buildings": 9
+        "buildings": 7
       },
       {
         "id": "courtyard-study",
-        "buildings": 12
+        "buildings": 10
       },
       {
         "id": "compact-site",
-        "buildings": 0
+        "buildings": 1
       }
     ],
     "rings": "open (first vertex is not repeated)",
@@ -128,6 +128,6 @@
   "warnings": [
     "way/1199768386: landuse ring invalid; skipped",
     "relation/20990598: landuse=residential spans the whole study area; excluded as a district blanket, not plot-level land use.",
-    "Road segment way/1366520600 (274.4 m, deviation 0.5 m); side scores +1=21, -1=18; chose north."
+    "Road segment way/1366520600 (274.4 m, deviation 0.5 m); side scores +1=21, -1=18; chose south."
   ]
 }

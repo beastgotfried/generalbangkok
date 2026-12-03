@@ -306,3 +306,9 @@ svg { flex-shrink: 0; }
 .mini-map small { color: #93a8a4; font-size: 7.5px; line-height: 1.5; }
 @media (max-width: 1100px) { .mini-map { display: none; } }
 .mini-map-locator { fill: none; stroke: #f2ffe6; stroke-width: 1; stroke-opacity: 0.75; stroke-dasharray: 3 2.5; }
+
+/* Street traversal heads-up: where you stand and how to move. */
+.street-hud { position: absolute; left: 50%; transform: translateX(-50%); bottom: 150px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 14px; background: #142126e8; border: 1px solid #34484c; border-radius: 6px; pointer-events: none; }
+.street-hud strong { font-size: 12px; color: #e3ece3; }
+.street-hud span { font-size: 9px; color: #9fb3af; }
+.mini-map-walker { fill: #ffd98a; stroke: #2a2112; stroke-width: 0.8; }

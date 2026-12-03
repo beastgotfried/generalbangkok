@@ -1338,7 +1338,12 @@ function buildPresets(ways, roads, buildings, warnings) {
     return overlap;
   };
   const sideScores = [candidateSide(1), candidateSide(-1)];
-  const side = sideScores[0] >= sideScores[1] ? 1 : -1;
+  // Fewest overlapping footprints wins. This preferred the side with more of
+  // them, so every shipped example sat on top of as many existing buildings as
+  // possible. Silom is dense enough that no side is clear, and a hypothetical
+  // redevelopment plot genuinely does stand on existing buildings, but an
+  // example should not seek out the worst case.
+  const side = sideScores[0] <= sideScores[1] ? 1 : -1;
   const normal = [-uy * side, ux * side];
   const sideLabel = compassSide(normal);
 

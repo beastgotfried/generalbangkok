@@ -110,3 +110,61 @@ test('plan view and a narrow viewport render', async ({ page }) => {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/14-narrow-full.png`, fullPage: false });
 });
+
+test('street mode traverses the city and stays aligned', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await settle(page);
+
+  await page.getByRole('button', { name: 'Street', exact: true }).click();
+  await expect(page.locator('.scene-surface')).toHaveAttribute('data-scene-state', 'ready');
+  const hud = page.locator('.street-hud strong');
+  await expect(hud).toBeVisible();
+  const first = await hud.textContent();
+  await page.waitForTimeout(400);
+  await shoot(page, '15-street-start');
+
+  // Walk a block, capturing the view as it goes.
+  const canvas = page.locator('.canvas-container');
+  await canvas.click({ position: { x: 20, y: 20 } });
+  const seen = new Set<string>([first ?? '']);
+  for (let step = 1; step <= 4; step += 1) {
+    for (let press = 0; press < 3; press += 1) await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(260);
+    seen.add((await hud.textContent()) ?? '');
+    await shoot(page, `16-street-walk-${step}`);
+  }
+
+  // Turn and keep going, so a junction choice is exercised.
+  for (let press = 0; press < 6; press += 1) await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(200);
+  await shoot(page, '17-street-turned');
+  for (let press = 0; press < 6; press += 1) await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(300);
+  await shoot(page, '18-street-after-turn');
+
+  // Walking must actually move: the named street has to change at some point
+  // across a whole block of travel.
+  expect(seen.size, `streets seen: ${[...seen].join(' | ')}`).toBeGreaterThan(1);
+  expect(errors).toEqual([]);
+});
+
+test('street mode is reachable and reversible without losing the study', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  const gfa = await page.locator('.scheme-choice').first().textContent();
+
+  await page.getByRole('button', { name: 'Street', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Street', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.street-hud')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await expect(page.locator('.plan-view > svg')).toBeVisible();
+  await expect(page.locator('.street-hud')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '3D', exact: true }).click();
+  await settle(page);
+  // The study survives the round trip unchanged.
+  expect(await page.locator('.scheme-choice').first().textContent()).toBe(gfa);
+});

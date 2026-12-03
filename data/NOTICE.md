@@ -29,7 +29,7 @@ This statement is not legal advice.
 - Retrieved: 2026-12-03T10:01:47.930Z
 - Query SHA-256: 5cc86bac4136f9a2dbfeb2708978060244785fe0c405e4d1372193e42166db2d
 - Raw response SHA-256: 339c5bc19a7f8becc931a15596314d168d97012890198825d5461d511c1d81be
-- Fixture SHA-256: 6728bd2ab4bef8ce12096e92922407af151f8ace82baf39538969bd5afd44004
+- Fixture SHA-256: bb98f56bee5612ff9389456221a87f0e370da20c7c1862b062ce37b22fca02ba
 - Buildings: 1642
 - Building holes: 0
 - Roads: 556

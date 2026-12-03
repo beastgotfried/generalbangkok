@@ -3,7 +3,7 @@ import {
   ArrowClockwiseIcon, ArrowDownIcon, ArrowSquareOutIcon, BuildingsIcon,
   CheckCircleIcon, CubeIcon, DownloadSimpleIcon, EyeIcon, FileTextIcon,
   InfoIcon, MapPinIcon, PathIcon, PencilSimpleIcon, RulerIcon, StackIcon,
-  WarningCircleIcon, XCircleIcon,
+  PersonSimpleWalkIcon, WarningCircleIcon, XCircleIcon,
 } from '@phosphor-icons/react';
 import { siteContext as silomContext, referenceRules } from '@sitelens/data';
 import { project } from '@sitelens/engine';
@@ -85,7 +85,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const [restored] = useState(() => restoreStudy(baseScenario, siteContext));
   const [scenario, setScenario] = useState(restored.scenario);
   const [saveMessage, setSaveMessage] = useState(restored.message);
-  const [view, setView] = useState<'3d' | 'plan'>('3d');
+  const [view, setView] = useState<'3d' | 'plan' | 'street'>('3d');
   const [drawing, setDrawing] = useState(false);
   const [rightTab, setRightTab] = useState<'checks' | 'sources'>('checks');
   const [schemeIndex, setSchemeIndex] = useState(0);
@@ -93,6 +93,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
   const [planReset, setPlanReset] = useState(0);
+  const [walker, setWalker] = useState<{ position: LonLat; yaw: number } | null>(null);
   const analysis = useAnalysis(scenario);
   const assessment = analysis.assessment;
   const scheme = assessment?.schemes[schemeIndex] ?? assessment?.schemes[0];
@@ -193,15 +194,15 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
       </aside>
 
       <section className="map-pane" aria-label="Site visualization">
-        <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button></div>
+        <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} onClick={() => { setView('street'); setDrawing(false); }}><PersonSimpleWalkIcon />Street</button></div>
           <button className="icon-button floating" aria-label="Reset view" onClick={() => { setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /></button></div>
         <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
         <div className="canvas-container">
-          {view === '3d' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} />
+          {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
             : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} drawing={drawing} onFinishDrawing={() => setDrawing(false)} onPlotChange={updatePlot} />}
         </div>
-        {view === '3d' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Tan: existing buildings inside the study boundary. The model keeps them and never assumes demolition.</small></div>}
-        <MiniMap context={siteContext} plot={scenario.plot} />
+        {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Tan: existing buildings inside the study boundary. The model keeps them and never assumes demolition.</small></div>}
+        <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null} />
         <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
         <div className="map-bottom">
@@ -210,7 +211,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
           </div>}
-          <div className="map-caption"><span>{view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
+          <div className="map-caption"><span>{view === 'street' ? 'Arrow keys or WASD to walk · shift to stride' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
         </div>
       </section>
 

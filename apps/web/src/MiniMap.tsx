@@ -34,9 +34,11 @@ const VIEW = 100;
 export interface MiniMapProps {
   context: SiteContext;
   plot: LonLat[];
+  /** Where the street view is standing, when that view is open. */
+  walker?: { position: LonLat; yaw: number } | null;
 }
 
-export function MiniMap({ context, plot }: MiniMapProps) {
+export function MiniMap({ context, plot, walker }: MiniMapProps) {
   const [west, south, east, north] = context.bbox;
   // Equirectangular is adequate for one square kilometre of overview, and the
   // minimap is never measured against. Metric work stays in EPSG:32647.
@@ -73,6 +75,11 @@ export function MiniMap({ context, plot }: MiniMapProps) {
       y: points.reduce((sum, [, y]) => sum + y, 0) / points.length,
     };
   }, [plot, toView]);
+  const walkerView = useMemo(() => {
+    if (!walker) return null;
+    const [x, y] = toView(walker.position).split(',').map(Number) as [number, number];
+    return { x, y, degrees: (-walker.yaw * 180) / Math.PI };
+  }, [walker, toView]);
   const summary = present.map(([name, count]) => `${CLASS_LABEL[name]} ${count}`).join(', ');
 
   return <figure className="mini-map">
@@ -84,6 +91,16 @@ export function MiniMap({ context, plot }: MiniMapProps) {
       ))}
       {locator && <circle className="mini-map-locator" cx={locator.x} cy={locator.y} r="8" />}
       {plotPoints && <polygon className="mini-map-plot" points={plotPoints} />}
+      {walkerView && (
+        // Local metres run y north, the view runs y down, so the heading is
+        // mirrored. Drawing the walker from the same bbox mapping as the land
+        // use is what makes this a check on alignment rather than a decoration.
+        <polygon
+          className="mini-map-walker"
+          points="4,0 -2.5,2.6 -2.5,-2.6"
+          transform={`translate(${walkerView.x} ${walkerView.y}) rotate(${walkerView.degrees})`}
+        />
+      )}
     </svg>
     <figcaption>
       <ul>

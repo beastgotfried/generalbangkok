@@ -24,12 +24,12 @@ This statement is not legal advice.
 - Context ID: bang-rak-silom
 - Spatial coverage: west 100.5239, south 13.724, east 100.5331, north 13.733 (EPSG:4326)
 - Approximate half-width: 500 m
-- Overpass endpoint: https://maps.mail.ru/osm/tools/overpass/api/interpreter
-- OSM data timestamp: 2026-12-03T00:56:25Z
-- Retrieved: 2026-12-03T00:57:28.000Z
-- Query SHA-256: ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f
-- Raw response SHA-256: 19d4877d74c80b5f58da214f190349d35e6d01754fd016435bd8f95bbf198092
-- Fixture SHA-256: ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536
+- Overpass endpoint: https://overpass-api.de/api/interpreter
+- OSM data timestamp: 2026-12-03T10:00:47Z
+- Retrieved: 2026-12-03T10:01:47.930Z
+- Query SHA-256: 5cc86bac4136f9a2dbfeb2708978060244785fe0c405e4d1372193e42166db2d
+- Raw response SHA-256: 339c5bc19a7f8becc931a15596314d168d97012890198825d5461d511c1d81be
+- Fixture SHA-256: 481c239b799c2022f0f9b648a954f9382b5b33a425b8d46a83f5de5d31676e10
 - Buildings: 1642
 - Building holes: 0
 - Roads: 556
@@ -38,7 +38,7 @@ This statement is not legal advice.
 - Named road ways: 178 of 567 (31.4%)
 - Named non-service road ways: 138 (24.3%)
 
-The raw Overpass response cache path is data/cache/overpass-ccf263bbf279e107.json (git-ignored). The file
+The raw Overpass response cache path is data/cache/overpass-5cc86bac4136f9a2.json (git-ignored). The file
 is not distributed in the repository.
 
 ## Changes to the source data

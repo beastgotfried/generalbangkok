@@ -83,6 +83,32 @@ const BUILDING_HEIGHT_DEFAULT_M = {
   hut: 3,
   service: 4,
 };
+/**
+ * OSM landuse values to the coarse classes the product shows. Anything absent
+ * is classified `other` rather than guessed into a class, and land carrying no
+ * landuse tag never enters the layer at all: unmapped is not a use.
+ */
+const LAND_USE_CLASS = {
+  residential: 'residential',
+  commercial: 'commercial',
+  retail: 'retail',
+  industrial: 'industrial',
+  warehouse: 'industrial',
+  railway: 'industrial',
+  education: 'civic',
+  religious: 'civic',
+  cemetery: 'civic',
+  institutional: 'civic',
+  military: 'civic',
+  grass: 'green',
+  forest: 'green',
+  meadow: 'green',
+  recreation_ground: 'green',
+  village_green: 'green',
+  allotments: 'green',
+  farmland: 'green',
+};
+
 const PRESET_START_FRACTIONS = [0.05, 0.36, 0.76];
 const PRESET_GAP_M = 2;
 const PRESET_EDGE_MARGIN_M = 1;
@@ -128,6 +154,8 @@ function buildQuery(bbox) {
   way["building"](${value(bbox[1])},${value(bbox[0])},${value(bbox[3])},${value(bbox[2])});
   relation["building"](${value(bbox[1])},${value(bbox[0])},${value(bbox[3])},${value(bbox[2])});
   way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"](${value(bbox[1])},${value(bbox[0])},${value(bbox[3])},${value(bbox[2])});
+  way["landuse"](${value(bbox[1])},${value(bbox[0])},${value(bbox[3])},${value(bbox[2])});
+  relation["landuse"](${value(bbox[1])},${value(bbox[0])},${value(bbox[3])},${value(bbox[2])});
 );
 out meta geom;`;
 }
@@ -760,6 +788,15 @@ function buildContext(source) {
   const sourceRoadWays = ways.filter(
     (way) => way.tags?.highway && ROAD_HIGHWAYS.has(way.tags.highway) && Array.isArray(way.geometry),
   );
+  const sourceLandUseWays = ways.filter(
+    (way) => way.tags?.landuse && Array.isArray(way.geometry),
+  );
+  const sourceLandUseRelations = relations.filter(
+    (relation) =>
+      relation.tags?.landuse &&
+      relation.tags.type === 'multipolygon' &&
+      Array.isArray(relation.members),
+  );
   const sourceBuildingRelations = relations.filter(
     (relation) =>
       relation.tags?.building &&
@@ -774,6 +811,8 @@ function buildContext(source) {
     sourceBuildingWays: sourceBuildingWays.length,
     sourceBuildingRelations: sourceBuildingRelations.length,
     sourceRoadWays: sourceRoadWays.length,
+    sourceLandUseWays: sourceLandUseWays.length,
+    sourceLandUseRelations: sourceLandUseRelations.length,
     buildingsExcludedOutsideBbox: 0,
     buildingsExcludedInvalid: 0,
     buildingsExcludedAsRelationMember: 0,
@@ -782,6 +821,8 @@ function buildContext(source) {
     relationsExcludedOutsideBbox: 0,
     relationsEmitted: 0,
     roadsExcludedShort: 0,
+    landUseExcludedInvalid: 0,
+    landUseUnclassified: 0,
     heightFromTag: 0,
     heightFromLevels: 0,
     heightFromCategory: 0,
@@ -941,12 +982,73 @@ function buildContext(source) {
   }
   roads.sort(compareIds);
 
+  /*
+   * Land use. Unlike a building footprint, a landuse polygon routinely extends
+   * past the study bbox, so a polygon is retained when any vertex falls inside
+   * rather than only when it fits entirely. Geometry therefore may reach beyond
+   * the declared coverage and the renderer clips it.
+   *
+   * Land with no landuse tag never enters this layer. Unmapped is not a use,
+   * and defaulting it to anything would invent evidence.
+   */
+  const landUse = [];
+  const emitLandUse = (id, rings, tags) => {
+    const sourceTag = String(tags.landuse);
+    const landUseClass = LAND_USE_CLASS[sourceTag] ?? 'other';
+    if (landUseClass === 'other') stats.landUseUnclassified += 1;
+    landUse.push({
+      id,
+      rings,
+      class: landUseClass,
+      sourceTag,
+      ...(displayName(tags) ? { name: displayName(tags) } : {}),
+      provenance: {
+        sourceId: SITE.sourceId,
+        method: 'osm',
+        evidence: 'verified',
+        note: `OSM landuse=${sourceTag}, classified as ${landUseClass}. Mapped land use contributed by volunteers; it is not a zoning determination, not a legal use permission, and not a survey. The polygon may extend beyond the study bbox.`,
+      },
+    });
+  };
+  for (const way of sourceLandUseWays) {
+    const ring = orientRing(normalizeRing(way.geometry.map((point) => [point.lon, point.lat])), true);
+    if (!ring.some(pointInBbox)) continue;
+    if (!ringIsUsable(ring)) {
+      stats.landUseExcludedInvalid += 1;
+      warnings.push(`way/${way.id}: landuse ring invalid; skipped`);
+      continue;
+    }
+    emitLandUse(`way/${way.id}`, [ring], way.tags);
+  }
+  for (const relation of sourceLandUseRelations) {
+    const outerAssembly = assembleRings(relation.members.filter((member) => member.role === 'outer'));
+    const innerAssembly = assembleRings(relation.members.filter((member) => member.role === 'inner'));
+    if (outerAssembly.failed || outerAssembly.rings.length === 0) {
+      stats.landUseExcludedInvalid += 1;
+      warnings.push(`relation/${relation.id}: landuse rings did not assemble; skipped`);
+      continue;
+    }
+    for (let index = 0; index < outerAssembly.rings.length; index += 1) {
+      const outer = orientRing(outerAssembly.rings[index], true);
+      if (!outer.some(pointInBbox) || !ringIsUsable(outer)) continue;
+      const holes = innerAssembly.rings
+        .map((hole) => orientRing(hole, false))
+        .filter((hole) => ringIsUsable(hole) && pointInRing(hole[0], outer));
+      const id = outerAssembly.rings.length === 1
+        ? `relation/${relation.id}`
+        : `relation/${relation.id}/${index + 1}`;
+      emitLandUse(id, [outer, ...holes], relation.tags);
+    }
+  }
+  landUse.sort(compareIds);
+
   const presets = buildPresets(ways, roads, buildings, warnings);
   const buildingHoles = buildings.reduce((sum, building) => sum + building.rings.length - 1, 0);
   const counts = {
     buildings: buildings.length,
     buildingHoles,
     roads: roads.length,
+    landUse: landUse.length,
     presets: presets.length,
   };
 
@@ -970,6 +1072,7 @@ function buildContext(source) {
     bbox: BBOX,
     buildings,
     roads,
+    landUse,
     presets,
     sources: [
       {
@@ -1536,6 +1639,7 @@ async function main() {
       `Buildings: ${result.counts.buildings} (${result.counts.buildingHoles} holes; ${verifiedHeights} verified height, ${assumedHeights} assumed height)`,
       `Roads: ${result.counts.roads} (${namedRoads} named; ${verifiedWidths} verified width, ${assumedWidths} assumed width)`,
       `Source coverage: ${result.coverage.buildings.withHeightOrLevels}/${result.coverage.buildings.sourceWays} building ways with height or levels; ${result.coverage.roads.namedNonServiceWays} named non-service road ways`,
+      `Land use: ${result.counts.landUse} areas`,
       `Presets: ${result.counts.presets}`,
       `Wrote: packages/data/src/sites/${SITE.slug}.json`,
       `Wrote: data/sites/${SITE.slug}/context-source.json`,

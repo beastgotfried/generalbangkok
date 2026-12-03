@@ -9,18 +9,18 @@
   "source": {
     "id": "osm-overpass-bang-rak",
     "provider": "OpenStreetMap",
-    "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "query": "[out:json][timeout:180];\n(\n  way[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  relation[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$\"](13.7240,100.5239,13.7330,100.5331);\n);\nout meta geom;",
-    "querySha256": "ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f",
-    "rawSha256": "19d4877d74c80b5f58da214f190349d35e6d01754fd016435bd8f95bbf198092",
-    "retrievedAt": "2026-12-03T00:57:28.000Z",
-    "osmTimestamp": "2026-12-03T00:56:25Z",
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "query": "[out:json][timeout:180];\n(\n  way[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  relation[\"building\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"landuse\"](13.7240,100.5239,13.7330,100.5331);\n  relation[\"landuse\"](13.7240,100.5239,13.7330,100.5331);\n);\nout meta geom;",
+    "querySha256": "5cc86bac4136f9a2dbfeb2708978060244785fe0c405e4d1372193e42166db2d",
+    "rawSha256": "339c5bc19a7f8becc931a15596314d168d97012890198825d5461d511c1d81be",
+    "retrievedAt": "2026-12-03T10:01:47.930Z",
+    "osmTimestamp": "2026-12-03T10:00:47Z",
     "license": "ODbL 1.0",
     "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
     "copyrightUrl": "https://www.openstreetmap.org/copyright",
     "attributionGuidelines": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
     "attribution": "© OpenStreetMap contributors. OSM building and road data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Synthetic plot presets are SiteLens study boundaries, not cadastral parcels.",
-    "rawCache": "data/cache/overpass-ccf263bbf279e107.json (git-ignored)"
+    "rawCache": "data/cache/overpass-5cc86bac4136f9a2.json (git-ignored)"
   },
   "coverage": {
     "center": [
@@ -56,12 +56,13 @@
     "buildings": 1642,
     "buildingHoles": 0,
     "roads": 556,
+    "landUse": 185,
     "presets": 3
   },
   "fixture": {
     "path": "packages/data/src/sites/bang-rak.json",
-    "sha256": "ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536",
-    "bytes": 1819776,
+    "sha256": "481c239b799c2022f0f9b648a954f9382b5b33a425b8d46a83f5de5d31676e10",
+    "bytes": 2154326,
     "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
   },
   "roadGraph": {
@@ -73,10 +74,12 @@
   },
   "normalization": {
     "version": "2-display-width-separate-reserve",
-    "sourceElements": 2321,
+    "sourceElements": 2507,
     "sourceBuildingWays": 1753,
     "sourceBuildingRelations": 1,
     "sourceRoadWays": 567,
+    "sourceLandUseWays": 184,
+    "sourceLandUseRelations": 2,
     "buildingsExcludedOutsideBbox": 113,
     "buildingsExcludedInvalid": 0,
     "buildingsExcludedAsRelationMember": 0,
@@ -85,6 +88,8 @@
     "relationsExcludedOutsideBbox": 0,
     "relationsEmitted": 1,
     "roadsExcludedShort": 11,
+    "landUseExcludedInvalid": 1,
+    "landUseUnclassified": 8,
     "heightFromTag": 7,
     "heightFromLevels": 770,
     "heightFromCategory": 865,
@@ -120,6 +125,7 @@
     }
   },
   "warnings": [
+    "way/1199768386: landuse ring invalid; skipped",
     "Road segment way/1366520600 (274.4 m, deviation 0.5 m); side scores +1=21, -1=18; chose north."
   ]
 }

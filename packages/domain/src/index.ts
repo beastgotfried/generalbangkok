@@ -62,6 +62,28 @@ export interface ContextRoad {
   name: string;
   provenance: Provenance;
 }
+/**
+ * Normalized land-use classes. Deliberately coarse: OSM carries dozens of
+ * values and a finer scheme would imply precision the source does not have.
+ * Land with no mapped land use is absent from the layer, never defaulted.
+ */
+export type LandUseClass =
+  | 'residential'
+  | 'commercial'
+  | 'retail'
+  | 'industrial'
+  | 'civic'
+  | 'green'
+  | 'other';
+export interface LandUseArea {
+  id: string;
+  rings: LonLat[][];
+  class: LandUseClass;
+  /** The OSM landuse value this was classified from, kept for audit. */
+  sourceTag: string;
+  name?: string;
+  provenance: Provenance;
+}
 export interface PlotPreset {
   id: string;
   name: string;
@@ -77,6 +99,8 @@ export interface SiteContext {
   bbox: readonly [west: number, south: number, east: number, north: number];
   buildings: ContextBuilding[];
   roads: ContextRoad[];
+  /** Mapped land use. Absence means unmapped, not absence of use. */
+  landUse: LandUseArea[];
   presets: PlotPreset[];
   sources: SourceReference[];
   attribution: string;

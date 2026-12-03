@@ -3,7 +3,7 @@ import type { RuleProfile, SiteContext } from '@sitelens/domain';
 import { initialScenario, parseSavedStudy } from './storage';
 
 const site: SiteContext = {
-  id: 'test-site', name: 'Test site', district: 'Test', origin: [100.54, 13.78], bbox: [100.53, 13.77, 100.55, 13.79], buildings: [], roads: [], sources: [], attribution: 'Test fixture', dataTimestamp: '2026-01-01',
+  id: 'test-site', name: 'Test site', district: 'Test', origin: [100.54, 13.78], bbox: [100.53, 13.77, 100.55, 13.79], buildings: [], roads: [], landUse: [], sources: [], attribution: 'Test fixture', dataTimestamp: '2026-01-01',
   presets: [{ id: 'study', name: 'Study boundary', ring: [[100.54, 13.78], [100.541, 13.78], [100.54, 13.781]], road: { a: [100.54, 13.779], b: [100.541, 13.779], widthM: 12, evidence: 'assumed', name: 'Test road' }, provenance: { sourceId: 'test', method: 'synthetic', evidence: 'assumed', note: 'Test geometry' } }],
 };
 const rules: RuleProfile = {

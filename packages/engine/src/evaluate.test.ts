@@ -450,3 +450,51 @@ describe('envelope and budget separation', () => {
     }
   });
 });
+describe('reporting an infeasible or disconnected result', () => {
+  /** A 1 m height cap cannot fit one 3 m floor, but the land is still buildable. */
+  const heightCapped = () =>
+    evaluateScenario(
+      makeScenario({
+        plotLocal: rectangle(100, 80),
+        program: { floorHeightM: 3 },
+        rules: { absoluteHeightM: 1 },
+      }),
+    );
+
+  it('keeps the buildable region when only the height cap failed', () => {
+    const assessment = heightCapped();
+    expect(assessment.verdict).toBe('infeasible');
+    expect(assessment.buildable.length).toBeGreaterThan(0);
+    expect(buildableArea(assessment)).toBeGreaterThan(0);
+  });
+
+  it('states each warning once', () => {
+    const { warnings } = heightCapped();
+    expect(warnings.length).toBeGreaterThan(0);
+    expect(new Set(warnings).size).toBe(warnings.length);
+  });
+
+  /**
+   * A dumbbell with a 6 m neck. The 2 m side setback leaves the neck connected,
+   * so the low-rise region is whole; the 6 m high-rise setback consumes it.
+   */
+  const neckedDumbbell: Point2[] = [
+    { x: 0, y: 10 }, { x: 40, y: 10 }, { x: 40, y: 27 }, { x: 60, y: 27 },
+    { x: 60, y: 10 }, { x: 100, y: 10 }, { x: 100, y: 50 }, { x: 60, y: 50 },
+    { x: 60, y: 33 }, { x: 40, y: 33 }, { x: 40, y: 50 }, { x: 0, y: 50 },
+  ];
+
+  it('reports a high-rise region the high-rise setback split in two', () => {
+    const assessment = evaluateScenario(
+      makeScenario({
+        plotLocal: neckedDumbbell,
+        program: { targetFloors: 10, floorHeightM: 3 },
+      }),
+    );
+    // The low-rise region keeps its neck, so this is only about the high-rise path.
+    expect(assessment.buildable.length).toBe(1);
+    expect(assessment.warnings).toContain(
+      'The high-rise buildable region is disconnected into 2 parts. Each part is available to the same scheme; no connecting structure is invented.',
+    );
+  });
+});

@@ -352,6 +352,12 @@ function infeasibleAssessment(
   reasons: readonly string[],
   failureFindings: readonly Finding[],
   extraWarnings: readonly string[] = [],
+  /**
+   * The buildable region, where one was established before the failure. An
+   * empty region and a region the caller never computed are both [], so a
+   * caller that has one must pass it; the plan view draws this array.
+   */
+  buildable: readonly Polygon2[] = [],
 ): Assessment {
   const ruleSourceIds = allRuleSourceIds(scenario);
   return {
@@ -359,13 +365,15 @@ function infeasibleAssessment(
     engineVersion: ENGINE_VERSION,
     inputFingerprint: fingerprint,
     plot,
-    buildable: [],
+    buildable: [...buildable],
     envelope: [],
     plotAreaM2,
     maxGfaM2: 0,
     schemes: [],
     findings: [...failureFindings, ...evidenceFindings(scenario, ruleSourceIds)],
-    warnings: [...baseWarnings(scenario), ...reasons, ...extraWarnings],
+    // Warnings are a set of distinct statements. A caller that already
+    // accumulated the base warnings must not make them appear twice.
+    warnings: [...new Set([...baseWarnings(scenario), ...reasons, ...extraWarnings])],
     verdict: 'infeasible',
   };
 }
@@ -1232,6 +1240,9 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       warnings,
       [finding],
       ['No positive, legally gated floor exists; a zero-height tower is not fabricated.'],
+      // Only the height cap failed. The region is still buildable, and the plan
+      // view has to keep showing it or the user cannot see what bound them.
+      lowBase,
     );
   }
 
@@ -1287,6 +1298,13 @@ export function evaluateScenario(scenario: Scenario): Assessment {
   if (lowBase.length > 1) {
     warnings.push(
       `The buildable region is disconnected into ${lowBase.length} parts. Each part is available to the same scheme; no connecting structure is invented.`,
+    );
+  }
+  // The high-rise setback can split a region the low-rise setback left whole,
+  // and the high-rise path is what the slender candidate builds on.
+  if (highRisePath && highBase.length > 1) {
+    warnings.push(
+      `The high-rise buildable region is disconnected into ${highBase.length} parts. Each part is available to the same scheme; no connecting structure is invented.`,
     );
   }
   if (roadResult.touchesCentreline) {

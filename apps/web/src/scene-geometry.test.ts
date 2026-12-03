@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import type { FloorPlate, Point2 } from '@sitelens/domain';
 import { polygonsArea } from '@sitelens/engine';
-import { buildEnvelopeOutline, classifyFootprint, polygonsOverlap } from './scene-geometry';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, classifyFootprint, polygonsOverlap } from './scene-geometry';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
   [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
@@ -63,29 +64,88 @@ function taperedPlates(count: number, step = 0): FloorPlate[] {
 }
 
 describe('buildEnvelopeOutline', () => {
-  const vertexCount = (plates: FloorPlate[]) =>
-    (buildEnvelopeOutline(plates).getAttribute('position')?.count ?? 0);
+  const shellVertexCount = (plates: FloorPlate[]) =>
+    (buildEnvelopeOutline(plates).shell.getAttribute('position')?.count ?? 0);
+  const loopVertexCount = (plates: FloorPlate[]) =>
+    (buildEnvelopeOutline(plates).loops.getAttribute('position')?.count ?? 0);
 
   it('produces no geometry for an empty envelope', () => {
-    expect(vertexCount([])).toBe(0);
+    expect(shellVertexCount([])).toBe(0);
+    expect(loopVertexCount([])).toBe(0);
   });
 
   it('collapses levels that repeat an outline into one band', () => {
-    // Twenty identical plates describe one prism, so the outline must not grow
-    // with floor count.
-    expect(vertexCount(taperedPlates(20))).toBe(vertexCount(taperedPlates(3)));
+    // Twenty identical plates describe one prism, so the shell and its loops
+    // must not grow with floor count.
+    expect(shellVertexCount(taperedPlates(20))).toBe(shellVertexCount(taperedPlates(3)));
+    expect(loopVertexCount(taperedPlates(20))).toBe(loopVertexCount(taperedPlates(3)));
   });
 
   it('caps contours so a tall envelope cannot become a venetian blind', () => {
     // Every level differs here, which is what the height plane actually
-    // produces. Thirty levels must not draw thirty outlines.
-    const tall = vertexCount(taperedPlates(30, 0.4));
-    const short = vertexCount(taperedPlates(8, 0.4));
+    // produces. Thirty levels must not build thirty shell tiers.
+    const tall = shellVertexCount(taperedPlates(30, 0.4));
+    const short = shellVertexCount(taperedPlates(8, 0.4));
     expect(tall).toBeLessThanOrEqual(short);
   });
 
   it('draws a stepped envelope with more geometry than a prism', () => {
-    expect(vertexCount(taperedPlates(8, 0.4))).toBeGreaterThan(vertexCount(taperedPlates(8)));
+    expect(shellVertexCount(taperedPlates(8, 0.4))).toBeGreaterThan(shellVertexCount(taperedPlates(8)));
+  });
+
+  it('always carries the top loop above the last floor', () => {
+    const { loops } = buildEnvelopeOutline(taperedPlates(3));
+    const positions = loops.getAttribute('position');
+    let highest = -Infinity;
+    for (let index = 0; index < positions.count; index += 1) highest = Math.max(highest, positions.getY(index));
+    // Three metres per floor plus the loop standoff that keeps the loop
+    // proud of the shell surface.
+    expect(highest).toBeCloseTo(3 * 3 + 0.3);
+  });
+});
+
+describe('applyGroundContact', () => {
+  const groundFadeGeometry = (): THREE.BufferGeometry => new THREE.BufferGeometry().setAttribute(
+    'position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 3, 0, 0, 9, 0], 3),
+  );
+
+  it('darkens ground-level vertices and leaves tall ones alone', () => {
+    const geometry = applyGroundContact(groundFadeGeometry(), 6, 0.5);
+    const colors = geometry.getAttribute('color');
+    expect(colors).toBeTruthy();
+    expect(colors.getX(0)).toBeCloseTo(0.5); // at the ground, full contact shade
+    expect(colors.getX(1)).toBeCloseTo(0.75); // mid-fade, halfway back to clean
+    expect(colors.getX(2)).toBeCloseTo(1); // above the fade height, untouched
+  });
+
+  it('leaves a geometry with no position attribute read-only unbroken', () => {
+    const geometry = applyGroundContact(new THREE.BufferGeometry(), 6, 0.5);
+    expect(geometry.getAttribute('color')).toBeTruthy();
+    expect((geometry.getAttribute('position') as THREE.BufferAttribute | undefined)?.count).toBeUndefined();
+  });
+});
+
+describe('applyLineDashDistances', () => {
+  it('accumulates the length of every segment in draw order', () => {
+    const geometry = new THREE.BufferGeometry().setAttribute(
+      'position', new THREE.Float32BufferAttribute([
+        0, 0, 0, 3, 0, 0, 3, 4, 0, 0, 4, 0,
+      ], 3),
+    );
+    applyLineDashDistances(geometry);
+    const distances = geometry.getAttribute('lineDistance');
+    expect(distances).toBeTruthy();
+    expect(distances.getX(0)).toBeCloseTo(0);
+    expect(distances.getX(1)).toBeCloseTo(3);
+    expect(distances.getX(2)).toBeCloseTo(7);
+    expect(distances.getX(3)).toBeCloseTo(10);
+  });
+
+  it('keeps a vertexless geometry harmless', () => {
+    const geometry = new THREE.BufferGeometry();
+    applyLineDashDistances(geometry);
+    expect(geometry.getAttribute('lineDistance')).toBeTruthy();
+    expect((geometry.getAttribute('lineDistance') as THREE.BufferAttribute).count).toBe(0);
   });
 });
 

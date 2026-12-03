@@ -4,7 +4,7 @@ import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { intersectPolygons, polygonsArea, project, unproject } from '@sitelens/engine';
 import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { buildEnvelopeOutline, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, pointInRing, polygonsOverlap, REPLACED_FRACTION } from './scene-geometry';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, pointInRing, polygonsOverlap, REPLACED_FRACTION } from './scene-geometry';
 import {
   advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
   type StreetPosition,
@@ -34,10 +34,49 @@ function projectFootprints(context: SiteContext, origin: Scenario['origin']): Fo
   });
 }
 
+/** Thickness of the flat conflict marker, metres: a footprint, not a mass. */
+const CONFLICT_SLAB_M = 0.1;
+/** Side of one repeat of the conflict hatch pattern, metres. */
+const CONFLICT_HATCH_M = 4;
+
+/*
+ * The conflict slab carries a diagonal dash pattern baked into a tiny canvas
+ * texture. The top-cap UVs of the extruded footprints are their own metre
+ * coordinates, so repeating the tile every 4 m draws a world-scale hatch
+ * across every conflict, which is what marks a clipped building as such even
+ * when the clipped sliver itself is sub-pixel and the perimeter dashes get
+ * lost against the tan at a wide zoom.
+ */
+function buildConflictPattern(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const paint = canvas.getContext('2d')!;
+  paint.fillStyle = '#ffffff';
+  paint.fillRect(0, 0, 256, 256);
+  paint.strokeStyle = 'rgba(42, 32, 19, 0.8)';
+  paint.lineWidth = 10;
+  paint.setLineDash([46, 30]);
+  const bands = [-256, -160, -64, 32, 128, 224];
+  for (const offset of bands) {
+    paint.beginPath();
+    paint.moveTo(offset, -24);
+    paint.lineTo(offset + 256, 280);
+    paint.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1 / CONFLICT_HATCH_M, 1 / CONFLICT_HATCH_M);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
-  const extrude = (footprint: Footprint) => {
+  const extrude = (footprint: Footprint, depth: number) => {
     const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
-      depth: footprint.heightM, bevelEnabled: false, steps: 1, curveSegments: 1,
+      depth, bevelEnabled: false, steps: 1, curveSegments: 1,
     });
     geometry.rotateX(-Math.PI / 2);
     return geometry;
@@ -51,19 +90,32 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
    * on it. Those are drawn as a ground outline, so what is there now stays
    * legible without competing with what is proposed. A building only clipped
    * by the boundary is a genuine conflict, because the study is taking part of
-   * someone else's land; those stay solid and marked.
+   * someone else's land.
    *
    * Drawing the untouched set as "all footprints" put the overlapping ones on
    * screen twice, solid grey underneath and tan on top. The coplanar pair
    * z-fought into dotted diagonal seams across every roof and facade, and the
    * ground outline was buried under the solid grey copy it was meant to
-   * replace, so in 79 review frames the outline treatment never appeared once
-   * despite being described in the legend.
+   * replace. Drawing every conflict as a full-height tan mass hid the
+   * proposal behind someone else's tower: on the compact site the study read
+   * as a plant room standing on a tan roof. A conflict is now a flat tan
+   * footprint with a dashed ring over the part the boundary actually clips,
+   * so the conflict and its position stay legible while the proposal stays
+   * the only saturated full-height mass in the scene.
    */
-  const { buildings, conflicting, replacedOutline } = useMemo(() => {
-    const plain: THREE.BufferGeometry[] = [];
-    const conflicts: THREE.BufferGeometry[] = [];
+  const { buildings, conflicting, conflictMarks, conflictFill, replacedOutline } = useMemo(() => {
+    const plainParts: THREE.BufferGeometry[] = [];
+    const slabParts: THREE.BufferGeometry[] = [];
+    const fillParts: THREE.BufferGeometry[] = [];
+    const dashPositions: number[] = [];
     const outlines: number[] = [];
+    const pushRingSegments = (positions: number[], ring: readonly Point2[], y: number) => {
+      for (let index = 0; index < ring.length; index += 1) {
+        const a = ring[index]!;
+        const b = ring[(index + 1) % ring.length]!;
+        positions.push(a.x, y, -a.y, b.x, y, -b.y);
+      }
+    };
     for (const footprint of footprints) {
       const treatment = classifyFootprint(
         footprint, plot, polygonsOverlap,
@@ -72,8 +124,33 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
           intersectPolygons([{ outer: outer as Point2[], holes: [] }], [{ outer: ring as Point2[], holes: [] }]),
         )),
       );
-      if (treatment === 'plain') { plain.push(extrude(footprint)); continue; }
-      if (treatment === 'conflicting') { conflicts.push(extrude(footprint)); continue; }
+      if (treatment === 'plain') { plainParts.push(extrude(footprint, footprint.heightM)); continue; }
+      if (treatment === 'conflicting') {
+        slabParts.push(extrude(footprint, CONFLICT_SLAB_M));
+        // A dashed ring around the whole footprint says a conflict exists even
+        // when the clipped region is a hair-thin sliver at this zoom; the ring
+        // over the clipped part says where exactly the study takes their land.
+        // WebGL line widths are 1 px, so the footprint ring is drawn twice at
+        // an outcrop to read as a deliberate dashed border instead of a stray
+        // hairline.
+        for (let index = 0; index < footprint.outer.length; index += 1) {
+          const a = footprint.outer[index]!;
+          const b = footprint.outer[(index + 1) % footprint.outer.length]!;
+          const nx = -(b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
+          const ny = (b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
+          dashPositions.push(a.x, 0.18, -a.y, b.x, 0.18, -b.y);
+          dashPositions.push(a.x + nx, 0.2, -a.y - ny, b.x + nx, 0.2, -b.y - ny);
+        }
+        const clipped = intersectPolygons(
+          [{ outer: footprint.outer as Point2[], holes: [] }],
+          [{ outer: plot as Point2[], holes: [] }],
+        );
+        for (const polygon of clipped) {
+          fillParts.push(new THREE.ShapeGeometry(makeShape(polygon)));
+          for (const ring of [polygon.outer, ...polygon.holes]) pushRingSegments(dashPositions, ring, 0.24);
+        }
+        continue;
+      }
       for (let index = 0; index < footprint.outer.length; index += 1) {
         const a = footprint.outer[index]!;
         const b = footprint.outer[(index + 1) % footprint.outer.length]!;
@@ -82,9 +159,14 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     }
     const outline = new THREE.BufferGeometry();
     outline.setAttribute('position', new THREE.Float32BufferAttribute(outlines, 3));
+    const marks = new THREE.BufferGeometry();
+    marks.setAttribute('position', new THREE.Float32BufferAttribute(dashPositions, 3));
+    applyLineDashDistances(marks);
     return {
-      buildings: mergeAndDispose(plain),
-      conflicting: mergeAndDispose(conflicts),
+      buildings: applyGroundContact(mergeAndDispose(plainParts)),
+      conflicting: mergeAndDispose(slabParts),
+      conflictMarks: marks,
+      conflictFill: mergeAndDispose(fillParts),
       replacedOutline: outline,
     };
   }, [footprints, plot]);
@@ -112,8 +194,12 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
   }, [context, origin]);
   useEffect(() => () => buildings.dispose(), [buildings]);
   useEffect(() => () => conflicting.dispose(), [conflicting]);
+  useEffect(() => () => conflictMarks.dispose(), [conflictMarks]);
+  useEffect(() => () => conflictFill.dispose(), [conflictFill]);
   useEffect(() => () => replacedOutline.dispose(), [replacedOutline]);
   useEffect(() => () => roads.dispose(), [roads]);
+  const conflictPattern = useMemo(() => buildConflictPattern(), []);
+  useEffect(() => () => conflictPattern.dispose(), [conflictPattern]);
   return <>
     {/*
       Context is opaque and writes depth. Drawing it transparent with depthWrite
@@ -122,14 +208,20 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
       of masses that were physically nearer. That read as a rendering fault, not
       as depth. Hiding context is what the layer toggle is for.
     */}
-    <mesh geometry={buildings} renderOrder={0}>
-      <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading />
+    <mesh geometry={buildings} renderOrder={0} castShadow receiveShadow>
+      <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading vertexColors />
     </mesh>
-    <mesh geometry={conflicting} renderOrder={0}>
+    <mesh geometry={conflicting} renderOrder={0} receiveShadow>
       <meshStandardMaterial
-        color="#8a7a63" roughness={0.9} flatShading
+        color="#8a7a63" roughness={0.9} flatShading map={conflictPattern}
         polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}
       />
+    </mesh>
+    <lineSegments geometry={conflictMarks} renderOrder={1}>
+      <lineDashedMaterial color="#2a2013" dashSize={3.6} gapSize={2.4} transparent opacity={0.95} depthWrite={false} />
+    </lineSegments>
+    <mesh geometry={conflictFill} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} renderOrder={1}>
+      <meshBasicMaterial color="#4a3d2d" transparent opacity={0.6} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <lineSegments geometry={replacedOutline} renderOrder={1}>
       <lineBasicMaterial color="#9a8f7a" transparent opacity={0.65} depthWrite={false} />
@@ -140,17 +232,24 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
 
 const emptyPlates: FloorPlate[] = [];
 function Massing({ plates }: { plates: readonly FloorPlate[] }) {
-  const geometry = useMemo(() => buildMassingGeometry(plates), [plates]);
+  const geometry = useMemo(() => {
+    const built = buildMassingGeometry(plates);
+    applyGroundContact(built.solid);
+    return built;
+  }, [plates]);
   useEffect(() => () => { geometry.solid.dispose(); geometry.edges.dispose(); }, [geometry]);
   return <>
     {/*
       Stacked floor plates meet at coincident faces. polygonOffset pushes the
       solid behind its own outlines so neither the plate joins nor the edges
-      z-fight into a moire stripe.
+      z-fight into a moire stripe. The emissive tint keeps the pale green the
+      most saturated surface in the scene; the grey context is deliberately
+      kept mute so the found mass outranks every neighbour at any zoom.
     */}
-    <mesh geometry={geometry.solid} renderOrder={1}>
+    <mesh geometry={geometry.solid} renderOrder={1} castShadow receiveShadow>
       <meshStandardMaterial
-        color="#c4e7a5" roughness={0.7} flatShading
+        color="#c4e7a5" roughness={0.7} flatShading vertexColors
+        emissive="#67904a" emissiveIntensity={0.28}
         polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
       />
     </mesh>
@@ -161,11 +260,29 @@ function Massing({ plates }: { plates: readonly FloorPlate[] }) {
 }
 
 function Envelope({ plates }: { plates: readonly FloorPlate[] }) {
-  const geometry = useMemo(() => buildEnvelopeOutline(plates), [plates]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return <lineSegments geometry={geometry} renderOrder={3}>
-    <lineBasicMaterial color="#cce0d4" transparent opacity={0.5} depthWrite={false} />
-  </lineSegments>;
+  const outline = useMemo(() => buildEnvelopeOutline(plates), [plates]);
+  useEffect(() => () => { outline.shell.dispose(); outline.loops.dispose(); }, [outline]);
+  return <>
+    {/*
+      One translucent closed volume instead of a hairline cage. The hairlines
+      read as strands hanging beside the massing; a shell with three crisp
+      loops - base, first step-back, top - reads as one drawn volume, and the
+      translucent faces make it obviously not built fabric. It cannot hide the
+      massing: the shell is depth-tested against the opaque proposal, so its
+      faces show only where they wrap around it.
+    */}
+    <mesh geometry={outline.shell} renderOrder={3}>
+      <meshStandardMaterial
+        color="#cce0d4" transparent opacity={0.22} roughness={0.3} metalness={0.15}
+        emissive="#a8c8b8" emissiveIntensity={0.4}
+        depthWrite={false} side={THREE.DoubleSide}
+        polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
+      />
+    </mesh>
+    <lineSegments geometry={outline.loops} renderOrder={4}>
+      <lineBasicMaterial color="#d7e8dd" transparent opacity={0.55} depthWrite={false} />
+    </lineSegments>
+  </>;
 }
 
 function Boundary({ points, valid }: { points: Point2[]; valid: boolean }) {
@@ -272,6 +389,95 @@ function CameraControls({ reset }: { reset: number }) {
     invalidate();
   }, [reset, camera, invalidate]);
   return <OrbitControls ref={controls} makeDefault target={[0, 15, 0]} minDistance={35} maxDistance={900} maxPolarAngle={Math.PI / 2 - 0.03} enableDamping={!reducedMotion} dampingFactor={0.08} />;
+}
+
+/** How far beyond the study the shadow camera reaches, metres. */
+const SHADOW_MARGIN_M = 140;
+/** How far the site glow extends past the boundary, metres. */
+const SITE_GLOW_MARGIN_M = 24;
+
+/**
+ * Directional light whose shadow map covers the study and its immediate
+ * neighbours, and nothing else.
+ *
+ * The loop is demand-driven, so dragging the camera re-renders frames with no
+ * scene change; regenerating the shadow map on each of those would be the one
+ * per-frame cost in the scene. autoUpdate is switched off after mount and the
+ * map is refreshed only when the study, the massing, or the camera extent
+ * changes, which is exactly when an unrefreshed map would be wrong.
+ */
+function StudyLight({ plot, plates, center, intensity }: { plot: Point2[]; plates: readonly FloorPlate[]; center: Point2; intensity: number }) {
+  const light = useRef<THREE.DirectionalLight>(null);
+  const extent = useMemo(() => {
+    // The world origin is the study centroid; the shadow camera looks there.
+    let furthest = 30;
+    for (const point of plot) furthest = Math.max(furthest, Math.hypot(point.x - center.x, point.y - center.y));
+    return furthest + SHADOW_MARGIN_M;
+  }, [plot, center.x, center.y]);
+  useEffect(() => {
+    const shadow = light.current?.shadow;
+    if (!shadow) return;
+    shadow.autoUpdate = false;
+    // VSM blurs by `radius` texels; the default 4 washes the one pass to
+    // nothing on this scene, 2 keeps a readable penumbra.
+    shadow.radius = 2;
+    shadow.needsUpdate = true;
+  }, [extent, plates, plot]);
+  return <directionalLight
+    ref={light}
+    position={[100, 250, 80]}
+    intensity={intensity}
+    castShadow
+    shadow-mapSize={[1024, 1024]}
+    shadow-bias={-0.0004}
+    shadow-normalBias={0.05}
+    shadow-camera-left={-extent}
+    shadow-camera-right={extent}
+    shadow-camera-top={extent}
+    shadow-camera-bottom={-extent}
+    shadow-camera-near={20}
+    shadow-camera-far={560}
+  />;
+}
+
+/**
+ * A soft radial wash under the study boundary.
+ *
+ * Zoomed out to the 900 m limit the proposal shrank into the grey context
+ * and the reader could not find the study at all. A green glow over the whole
+ * boundary reads at every distance, is invisible against the dark ground from
+ * close orbits, and - because the material is shade-less and unfogged - never
+ * fades into the distance fog that hides the far context.
+ */
+function SiteMarker({ plot, center }: { plot: Point2[]; center: Point2 }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const paint = canvas.getContext('2d')!;
+    const gradient = paint.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gradient.addColorStop(0, 'rgba(208, 232, 178, 0.5)');
+    gradient.addColorStop(0.45, 'rgba(208, 232, 178, 0.28)');
+    gradient.addColorStop(1, 'rgba(208, 232, 178, 0)');
+    paint.fillStyle = gradient;
+    paint.fillRect(0, 0, 256, 256);
+    const glow = new THREE.CanvasTexture(canvas);
+    // The gradient was authored in sRGB; without this the linear-space read
+    // dims the green wash to near-invisible grey on this renderer.
+    glow.colorSpace = THREE.SRGBColorSpace;
+    glow.needsUpdate = true;
+    return glow;
+  }, []);
+  const radius = useMemo(() => {
+    let furthest = 40;
+    for (const point of plot) furthest = Math.max(furthest, Math.hypot(point.x - center.x, point.y - center.y));
+    return furthest + SITE_GLOW_MARGIN_M;
+  }, [plot, center.x, center.y]);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(radius * 2, radius * 2), [radius]);
+  useEffect(() => () => { texture.dispose(); geometry.dispose(); }, [texture, geometry]);
+  return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[center.x, 0.105, -center.y]} renderOrder={1}>
+    <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+  </mesh>;
 }
 
 export interface SceneViewProps {
@@ -443,7 +649,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     style={mode === 'street' ? { cursor: 'grab', touchAction: 'none' } : undefined}
     {...streetDrag}
   >
-    <Canvas key={attempt} frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); setReady(true); }}>
+    <Canvas key={attempt} shadows frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); /* VSM stores depth in a regular RG half-float target instead of a depth texture, which is what lets the one pass render on the software GL used for capture; PCFSoft drew nothing there. */ gl.shadowMap.type = THREE.VSMShadowMap; setReady(true); }}>
       <SceneLifecycle onLost={setContextLost} />
       {/*
         At eye height the ground used to meet the background with no horizon,
@@ -476,14 +682,15 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         key={`hemi-${mode}`}
         args={mode === 'street' ? ['#cfe2ee', '#79838a', 2.6] : ['#43606b', '#141e22', 1.1]}
       />
-      <directionalLight position={[100, 250, 80]} intensity={mode === 'street' ? 2.2 : 3} />
+      <StudyLight plot={plot} plates={scheme?.floors ?? emptyPlates} center={center} intensity={mode === 'street' ? 2.2 : 3} />
       <group position={[-center.x, 0, center.y]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]} receiveShadow>
           {/* Pavement under a sky, not a dark void under none. */}
           <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#6c7a80" : "#19272c"} roughness={1} />
         </mesh>
         {showContext && <ContextMesh footprints={footprints} context={context} origin={scenario.origin} plot={plot} />}
         <FacingRoad road={scenario.road} origin={scenario.origin} />
+        <SiteMarker plot={plot} center={center} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
         <Massing plates={scheme?.floors ?? emptyPlates} />
         {showEnvelope && <Envelope plates={assessment?.envelope ?? emptyPlates} />}

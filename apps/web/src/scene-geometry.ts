@@ -98,26 +98,32 @@ function pushLoop(positions: number[], ring: readonly Point2[], y: number) {
   }
 }
 
-function pushVerticals(positions: number[], ring: readonly Point2[], bottomY: number, topY: number) {
-  for (const point of ring) positions.push(point.x, bottomY, -point.y, point.x, topY, -point.y);
+/** Sample cap for a tall envelope, so the shell stays a drawing and not a blind. */
+const MAX_ENVELOPE_CONTOURS = 8;
+/** The key loops sit this far proud of the shell so they never sink into it. */
+const LOOP_STANDOFF_M = 0.3;
+
+/** The drawn envelope: one translucent closed volume plus its three key loops. */
+export interface EnvelopeGeometry {
+  shell: THREE.BufferGeometry;
+  loops: THREE.BufferGeometry;
 }
 
-/** Contour bands drawn through a tall envelope before it reads as noise. */
-const MAX_ENVELOPE_CONTOURS = 8;
-
 /**
- * Outline of the maximum buildable volume, as a tapered cage.
+ * Maximum buildable volume, drawn as a translucent shell rather than a cage.
  *
- * The road height plane steps the envelope back at every single level, so one
- * outline per floor is truthful but at 30 storeys it renders as a venetian
- * blind that reads as a rendering fault. Levels that repeat an outline collapse
- * into one band, and a tall stack is then sampled down to a bounded number of
- * contours, always keeping the base and the top. Verticals run between
- * consecutive contours so the taper stays continuous. The silhouette and the
- * top are exact; intermediate contours are a drawing choice, never a change to
- * the assessed envelope.
+ * The height plane steps the envelope back at every floor, so a hairline
+ * outline per level read as a venetian blind and as line garbage beside the
+ * massing. Levels that repeat an outline collapse into one band, a tall stack
+ * is sampled down to a bounded number of contours (always keeping the base and
+ * the top), and each band becomes one closed tier of the shell, so the eye
+ * reads one volume. Three loops - base, first step-back, and top - carry the
+ * silhouette as crisp lines over the shell. The base and top silhouettes are
+ * exact; the sampled wall between them is a drawing choice, never a change to
+ * the assessed envelope. The shell wraps the proposal, so it is drawn
+ * translucent and depth-tested to stay distinct without ever hiding it.
  */
-export function buildEnvelopeOutline(plates: readonly FloorPlate[]): THREE.BufferGeometry {
+export function buildEnvelopeOutline(plates: readonly FloorPlate[]): EnvelopeGeometry {
   const runs: { plate: FloorPlate; topM: number }[] = [];
   let index = 0;
   while (index < plates.length) {
@@ -135,28 +141,89 @@ export function buildEnvelopeOutline(plates: readonly FloorPlate[]): THREE.Buffe
     : Array.from({ length: MAX_ENVELOPE_CONTOURS }, (_, step) =>
         runs[Math.round((step * (runs.length - 1)) / (MAX_ENVELOPE_CONTOURS - 1))]!);
 
-  const positions: number[] = [];
+  const tiers: THREE.BufferGeometry[] = [];
   for (let order = 0; order < sampled.length; order += 1) {
     const current = sampled[order]!;
+    // A duplicated sample contributes nothing; skip it rather than extrude a
+    // zero-height tier that would z-fight the tier above it.
     const spanTopM = sampled[order + 1]?.plate.elevationM ?? current.topM;
-    for (const polygon of current.plate.polygons) {
-      for (const ring of [polygon.outer, ...polygon.holes]) {
-        if (ring.length < 3) continue;
-        pushLoop(positions, ring, current.plate.elevationM);
-        pushVerticals(positions, ring, current.plate.elevationM, spanTopM);
-      }
-    }
+    const depthM = spanTopM - current.plate.elevationM;
+    if (depthM <= 0) continue;
+    const tier = new THREE.ExtrudeGeometry(current.plate.polygons.map(makeShape), {
+      depth: depthM, bevelEnabled: false, steps: 1, curveSegments: 1,
+    });
+    tier.rotateX(-Math.PI / 2);
+    tier.translate(0, current.plate.elevationM, 0);
+    tiers.push(tier);
   }
+
+  // Holes stay out of the loops on purpose: a courtyard loop inside the shell
+  // reads as another dangling strand, and the translucent tier walls already
+  // carry the court. The standoff keeps each loop in front of the translucent
+  // shell so a loop can never z-sink into the surface it describes.
+  const positions: number[] = [];
+  const basePolygon = sampled[0]?.plate.polygons[0];
+  if (basePolygon && basePolygon.outer.length >= 3) pushLoop(positions, basePolygon.outer, sampled[0]!.plate.elevationM + LOOP_STANDOFF_M);
+  const breakRun = sampled[1];
+  if (breakRun?.plate.polygons[0] && breakRun.plate.polygons[0].outer.length >= 3) pushLoop(positions, breakRun.plate.polygons[0].outer, breakRun.plate.elevationM + LOOP_STANDOFF_M);
   const top = plates[plates.length - 1];
-  if (top) {
-    for (const polygon of top.polygons) {
-      for (const ring of [polygon.outer, ...polygon.holes]) {
-        if (ring.length >= 3) pushLoop(positions, ring, top.elevationM + top.heightM);
-      }
-    }
+  if (top?.polygons[0] && top.polygons[0].outer.length >= 3) pushLoop(positions, top.polygons[0].outer, top.elevationM + top.heightM + LOOP_STANDOFF_M);
+  const loops = new THREE.BufferGeometry();
+  loops.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+
+  return { shell: mergeAndDispose(tiers), loops };
+}
+
+/**
+ * Fake the ambient occlusion a renderer would pay real passes for: darken
+ * vertices near y = 0 and fade to the material colour over `fadeHeightM`
+ * metres, so every mass meets the ground along a contact line instead of
+ * floating on it. One pass over vertex positions, no textures and no extra
+ * draw calls.
+ */
+export function applyGroundContact(
+  geometry: THREE.BufferGeometry,
+  fadeHeightM = 6,
+  contactShade = 0.5,
+): THREE.BufferGeometry {
+  const position = geometry.getAttribute('position');
+  const count = position?.count ?? 0;
+  const colors = new Float32Array(count * 3);
+  for (let vertex = 0; vertex < count; vertex += 1) {
+    const height = position!.getY(vertex);
+    const shade = 1 - contactShade * (1 - Math.min(Math.max(height / fadeHeightM, 0), 1));
+    colors[vertex * 3] = shade;
+    colors[vertex * 3 + 1] = shade;
+    colors[vertex * 3 + 2] = shade;
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/**
+ * Dash distances for `LineDashedMaterial`, computed the way `Line` computes
+ * them but here at build time, so the attribute exists on the first frame.
+ * Waiting for a mount effect left the first frames undashed and, on some
+ * drivers, the attribute went missing entirely and the dashes read as solid
+ * white strands. Float32Array, because this three build throws on Float64
+ * vertex attributes mid-frame, which aborted the whole render pass.
+ */
+export function applyLineDashDistances(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const position = geometry.getAttribute('position');
+  const count = position?.count ?? 0;
+  const distances = new Float32Array(count);
+  let distance = 0;
+  for (let vertex = 0; vertex < count; vertex += 1) {
+    if (vertex > 0) {
+      distance += Math.hypot(
+        position!.getX(vertex) - position!.getX(vertex - 1),
+        position!.getY(vertex) - position!.getY(vertex - 1),
+        position!.getZ(vertex) - position!.getZ(vertex - 1),
+      );
+    }
+    distances[vertex] = distance;
+  }
+  geometry.setAttribute('lineDistance', new THREE.BufferAttribute(distances, 1));
   return geometry;
 }
 

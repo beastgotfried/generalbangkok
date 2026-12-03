@@ -289,3 +289,18 @@ test('the shortfall note does not contradict the concept card beside it', async 
   }
   await page.locator('.audit-pane').screenshot({ path: '.artifacts/22-shortfall-agrees.png' });
 });
+
+test('the compact-site conflict stays a flat mark and the study stays renderable', async ({ page }) => {
+  // A full-height tan conflict used to hide the proposal on the compact site;
+  // the fix draws conflicts as flat footprints. The image here is the review
+  // evidence; the assertion only guards against renderer failure.
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await settle(page);
+  await page.getByLabel('Example geometry').selectOption('compact-site');
+  await settle(page);
+  await expect(page.locator('.scene-surface')).toHaveAttribute('data-scene-state', 'ready');
+  await page.locator('.canvas-container').screenshot({ path: '.artifacts/e2e-compact-conflict-flat.png' });
+  expect(errors).toEqual([]);
+});

@@ -4,6 +4,17 @@ export interface Point2 { x: number; y: number }
 /** Rings are open (do not repeat their first vertex). Holes have explicit identity. */
 export interface Polygon2 { outer: Point2[]; holes: Point2[][] }
 export type Evidence = 'verified' | 'assumed' | 'unknown';
+/**
+ * How a cited text was obtained. A mirror, a scan, or an OCR pass is weaker
+ * than a readable official text layer, and a citation must not hide which it is.
+ */
+export type SourceRetrieval =
+  | 'official-text'
+  | 'official-scan'
+  | 'mirror'
+  | 'ocr'
+  | 'secondary'
+  | 'not-retrieved';
 export interface SourceReference {
   id: string;
   title: string;
@@ -12,6 +23,15 @@ export interface SourceReference {
   license?: string;
   retrievedAt?: string;
   note?: string;
+  /** The provision this record supports, such as 'ข้อ 16' or 'section 111'. */
+  clause?: string;
+  /** Printed page or page range in the cited publication. */
+  page?: string;
+  /** Official publication reference, such as a Royal Gazette volume and part. */
+  publication?: string;
+  /** Publication date of the instrument, as an ISO 8601 date. */
+  publishedAt?: string;
+  retrieval?: SourceRetrieval;
 }
 export interface Provenance {
   sourceId: string;

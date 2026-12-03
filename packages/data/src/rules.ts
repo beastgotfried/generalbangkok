@@ -67,6 +67,11 @@ export const referenceRules = {
       publisher:
         'Royal Gazette (ราชกิจจานุเบกษา), vol. 130, part 41 ก, 16 May 2013; PDF mirror by ASA',
       retrievedAt: '2026-12-03',
+      clause: 'ข้อ ๑๖ (clause 16), ย. ๙ (Y.9)',
+      page: 'pp. 33-35; the Y.9 row is on p. 35',
+      publication: 'Royal Gazette vol. 130, part 41 ก',
+      publishedAt: '2013-05-16',
+      retrieval: 'mirror',
       note:
         'Y.9: FAR not more than 7:1; OSR not less than 4.5%; at least 50% of open space must be permeable for planting. The clause applies to all Y.9 sub-areas; the annex boundary descriptions do not change these values.',
     },
@@ -78,6 +83,10 @@ export const referenceRules = {
       publisher:
         'Royal Gazette (ราชกิจจานุเบกษา), vol. 143, special part 66 ง, 13 March 2026; PDF mirror by ASA',
       retrievedAt: '2026-12-03',
+      clause: 'ข้อ 33/1 (clause 33/1) and the factory exceptions',
+      publication: 'Royal Gazette vol. 143, special part 66 ง',
+      publishedAt: '2026-03-13',
+      retrieval: 'ocr',
       note:
         'Amends factory exceptions in the 2013 plan and adds clause 33/1. No change to Y.9 clause 16 FAR/OSR was found. The PDF font map is broken, so the body was read with Thai OCR; verify the exact clause range against the gazette.',
     },
@@ -89,6 +98,10 @@ export const referenceRules = {
       publisher:
         'Royal Gazette (ราชกิจจานุเบกษา), vol. 136, part 71 ก, 29 May 2019; PDF mirror by ASA',
       retrievedAt: '2026-12-03',
+      clause: 'section 111, with section 33',
+      publication: 'Royal Gazette vol. 136, part 71 ก',
+      publishedAt: '2019-05-29',
+      retrieval: 'mirror',
       note:
         'Section 111 keeps pre-2019 comprehensive plan regulations in force until a new ministry notification or local ordinance replaces them. Section 33 allows a local ordinance. This reading is an interpretation, not a court ruling.',
     },
@@ -100,6 +113,11 @@ export const referenceRules = {
       publisher:
         'Ministry of Interior; consolidated PDF mirror by ASA, updated 2026',
       retrievedAt: '2026-12-03',
+      clause: 'ข้อ 1-6 (clauses 1 to 6)',
+      publication:
+        'Royal Gazette vol. 109, part 11; amended by MR50, vol. 114, part 67 ก, 11 November 1997',
+      publishedAt: '1992-02-17',
+      retrieval: 'mirror',
       note:
         'High-rise means 23.00 m or more. Clause 2: 12 m frontage on a public road at least 10 m wide; 18 m road for GFA above 30,000 m2; 12 m wide access. Clause 3: 6 m fire-access road. Clause 4: 6 m all-round from other land or public road. Clause 5: FAR 10:1. Clause 6: open space 30% residential and 10% other, of land area.',
     },
@@ -111,8 +129,12 @@ export const referenceRules = {
       publisher:
         'Ministry of Interior; consolidated PDF mirror by ASA, updated 2025',
       retrievedAt: '2026-12-03',
+      clause: 'ข้อ 33, 41, 44, 50, 51 (clauses 33, 41, 44, 50, 51)',
+      publication: 'Royal Gazette vol. 117, part 75 ก',
+      publishedAt: '2000-08-07',
+      retrieval: 'mirror',
       note:
-        'Clause 41: road setback bands. Clause 44: 2:1 height plane measured to the opposite road boundary. Clause 50: 2 m for walls with openings up to 9 m and 3 m from 9 m to below 23 m. Clause 33: open space by largest floor area; the BMA ordinance replaces this basis in Bangkok.',
+        'Clause 41: road setback bands. Clause 44: 2:1 height plane measured to the opposite road boundary. Clause 50: 2 m for walls with openings up to 9 m and 3 m from 9 m to below 23 m. Clause 33 measures open space against the largest floor area, while BMA clause 52 measures it against land area. Both instruments are in force; treating the BMA ordinance as the operative basis in Bangkok is an interpretation by this profile, not a settled question. Clause 51, added by MR68 in 2020, adds an all-round setback of one eighth of height, not less than 3 m and not more than 6 m.',
     },
     {
       id: 'bma-building-2544',
@@ -121,6 +143,10 @@ export const referenceRules = {
       url: 'https://webportal.bangkok.go.th/public/user_files_editor/75/basic_info/Laws/03_Yota/Legis_Building_2544.pdf',
       publisher: 'Bangkok Metropolitan Administration',
       retrievedAt: '2026-12-03',
+      clause: 'ข้อ 5(4), 49, 50, 52, 54, 55 (clauses 5(4), 49, 50, 52, 54, 55)',
+      publication: 'Royal Gazette vol. 118, special part 75 ง',
+      publishedAt: '2001-08-03',
+      retrieval: 'mirror',
       note:
         'The official BMA URL returned HTTP 403 to automated retrieval. The text was read from the exact PDF mirror http://www.apsthailand.com/images/column_1250556098/BMA-2544.pdf. The mirror is the copy linked from a BSA transcription page. Clause 5(4): road reserve is the full width between land boundaries. Clause 49: 2:1 plane. Clause 50: road bands and low-rise exemption. Clause 52: open space 30%/10% of land. Clause 54: openings 2 m/3 m. Clause 55: 1 m/2 m all-round. Current consolidation and later amendments are not fully verified.',
     },
@@ -141,6 +167,10 @@ export const referenceRules = {
     'The 2:1 height plane is a straight-road screening interpretation of BMA clause 49 and MR55 clause 44. The legal distance is measured to the opposite road boundary, not the centreline. Corner plots, two-road sites, and roads at least 80 m wide are not modeled.',
     'The road bands match BMA clause 50 for buildings subject to the bands: below 10 m, 6 m from the centreline; 10-20 m, one tenth of road width from the edge; above 20 m, 2 m from the edge. A road below 6 m also has a 3 m centreline rule; the 6 m band is stricter for a building subject to it. The BMA ordinance exempts residences up to 3 floors or 10 m and 1,000 m2. The profile does not model this exemption.',
     'The 0.30 and 0.10 open-space ratios are land-area ratios from BMA clause 52. The profile treats a condominium as residential; the ordinance defines the residential terms separately. These ratios are separate from the 4.5% zoning OSR, which uses GFA as the denominator.',
+    'BMA clause 52 measures land open space against land area. MR55 clause 33 measures it against the largest floor area. Both instruments are in force. The profile applies the BMA basis as an interpretation and does not resolve which governs.',
+    'MR55 clause 51, added in 2020, requires an all-round setback of one eighth of height, not less than 3 m and not more than 6 m. The 3 m side setback and 6 m high-rise setback already span that range at every height modeled here, so the clause changes no result in this profile. That is a bounded uncertainty, not verified coverage.',
+    'The Building Control Act defines an extra-large building by the area of all floors in the same building. MR33 clause 1 counts all floors or any one floor, so the regulation is broader. The profile applies the 10,000 m2 trigger without modelling either per-floor test.',
+    'The 10,000 m2 extra-large trigger and the 30,000 m2 and 18 m road thresholds are compiled into the engine instead of carried in this profile. They cannot be versioned or cited alongside the rest of the profile.',
     'The plan requires at least 50% of open space to be permeable for planting. The profile does not model permeability.',
     'Y.9 use limits are not modeled. These include commercial area above 5,000 m2, office above 10,000 m2, hotels above 80 rooms, and the road-width or 500 m BTS-station exceptions.',
     'Overlays are not modeled. These include L.2 road planting strips, L.5 flood retention, BTS station areas, Y.9 sub-area rules, and conservation areas.',

@@ -12,7 +12,7 @@ export const LAND_USE_COLOR: Record<LandUseClass, string> = {
   industrial: '#9080a8',
   civic: '#75a396',
   green: '#6f9463',
-  other: '#5d6a73',
+  other: '#7f8d96',
 };
 
 export const LAND_USE_LABEL: Record<LandUseClass, string> = {

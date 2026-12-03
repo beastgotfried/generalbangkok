@@ -1,8 +1,90 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { FloorPlate, LandUseArea, LonLat, Point2, Polygon2 } from '@sitelens/domain';
+import * as PolygonClippingNamespace from 'polygon-clipping';
+import type {
+  MultiPolygon as PolygonClippingMultiPolygon,
+  Polygon as PolygonClippingPolygon,
+  Ring as PolygonClippingRing,
+} from 'polygon-clipping';
+import type { Bounds2, FloorPlate, LandUseArea, LonLat, Point2, Polygon2 } from '@sitelens/domain';
 import { boundsOverlap, pointInRing, project, ringArea, ringBounds } from '@sitelens/engine';
 import { LAND_USE_COLOR } from './land-use-style';
+
+const polygonClipping = ((PolygonClippingNamespace as unknown as { default?: typeof PolygonClippingNamespace })
+  .default ?? (PolygonClippingNamespace as unknown)) as typeof PolygonClippingNamespace;
+
+const LAND_USE_SNAP_M = 1e-3;
+const MIN_LAND_USE_AREA_M2 = 1e-4;
+
+function snapCoord(value: number): number {
+  return Math.round(value / LAND_USE_SNAP_M) * LAND_USE_SNAP_M;
+}
+
+function ringToClipRing(ring: readonly Point2[]): PolygonClippingRing {
+  const result: PolygonClippingRing = [];
+  for (const point of ring) {
+    const x = snapCoord(point.x);
+    const y = snapCoord(point.y);
+    const last = result[result.length - 1];
+    if (last && last[0] === x && last[1] === y) continue;
+    result.push([x, y]);
+  }
+  if (result.length > 1) {
+    const first = result[0]!;
+    const last = result[result.length - 1]!;
+    if (first[0] === last[0] && first[1] === last[1]) result.pop();
+  }
+  if (result.length < 3) return [];
+  result.push([result[0]![0], result[0]![1]]);
+  return result;
+}
+
+function clipRingToPoints(ring: PolygonClippingRing): Point2[] {
+  const points: Point2[] = ring.map(([x, y]) => ({ x, y }));
+  if (points.length > 1) {
+    const first = points[0]!;
+    const last = points[points.length - 1]!;
+    if (first.x === last.x && first.y === last.y) points.pop();
+  }
+  return points;
+}
+
+function fromClipMulti(multi: PolygonClippingMultiPolygon): Polygon2[] {
+  const polygons: Polygon2[] = [];
+  for (const poly of multi) {
+    const outerRaw = poly[0];
+    if (!outerRaw) continue;
+    const outer = clipRingToPoints(outerRaw);
+    if (outer.length < 3 || ringArea(outer) <= MIN_LAND_USE_AREA_M2) continue;
+    const holes: Point2[][] = [];
+    for (let h = 1; h < poly.length; h += 1) {
+      const hole = clipRingToPoints(poly[h]!);
+      if (hole.length >= 3 && ringArea(hole) > MIN_LAND_USE_AREA_M2) holes.push(hole);
+    }
+    polygons.push({ outer, holes });
+  }
+  return polygons;
+}
+
+function subtractClipPolygons(
+  subject: PolygonClippingPolygon,
+  clippers: readonly PolygonClippingPolygon[],
+): Polygon2[] {
+  try {
+    return fromClipMulti(polygonClipping.difference([subject], ...clippers));
+  } catch {
+    let current: PolygonClippingMultiPolygon = [subject];
+    for (const clipper of clippers) {
+      if (current.length === 0) break;
+      try {
+        current = polygonClipping.difference(current, clipper);
+      } catch {
+        // Skip a single degenerate clipper rather than aborting the whole ground layer.
+      }
+    }
+    return fromClipMulti(current);
+  }
+}
 
 /** Display conversion only: engine (east, north, elevation) → Three (x, y, -z). */
 export function makeShape(polygon: Polygon2): THREE.Shape {
@@ -24,35 +106,68 @@ export function mergeAndDispose(parts: THREE.BufferGeometry[]): THREE.BufferGeom
 
 /**
  * Mapped land use on the flat ground, in the same local metre frame as the
- * buildings. Preserve holes and source order, including overlapping regions;
- * untagged ground gets no geometry. Vertex colours keep this in one mesh.
+ * buildings. Preserve holes and source order, clipping lower-order polygons
+ * against overlapping higher-order polygons so every ground point belongs to
+ * at most one land-use class (no double-alpha off-legend blending); untagged
+ * ground gets no geometry. Vertex colours keep this in one mesh.
  */
 export function buildLandUseGeometry(areas: readonly LandUseArea[] | null | undefined, origin: LonLat): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
+  interface ProjectedEntry {
+    klass: LandUseArea['class'];
+    polygon: Polygon2;
+    bounds: Bounds2;
+    clipPoly: PolygonClippingPolygon;
+  }
+  const projected: ProjectedEntry[] = [];
   for (const area of areas ?? []) {
     const outer = area.rings[0];
     if (!outer || outer.length < 3) continue;
     const projectedOuter = outer.map(point => project(point, origin));
-    if (ringArea(projectedOuter) <= 1e-4) continue;
+    if (ringArea(projectedOuter) <= MIN_LAND_USE_AREA_M2) continue;
+    const bounds = ringBounds(projectedOuter);
+    if (!bounds) continue;
     const projectedHoles = area.rings
       .slice(1)
       .map(ring => ring.map(point => project(point, origin)))
-      .filter(ring => ring.length >= 3 && ringArea(ring) > 1e-4);
-    const geometry = new THREE.ShapeGeometry(makeShape({
-      outer: projectedOuter,
-      holes: projectedHoles,
-    }));
-    const position = geometry.getAttribute('position');
-    if (!position || position.count === 0) {
-      geometry.dispose();
-      continue;
+      .filter(ring => ring.length >= 3 && ringArea(ring) > MIN_LAND_USE_AREA_M2);
+    const clipOuter = ringToClipRing(projectedOuter);
+    if (clipOuter.length < 4) continue;
+    const clipHoles = projectedHoles.map(ringToClipRing).filter(ring => ring.length >= 4);
+    projected.push({
+      klass: area.class,
+      polygon: { outer: projectedOuter, holes: projectedHoles },
+      bounds,
+      clipPoly: [clipOuter, ...clipHoles],
+    });
+  }
+
+  const parts: THREE.BufferGeometry[] = [];
+  for (let index = 0; index < projected.length; index += 1) {
+    const entry = projected[index]!;
+    const overlappingHigher: PolygonClippingPolygon[] = [];
+    for (let higher = index + 1; higher < projected.length; higher += 1) {
+      const candidate = projected[higher]!;
+      if (boundsOverlap(entry.bounds, candidate.bounds)) {
+        overlappingHigher.push(candidate.clipPoly);
+      }
     }
-    const color = new THREE.Color(LAND_USE_COLOR[area.class] ?? LAND_USE_COLOR.other);
-    const count = position.count;
-    const colors = new Float32Array(count * 3);
-    for (let vertex = 0; vertex < count; vertex += 1) color.toArray(colors, vertex * 3);
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    parts.push(geometry);
+    const polygons = overlappingHigher.length > 0
+      ? subtractClipPolygons(entry.clipPoly, overlappingHigher)
+      : [entry.polygon];
+    const color = new THREE.Color(LAND_USE_COLOR[entry.klass] ?? LAND_USE_COLOR.other);
+    for (const polygon of polygons) {
+      const geometry = new THREE.ShapeGeometry(makeShape(polygon));
+      const position = geometry.getAttribute('position');
+      if (!position || position.count === 0) {
+        geometry.dispose();
+        continue;
+      }
+      const count = position.count;
+      const colors = new Float32Array(count * 3);
+      for (let vertex = 0; vertex < count; vertex += 1) color.toArray(colors, vertex * 3);
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      parts.push(geometry);
+    }
   }
   const geometry = mergeAndDispose(parts);
   geometry.rotateX(-Math.PI / 2);
@@ -114,8 +229,8 @@ export function polygonsOverlap(left: readonly Point2[], right: readonly Point2[
   return pointInRing(left[0]!, right) || pointInRing(right[0]!, left);
 }
 
-/** Identifies a plate's outline so levels that repeat it can be collapsed. */
-function outlineKey(plate: FloorPlate): string {
+/** Identifies a plate's outline (including holes) so identical levels can be collapsed. */
+export function floorPlateOutlineKey(plate: FloorPlate): string {
   return plate.polygons
     .map(polygon => [polygon.outer, ...polygon.holes]
       .map(ring => ring.map(point => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(';'))
@@ -161,9 +276,9 @@ export function buildEnvelopeOutline(plates: readonly FloorPlate[]): EnvelopeGeo
   let index = 0;
   while (index < plates.length) {
     const start = plates[index]!;
-    const key = outlineKey(start);
+    const key = floorPlateOutlineKey(start);
     let end = index;
-    while (end + 1 < plates.length && outlineKey(plates[end + 1]!) === key) end += 1;
+    while (end + 1 < plates.length && floorPlateOutlineKey(plates[end + 1]!) === key) end += 1;
     const last = plates[end]!;
     runs.push({ plate: start, topM: last.elevationM + last.heightM });
     index = end + 1;

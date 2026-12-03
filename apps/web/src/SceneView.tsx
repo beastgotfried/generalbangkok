@@ -1,19 +1,29 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { intersectPolygons, polygonsArea, project, unproject } from '@sitelens/engine';
 import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
+import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, pointInRing, polygonsOverlap } from './scene-geometry';
 import {
   advance, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
   type StreetPosition,
 } from './street-graph';
 
-function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
-  // Projected once per context. The plot moves far more often than the context
-  // does, so a boundary edit must not re-project 1,600 footprints.
-  const footprints = useMemo(() => context.buildings.flatMap(building => {
+interface Footprint {
+  outer: Point2[];
+  holes: Point2[][];
+  heightM: number;
+}
+
+/**
+ * Projected once per context. The plot moves far more often than the context
+ * does, so a boundary edit must not re-project 1,600 footprints. Lifted out of
+ * ContextMesh because street traversal needs the same rings to keep the camera
+ * from standing inside a building.
+ */
+function projectFootprints(context: SiteContext, origin: Scenario['origin']): Footprint[] {
+  return context.buildings.flatMap(building => {
     const outer = building.rings[0]?.map(p => project(p, origin));
     if (!outer || outer.length < 3) return [];
     return [{
@@ -21,9 +31,11 @@ function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: 
       holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))),
       heightM: building.heightM,
     }];
-  }), [context, origin]);
+  });
+}
 
-  const extrude = (footprint: (typeof footprints)[number]) => {
+function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+  const extrude = (footprint: Footprint) => {
     const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
       depth: footprint.heightM, bevelEnabled: false, steps: 1, curveSegments: 1,
     });
@@ -250,11 +262,18 @@ const TURN_RAD = Math.PI / 12;
 const VIEWING_DISTANCE_M = 45;
 /** At or above this share inside the boundary, a building is being replaced. */
 const REPLACED_FRACTION = 0.6;
+/** How far a drag of one pixel turns the view, radians. */
+const DRAG_RAD_PER_PX = 0.0045;
+
+function insideAnyBuilding(point: Point2, footprints: readonly Footprint[]): boolean {
+  return footprints.some(footprint => pointInRing(point, footprint.outer));
+}
 
 export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk }: SceneViewProps) {
   const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
   const plot = assessment?.plot.outer ?? inputPlot;
   const center = useMemo(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }), [plot]);
+  const footprints = useMemo(() => projectFootprints(context, scenario.origin), [context, scenario.origin]);
   const [contextLost, setContextLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
@@ -280,10 +299,28 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     let position = start;
     const stand = positionPoint(graph, position);
     const away = Math.atan2(stand.y - center.y, stand.x - center.x);
-    for (let retreat = 0; retreat < 10; retreat += 1) {
+    /*
+     * Measuring to the centroid put the camera against the facade on a deep
+     * plot: 45 m to the centre of a 70 m plot is 10 m from its near face. Back
+     * off far enough to clear the boundary itself, then add the viewing
+     * distance, so the whole study fits whatever shape it is.
+     */
+    const plotRadiusM = Math.max(...plot.map(p => Math.hypot(p.x - center.x, p.y - center.y)));
+    const standOffM = plotRadiusM + VIEWING_DISTANCE_M;
+    for (let retreat = 0; retreat < 24; retreat += 1) {
       const here = positionPoint(graph, position);
-      if (Math.hypot(here.x - center.x, here.y - center.y) >= VIEWING_DISTANCE_M) break;
+      if (Math.hypot(here.x - center.x, here.y - center.y) >= standOffM) break;
       position = advance(graph, position, 10, away);
+    }
+    /*
+     * A road centreline can run through a mapped building footprint, and the
+     * first frame then filled with the inside face of a wall. Step along the
+     * street until the camera is standing in the open.
+     */
+    for (let clear = 0; clear < 12; clear += 1) {
+      const here = positionPoint(graph, position);
+      if (!insideAnyBuilding(here, footprints)) break;
+      position = advance(graph, position, STEP_M, away);
     }
     const viewpoint = positionPoint(graph, position);
     const toStudy = Math.atan2(center.y - viewpoint.y, center.x - viewpoint.x);
@@ -291,7 +328,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       ? toStudy
       : positionHeading(graph, position);
     setWalk({ position, yaw });
-  }, [graph, center, cameraReset]);
+  }, [graph, center, plot, footprints, cameraReset]);
   useEffect(() => {
     if (!graph) return;
     const onKey = (event: KeyboardEvent) => {
@@ -324,18 +361,75 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       ? { position: unproject(walkPoint, scenario.origin), yaw: walk.yaw }
       : null);
   }, [onWalk, walkPoint?.x, walkPoint?.y, walk?.yaw, scenario.origin]);
-  return <div className="scene-surface" data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}>
+  /*
+   * Dragging did nothing in street mode, so the only way to look around was
+   * the arrow keys. Horizontal drag turns the view; the walk stays locked to
+   * the street network, which is what keeps the camera aligned with the model.
+   */
+  const dragFrom = useRef<{ x: number; yaw: number } | null>(null);
+  const streetDrag = mode === 'street' && walk ? {
+    onPointerDown: (event: ReactPointerEvent) => {
+      dragFrom.current = { x: event.clientX, yaw: walk.yaw };
+      (event.target as Element).setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: ReactPointerEvent) => {
+      const from = dragFrom.current;
+      if (!from) return;
+      const yaw = from.yaw - (event.clientX - from.x) * DRAG_RAD_PER_PX;
+      setWalk(current => (current ? { ...current, yaw } : current));
+    },
+    onPointerUp: (event: ReactPointerEvent) => {
+      dragFrom.current = null;
+      (event.target as Element).releasePointerCapture?.(event.pointerId);
+    },
+  } : {};
+
+  return <div
+    className="scene-surface"
+    data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}
+    style={mode === 'street' ? { cursor: 'grab', touchAction: 'none' } : undefined}
+    {...streetDrag}
+  >
     <Canvas key={attempt} frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); setReady(true); }}>
       <SceneLifecycle onLost={setContextLost} />
-      <color attach="background" args={['#131e23']} />
-      <fog attach="fog" args={['#131e23', 450, 1250]} />
-      <ambientLight intensity={1.6} />
-      <directionalLight position={[100, 250, 80]} intensity={3} />
+      {/*
+        At eye height the ground used to meet the background with no horizon,
+        so the far city ended in black and the view read as a void. A sky gives
+        the street a horizon to stand against, and the fog is matched to it so
+        distance fades into sky rather than into nothing.
+      */}
+      {/*
+        Keyed on the mode. Changing only the args of an attached object leaves
+        the already-attached instance in place, so switching to Street kept the
+        dark orbit background: the sky dome covered it ahead and the rest of
+        the view ended in black.
+      */}
+      <color key={`bg-${mode}`} attach="background" args={[mode === 'street' ? '#9fb6c4' : '#131e23']} />
+      <fog key={`fog-${mode}`} attach="fog" args={mode === 'street' ? ['#9fb6c4', 120, 900] : ['#131e23', 450, 1250]} />
+      {/*
+        Sky sits at 450,000 units by default, far beyond the 3,000-unit far
+        plane, so the dome was clipped away at most headings and the street
+        ended in a black void. Keep it inside the frustum.
+      */}
+      {mode === 'street' && <Sky distance={1800} sunPosition={[90, 42, 70]} turbidity={7} rayleigh={1.4} />}
+      {/*
+        A facade turned away from the sun had only flat ambient to light it, so
+        at eye level a near building filled the frame as an almost black plane.
+        A hemisphere light gives surfaces the sky above and the ground below,
+        which is what separates one wall from the next in a dense street.
+      */}
+      <ambientLight intensity={mode === 'street' ? 0.9 : 1.4} />
+      <hemisphereLight
+        key={`hemi-${mode}`}
+        args={mode === 'street' ? ['#cfe2ee', '#79838a', 2.6] : ['#43606b', '#141e22', 1.1]}
+      />
+      <directionalLight position={[100, 250, 80]} intensity={mode === 'street' ? 2.2 : 3} />
       <group position={[-center.x, 0, center.y]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]}>
-          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color="#19272c" roughness={1} />
+          {/* Pavement under a sky, not a dark void under none. */}
+          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#6c7a80" : "#19272c"} roughness={1} />
         </mesh>
-        {showContext && <ContextMesh context={context} origin={scenario.origin} plot={plot} />}
+        {showContext && <ContextMesh footprints={footprints} context={context} origin={scenario.origin} plot={plot} />}
         <FacingRoad road={scenario.road} origin={scenario.origin} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
         <Massing plates={scheme?.floors ?? emptyPlates} />

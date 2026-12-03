@@ -197,3 +197,28 @@ test('a storey target the site cannot carry is stated on the result', async ({ p
   await expect(page.locator('.verdict-note')).not.toContainText('Some checks fail');
   await page.locator('.audit-pane').screenshot({ path: 'test-results/visual/20-shortfall.png' });
 });
+
+test('street view has a horizon and the drag turns the view', async ({ page }) => {
+  // The architect persona reported the first frame as a blank wall with no
+  // horizon, and that dragging did nothing at all.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Street' }).click();
+  await expect(page.locator('.street-hud')).toBeVisible();
+
+  const walker = page.locator('.mini-map-walker');
+  const before = await walker.getAttribute('transform');
+  const surface = page.locator('.scene-surface');
+  const box = (await surface.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 240, box.y + box.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  const after = await walker.getAttribute('transform');
+  expect(after).not.toBe(before);
+  // The walker must turn in place: a drag looks around, it does not travel.
+  const place = (value: string | null) => value?.match(/translate\(([-\d.]+) ([-\d.]+)\)/)?.slice(1, 3).join(',');
+  expect(place(after)).toBe(place(before));
+  await page.locator('.map-pane').screenshot({ path: 'test-results/visual/21-street-dragged.png' });
+});

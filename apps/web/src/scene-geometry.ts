@@ -53,7 +53,7 @@ function segmentsCross(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
   return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
 }
 
-function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
+export function pointInRing(point: Point2, ring: readonly Point2[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
     const a = ring[i]!;

@@ -171,6 +171,27 @@ describe('physicalConstraints evidence discipline', () => {
     expect(subsoil?.consequence).toContain('not a reading of this plot');
   });
 
+  /*
+   * The flat ground was the one assumption the model made silently. A reader
+   * saw a flat site in both views with nothing to say whether that was
+   * measured or assumed, which is exactly the gap every other entry here
+   * exists to close.
+   */
+  it('declares the flat ground an assumption rather than leaving it unsaid', () => {
+    const ground = constraints.find((constraint) => constraint.id === 'ground-elevation');
+    expect(ground?.status).toBe('assumed');
+    expect(ground?.statement).toContain('one flat plane');
+    expect(ground?.statement).toContain('No terrain model');
+    // Storey elevations are measured from an assumed zero, so the panel must
+    // not let them read as levels against a datum.
+    expect(ground?.consequence).toContain('relative');
+    expect(ground?.consequence).toContain('not from a datum');
+    // An assumption with no way to replace it is a dead end, so the entry
+    // names the survey that supersedes it.
+    const survey = ground?.support.find((support) => support.id === 'topographic-survey');
+    expect(survey?.kind).toBe('enquiry');
+  });
+
   it('reports the stations from the fixture with their inside-outside positions', () => {
     const stations = constraints.find((constraint) => constraint.id === 'rail-stations');
     expect(stations?.status).toBe('verified');

@@ -16,6 +16,7 @@ import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { NeighbourhoodPanel } from './Neighbourhood';
+import { AreaCharacter } from './AreaCharacter';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
 import { UsableArea } from './UsableArea';
 import { ConstraintPanel } from './ConstraintPanel';
@@ -166,6 +167,25 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   // The two boundary modes are mutually exclusive; entering one leaves the other.
   const enterDrawing = () => { setView('plan'); setDrawing(true); setPlacing(false); };
   const enterPlacing = () => { setView('plan'); setPlacing(true); setDrawing(false); };
+  const [miniExpanded, setMiniExpanded] = useState(false);
+  /*
+   * Where the plan is looking. Null means the plan frames the study, which is
+   * what it does on load; a teleport replaces that with somewhere the reader
+   * picked off the area map.
+   */
+  const [focus, setFocus] = useState<{ at: LonLat; name: string | null } | null>(null);
+  /*
+   * Picking a region off the area map is a statement of intent: work there.
+   * Moving the plan and leaving the reader to find the Place button would make
+   * them say it twice, so arriving somewhere and arming the placement are one
+   * action. enterPlacing carries the mode switch, which keeps the drawing and
+   * placing modes mutually exclusive here as everywhere else.
+   */
+  const teleport = (at: LonLat, name: string | null) => {
+    setFocus({ at, name });
+    setMiniExpanded(false);
+    enterPlacing();
+  };
   const [rightTab, setRightTab] = useState<'checks' | 'sources'>('checks');
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
@@ -367,14 +387,20 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
         <div className="canvas-container">
           {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
-            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' }))} />}
+            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} focus={focus} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => { setFocus(null); edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' })); }} />}
         </div>
         {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
-        <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null} />
+        <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null}
+          expanded={miniExpanded} onToggleExpand={() => setMiniExpanded(value => !value)} onTeleport={teleport} />
         <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
         <div className="map-bottom">
-          {!drawing && <div className="scheme-strip" aria-label="Concept designs">
+          {/*
+            Placing hides the concept cards for the same reason drawing does:
+            the toolbar that speaks for the mode sits exactly where the cards
+            are, and a reader choosing *where* is not choosing *which*.
+          */}
+          {!drawing && !placing && <div className="scheme-strip" aria-label="Concept designs">
             {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => selectScheme(index)} />)
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
@@ -424,6 +450,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
         </div>}
+        <AreaCharacter plot={scenario.plot} origin={scenario.origin} landUse={siteContext.landUse} use={scenario.program.use} />
         <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
         <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
         <div className="audit-footer"><InfoIcon /><p>Early feasibility under stated assumptions. Confirm the site and applicable rules before a development decision.</p></div>

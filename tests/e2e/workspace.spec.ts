@@ -383,3 +383,93 @@ test('a map click places road-oriented study-sized plot, or a visible refusal at
   await page.screenshot({ path: '.artifacts/32-place-plot-dragged.png' });
   expect(errors).toEqual([]);
 });
+
+test('a region picked off the enlarged area map moves the plan and arms placing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  // Read the plan's frame before the move, so "it teleported" is a measured
+  // change of viewport rather than a mode switch that looks like one.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const viewBox = () => page.locator('.plan-view > svg').getAttribute('viewBox');
+  const before = await viewBox();
+
+  // The small map is a locator, not a target: at 164 px a reader cannot aim
+  // at a block. Enlarging is what makes picking a region honest.
+  await expect(page.locator('.mini-map.is-expanded')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enlarge the area map to pick a region' }).click();
+  const expanded = page.locator('.mini-map.is-expanded');
+  await expect(expanded).toBeVisible();
+
+  const region = expanded.locator('.mini-map-region').first();
+  const regionName = (await region.textContent())?.trim() ?? '';
+  expect(regionName.length).toBeGreaterThan(0);
+  await region.click();
+
+  // Picking a region states an intent to work there. Both halves of that are
+  // enforced here: the plan opens, and placing is already armed, so the very
+  // next click puts a plot down rather than hunting for a button.
+  await expect(page.getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.placing-toolbar')).toContainText('Moved to');
+  await expect(page.locator('.plan-view.is-placing')).toBeVisible();
+  // The enlarged map closes behind the pick; leaving it open covers the plan
+  // the reader was just sent to.
+  await expect(page.locator('.mini-map.is-expanded')).toHaveCount(0);
+
+  const after = await viewBox();
+  expect(after, 'the plan must actually move, not just change mode').not.toBe(before);
+
+  // One click in the arrival region, and the study moves there or the refusal
+  // is spoken. Either way the reader is never left without an answer.
+  const box = (await page.locator('.plan-view > svg').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('.placing-toolbar, .plot-handle').first()).toBeVisible();
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('the surroundings panel separates residential from commercial, and tracks the program', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  // The land-use layer was drawn on both maps and read nowhere. Silom is a
+  // trading district, and the panel has to be able to say so.
+  const panel = page.locator('.area-character');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveAttribute('data-character', 'commercial');
+  await expect(panel).toContainText('Mostly commercial');
+  await expect(panel.locator('.character-half[data-side="residential"]')).toContainText('%');
+  await expect(panel.locator('.character-half[data-side="commercial"]')).toContainText('%');
+
+  // Unmapped land is most of Silom. Hiding it would rebase every share onto
+  // the tagged blocks and turn a handful of them into a whole neighbourhood.
+  await expect(panel.locator('.character-legend')).toContainText('Unmapped');
+
+  // The default program is homes, in a commercial block: that is a prompt the
+  // reader should get, and it must move when the program moves.
+  await expect(panel.locator('.character-fit')).toContainText('Homes proposed');
+  await page.getByRole('button', { name: 'Office' }).click();
+  await expect(panel.locator('.character-fit')).toContainText('matches the program');
+
+  // A neighbour is not a regulator: nothing here may read as a legal result.
+  const fit = (await panel.locator('.character-fit').textContent()) ?? '';
+  expect(fit).not.toMatch(/fail|breach|violat|non-?compliant/i);
+});
+
+test('the flat ground is declared an assumption, not left unsaid', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  // The 3D ground is one flat plane. Every other assumption in this product
+  // is written down; this was the one a reader could only discover by
+  // mistaking it for a measurement.
+  const entry = page.locator('[data-constraint-id="ground-elevation"]');
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveClass(/assumed/);
+  await expect(entry).toContainText('Ground surface and site levels');
+  await expect(entry).toContainText('one flat plane');
+  await expect(entry).toContainText('No terrain model');
+  // An assumption with nothing that supersedes it is a dead end.
+  await expect(entry).toContainText('Topographic survey');
+});

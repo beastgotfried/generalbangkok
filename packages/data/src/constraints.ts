@@ -563,6 +563,42 @@ function floodExposureEntry(): PhysicalConstraint {
   };
 }
 
+/*
+ * The ground in the 3D and plan views is one flat plane at a single level.
+ * That is a modelling choice, and until it was written down it was an
+ * invisible one: a reader saw a flat site and had no way to tell a measured
+ * surface from an assumed one. Stating it is the whole point of this entry.
+ *
+ * No elevation model is carried, and adding one would not improve the answer
+ * here. Open DEM coverage for Bangkok is 30 m-posting with vertical error of
+ * several metres, over a delta that is flat to within a metre or two across
+ * the whole district; a surface sampled from it would move the drawing by
+ * less than its own error bar while looking like a measurement. What governs
+ * foundations on this ground is the subsoil entry above, not the surface.
+ */
+function groundElevationEntry(): PhysicalConstraint {
+  return {
+    id: 'ground-elevation',
+    name: 'Ground surface and site levels',
+    status: 'assumed',
+    statement:
+      'This model draws the ground as one flat plane at a single level across the whole study area. No terrain model, contour set or slope is carried, and no elevation is read for this plot. The assumption rests on the published city-level figure: the basin is flat at an average of about 1-2 m above mean sea level, with spots lowered to sea level by subsidence.',
+    consequence:
+      'Every level in this model is relative: storey elevations are measured up from an assumed ground of zero, not from a datum. Nothing here establishes the existing surface level, a fall across the plot, a cut-and-fill quantity, or a level difference to the street. A topographic survey sets those, and the finished floor level also answers to the flood and drainage entries above.',
+    support: [
+      supportElevationPanya(),
+      {
+        kind: 'enquiry',
+        id: 'topographic-survey',
+        title: 'Topographic survey of the plot, levelled to a national datum',
+        publisher: 'Licensed surveyor (Thailand)',
+        note:
+          'Establishes existing ground levels, the fall across the plot and the level difference to the street. This model assumes a flat plane in place of all three.',
+      },
+    ],
+  };
+}
+
 function buriedUtilitiesEntry(): PhysicalConstraint {
   return {
     id: 'buried-utilities',
@@ -664,6 +700,7 @@ export function physicalConstraints(input: ConstraintInput): PhysicalConstraint[
     subsoilProfileEntry(),
     landSubsidenceEntry(),
     floodExposureEntry(),
+    groundElevationEntry(),
     buriedUtilitiesEntry(),
     boreholesEntry(),
   ];

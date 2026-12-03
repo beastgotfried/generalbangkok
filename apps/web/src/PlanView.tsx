@@ -60,9 +60,11 @@ const WHEEL_PX_PER_LINE = 30;
 /** The most vertices a drawn boundary may carry. */
 const MAX_VERTICES = 64;
 
-export function PlanView({ context, scenario, assessment, scheme, drawing, placing, onFinishDrawing, onFinishPlacing, onPlotChange, onPlace }: {
+export function PlanView({ context, scenario, assessment, scheme, drawing, placing, focus, onFinishDrawing, onFinishPlacing, onPlotChange, onPlace }: {
   context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme?: Scheme;
   drawing: boolean; placing: boolean;
+  /** Somewhere the reader picked off the area map, or null to frame the study. */
+  focus?: { at: LonLat; name: string | null } | null;
   onFinishDrawing: () => void; onFinishPlacing: () => void;
   onPlotChange: (ring: LonLat[]) => void; onPlace: (ring: LonLat[], road: RoadInput) => void;
 }) {
@@ -88,7 +90,19 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, placi
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const plot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
   // Keep the viewport fixed while a vertex moves; resetting the preset remounts this view.
-  const [center] = useState(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }));
+  const [center, setCenter] = useState(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }));
+  /*
+   * A teleport moves the viewport, which is the one case where the centre must
+   * move on its own. The pan offset goes back to zero with it: leaving an old
+   * offset in place lands the reader beside the region they picked rather than
+   * on it. Each pick is a fresh object, so picking the same region twice still
+   * recentres after the reader has panned away.
+   */
+  useEffect(() => {
+    if (!focus) return;
+    setCenter(project(focus.at, scenario.origin));
+    setPan({ x: 0, y: 0 });
+  }, [focus, scenario.origin]);
   const roads = useMemo(() => context.roads.map(road => ({ ...road, points: road.line.map(p => project(p, scenario.origin)) })), [context, scenario.origin]);
   const buildings = useMemo(() => context.buildings.map(building => ({ id: building.id, rings: building.rings.map(ring => ring.map(p => project(p, scenario.origin))) })), [context, scenario.origin]);
   /*
@@ -354,7 +368,12 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, placi
     {placing && <div className="drawing-toolbar placing-toolbar" role="status">
       {placeMessage
         ? <span className="placing-warning">{placeMessage}</span>
-        : <span>Click the plan where the study should sit.</span>}
+        : <span>{focus
+          /* Naming the arrival confirms the teleport landed where it was
+           * aimed. Unmapped land has no name, and saying so is more honest
+           * than inventing one for the land most of Silom is made of. */
+          ? `Moved to ${focus.name ?? 'unmapped land'}. Click the plan where the study should sit.`
+          : 'Click the plan where the study should sit.'}</span>}
       <button className="icon-button" aria-label="Cancel placing" onClick={() => { setPlaceMessage(null); onFinishPlacing(); }}><XIcon /></button>
     </div>}
   </div>;

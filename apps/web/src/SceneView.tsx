@@ -45,8 +45,17 @@ function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenar
   useEffect(() => () => buildings.dispose(), [buildings]);
   useEffect(() => () => roads.dispose(), [roads]);
   return <>
-    <mesh geometry={buildings} renderOrder={2}><meshStandardMaterial color="#728087" transparent opacity={0.3} depthWrite={false} roughness={0.95} /></mesh>
-    <mesh geometry={roads}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
+    {/*
+      Context is opaque and writes depth. Drawing it transparent with depthWrite
+      off blended every facade through every other one and through the study, so
+      buildings stacked into translucent slabs and the envelope floated in front
+      of masses that were physically nearer. That read as a rendering fault, not
+      as depth. Hiding context is what the layer toggle is for.
+    */}
+    <mesh geometry={buildings} renderOrder={0}>
+      <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading />
+    </mesh>
+    <mesh geometry={roads} renderOrder={0}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
   </>;
 }
 
@@ -55,11 +64,19 @@ function Massing({ plates, envelope = false }: { plates: readonly FloorPlate[]; 
   const geometry = useMemo(() => buildMassingGeometry(plates), [plates]);
   useEffect(() => () => { geometry.solid.dispose(); geometry.edges.dispose(); }, [geometry]);
   return <>
+    {/*
+      Stacked floor plates meet at coincident faces. polygonOffset pushes the
+      solid behind its own outlines so neither the plate joins nor the edges
+      z-fight into a moire stripe.
+    */}
     {!envelope && <mesh geometry={geometry.solid} renderOrder={1}>
-      <meshStandardMaterial color="#c4e7a5" roughness={0.7} />
+      <meshStandardMaterial
+        color="#c4e7a5" roughness={0.7} flatShading
+        polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
+      />
     </mesh>}
-    <lineSegments geometry={geometry.edges} renderOrder={envelope ? 3 : 1}>
-      <lineBasicMaterial color={envelope ? '#cce0d4' : '#607652'} transparent opacity={envelope ? 0.22 : 0.55} depthWrite={!envelope} />
+    <lineSegments geometry={geometry.edges} renderOrder={envelope ? 3 : 2}>
+      <lineBasicMaterial color={envelope ? '#cce0d4' : '#607652'} transparent opacity={envelope ? 0.28 : 0.55} depthWrite={false} />
     </lineSegments>
   </>;
 }

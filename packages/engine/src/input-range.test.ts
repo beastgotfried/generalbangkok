@@ -88,3 +88,42 @@ describe('the shipped Silom study across the whole input range', () => {
     }
   });
 });
+
+/**
+ * The workspace also controls coverage, road reserve width and the boundary
+ * setback. A sweep across all five controls found 21 combinations that threw
+ * from polygon-clipping, all on the courtyard preset at a wide road and the
+ * maximum setback. The grid below keeps the cell that failed.
+ */
+describe('the whole control surface', () => {
+  const presets = siteContext.presets;
+
+  it('evaluates every control combination without throwing', () => {
+    for (let index = 0; index < presets.length; index += 1) {
+      const preset = presets[index]!;
+      for (const use of ['condominium', 'office'] as const) {
+        const floorHeightM = use === 'office' ? 3.6 : 3.2;
+        for (const coverageRatio of [0.2, 0.5, 0.8]) {
+          for (const widthM of [4, 12, 26, 40]) {
+            for (const sideSetbackM of [1, 5, 10]) {
+              for (const targetFloors of [1, 15, 22, 30]) {
+                const base = silomScenario({ use, floorHeightM, targetFloors, coverageRatio });
+                const scenario: Scenario = {
+                  ...base,
+                  id: preset.id,
+                  plot: preset.ring,
+                  road: { ...preset.road, widthM },
+                  rules: { ...base.rules, sideSetbackM },
+                };
+                expect(
+                  () => evaluateScenario(scenario),
+                  `${preset.id} ${use} coverage ${coverageRatio} road ${widthM} m setback ${sideSetbackM} m ${targetFloors} floors`,
+                ).not.toThrow();
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});

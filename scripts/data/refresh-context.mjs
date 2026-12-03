@@ -21,7 +21,6 @@ import { DEFAULT_SITE_SLUG, getSiteConfig } from './sites.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
 const CACHE_DIR = resolve(ROOT, 'data/cache');
-const CONTEXT_OUT = resolve(ROOT, 'packages/data/src/context.json');
 const SITE_FIXTURE_DIR = resolve(ROOT, 'packages/data/src/sites');
 const SOURCE_OUT_ROOT = resolve(ROOT, 'data/context-source.json');
 const NOTICE_OUT_ROOT = resolve(ROOT, 'data/NOTICE.md');
@@ -158,8 +157,8 @@ Options:
   --help          Show this message.
 
 Network is used only with --refresh. A failed refresh writes no context file.
-The default site also writes packages/data/src/context.json. Every site writes
-packages/data/src/sites/<slug>.json and data/sites/<slug>/ metadata.`;
+Every site writes packages/data/src/sites/<slug>.json and
+data/sites/<slug>/ metadata.`;
 }
 
 function parseArgs(argv) {
@@ -1393,7 +1392,6 @@ function writeOutputs(result, source) {
     counts,
     fixture: {
       path: `packages/data/src/sites/${SITE.slug}.json`,
-      ...(SITE.default ? { defaultPath: 'packages/data/src/context.json' } : {}),
       sha256,
       bytes: Buffer.byteLength(fixtureText, 'utf8'),
       canonicalization:
@@ -1426,7 +1424,6 @@ function writeOutputs(result, source) {
   atomicWrite(SOURCE_OUT, `${JSON.stringify(sourceMetadata, null, 2)}\n`);
   atomicWrite(NOTICE_OUT, noticeText(context, sourceMetadata));
   if (SITE.default) {
-    atomicWrite(CONTEXT_OUT, fixtureText);
     atomicWrite(SOURCE_OUT_ROOT, `${JSON.stringify(sourceMetadata, null, 2)}\n`);
     atomicWrite(NOTICE_OUT_ROOT, noticeText(context, sourceMetadata));
   }
@@ -1436,7 +1433,6 @@ function writeOutputs(result, source) {
 function noticeText(context, metadata) {
   const fixturePaths = [
     `packages/data/src/sites/${SITE.slug}.json`,
-    ...(SITE.default ? ['packages/data/src/context.json'] : []),
   ].join(' and ');
   return `# OpenStreetMap data notice: ${context.name}
 
@@ -1542,7 +1538,6 @@ async function main() {
       `Source coverage: ${result.coverage.buildings.withHeightOrLevels}/${result.coverage.buildings.sourceWays} building ways with height or levels; ${result.coverage.roads.namedNonServiceWays} named non-service road ways`,
       `Presets: ${result.counts.presets}`,
       `Wrote: packages/data/src/sites/${SITE.slug}.json`,
-      ...(SITE.default ? ['Wrote: packages/data/src/context.json'] : []),
       `Wrote: data/sites/${SITE.slug}/context-source.json`,
       `Wrote: data/sites/${SITE.slug}/NOTICE.md`,
       ...result.warnings.slice(0, 12).map((warning) => `Note: ${warning}`),

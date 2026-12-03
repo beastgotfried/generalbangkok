@@ -467,10 +467,27 @@ export function offsetPolygonInward(polygons: readonly Polygon2[], distanceM: nu
   return clipperExPolygonsToPolygons(exPolygons);
 }
 
+/**
+ * polygon-clipping loses its sweep-line invariants on vertices that are
+ * near-coincident without being exactly equal, and throws rather than returning
+ * a wrong answer. Snapping every boolean input to whole millimetres turns those
+ * near-coincidences into exact equality, which the library does handle. One
+ * millimetre is far below the precision any screening result is reported at.
+ */
+const CLIPPING_SNAP_M = 1e-3;
+const snapForClipping = (value: number): number =>
+  Math.round(value / CLIPPING_SNAP_M) * CLIPPING_SNAP_M;
+
 function ringToPolygonClipping(ring: readonly Point2[]): PolygonClippingRing {
   const result: PolygonClippingRing = [];
   for (const point of ring) {
-    result.push([point.x, point.y]);
+    const x = snapForClipping(point.x);
+    const y = snapForClipping(point.y);
+    // Snapping can land two vertices on each other. A repeated vertex is itself
+    // a degeneracy, so drop it here instead of handing it to the library.
+    const last = result[result.length - 1];
+    if (last && last[0] === x && last[1] === y) continue;
+    result.push([x, y]);
   }
   if (result.length > 1) {
     const first = result[0];

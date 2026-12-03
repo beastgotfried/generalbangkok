@@ -1,6 +1,6 @@
 # OpenStreetMap data notice: Silom
 
-This notice applies to packages/data/src/sites/bang-rak.json and packages/data/src/context.json and the normalized OpenStreetMap
+This notice applies to packages/data/src/sites/bang-rak.json and the normalized OpenStreetMap
 records in this repository.
 
 ## Source and license

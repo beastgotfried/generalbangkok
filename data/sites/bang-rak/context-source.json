@@ -60,7 +60,6 @@
   },
   "fixture": {
     "path": "packages/data/src/sites/bang-rak.json",
-    "defaultPath": "packages/data/src/context.json",
     "sha256": "ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536",
     "bytes": 1819776,
     "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."

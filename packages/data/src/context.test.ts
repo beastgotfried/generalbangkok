@@ -15,9 +15,12 @@ import {
   siteContext,
   siteContexts,
 } from './context';
-import ariJson from './sites/ari.json';
-const archivedAri = ariJson as unknown as SiteContext;
-const testedContexts = [bangRakContext, archivedAri];
+/**
+ * Silom is the only shipped context. The archived Ari fixture was removed with
+ * its 2.1 MB payload; the scope guarantee below is asserted on the registry
+ * itself rather than by keeping an out-of-scope dataset to compare against.
+ */
+const testedContexts = [bangRakContext];
 
 const PRESET_SOURCE_ID = 'sitelens-synthetic-presets';
 const OSM_PUBLISHER = 'OpenStreetMap contributors';
@@ -365,14 +368,21 @@ function fixtureHash(context: SiteContext): string {
 }
 
 describe('SiteLens real contexts', () => {
-  it('ships only Silom while preserving the archived Ari fixture for geometry tests', () => {
+  it('ships Silom and nothing else', () => {
     expect(siteContexts).toHaveLength(1);
     expect(siteContexts[0]!.id).toBe(bangRakContext.id);
     expect(siteContext.id).toBe(siteContexts[0]!.id);
     expect(fixtureHash(siteContext)).toBe(fixtureHash(bangRakContext));
     expect(siteContext).toBe(bangRakContext);
-    expect(siteContexts).not.toContain(archivedAri);
     expect(siteContexts.every((context) => context.buildings.length > 0)).toBe(true);
+  });
+
+  it('keeps every shipped context inside the Silom study area', () => {
+    for (const context of siteContexts) {
+      expect(context.district).toContain('Bang Rak');
+      expect(context.bbox[0]).toBeGreaterThan(100.5);
+      expect(context.bbox[2]).toBeLessThan(100.54);
+    }
   });
 
   for (const context of testedContexts) {
@@ -590,15 +600,16 @@ describe('SiteLens real contexts', () => {
     });
   }
 
-  it('uses a unique OSM dataset source ID and retained holes across contexts', () => {
+  /**
+   * The Silom extract contains no multipolygon building with a hole, so the
+   * hole path through ingestion and rendering is exercised only by synthetic
+   * fixtures. The metadata must still agree with the fixture exactly, which is
+   * what this asserts; a non-zero count would mean real holes appeared and the
+   * renderer's hole handling started carrying shipped data.
+   */
+  it('uses a unique OSM dataset source ID and agrees with its recorded hole count', () => {
     const osmSourceIds = testedContexts.map((context) => osmSource(context).id);
     expect(new Set(osmSourceIds).size).toBe(testedContexts.length);
-    const buildingHoles = testedContexts.reduce(
-      (sum, context) =>
-        sum + context.buildings.reduce((inner, building) => inner + building.rings.length - 1, 0),
-      0,
-    );
-    expect(buildingHoles).toBeGreaterThan(0);
     for (const context of testedContexts) {
       expect(metadataFor(context).counts.buildingHoles).toBe(
         context.buildings.reduce(

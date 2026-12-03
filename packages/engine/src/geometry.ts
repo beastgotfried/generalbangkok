@@ -525,6 +525,14 @@ function fromPolygonClipping(multi: PolygonClippingMultiPolygon): Polygon2[] {
   return polygons;
 }
 
+/**
+ * Union through polygon-clipping. The library loses its sweep-line invariants
+ * on nested, near-coincident input and throws rather than returning a wrong
+ * answer: the shipped Silom study reached that at 18 storeys when floor plates
+ * were unioned to find a footprint. Do not union a nested plate stack; the
+ * largest member already is the union. Inputs that may be near-coincident need
+ * coordinate snapping first.
+ */
 export function unionPolygons(polygons: readonly Polygon2[]): Polygon2[] {
   if (polygons.length === 0) return [];
   if (polygons.length === 1) {

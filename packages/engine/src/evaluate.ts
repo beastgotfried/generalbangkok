@@ -20,7 +20,6 @@ import {
   polygonSetKey,
   polygonsArea,
   normalizePolygon,
-  unionPolygons,
   validatePolygon,
 } from './geometry';
 import { isValidLonLat, project } from './projection';
@@ -442,10 +441,18 @@ function buildUniformPlates(
 
 function computeMetrics(plates: readonly PlateDraft[], plotAreaM2: number): SchemeMetrics | null {
   if (plates.length === 0) return null;
-  const allPolygons = plates.flatMap((plate) => plate.polygons);
-  const union = unionPolygons(allPolygons);
-  if (union.length === 0) return null;
-  const footprintAreaM2 = polygonsArea(union);
+  /*
+   * Every plate is the same base region cut by the road height plane at its own
+   * level, and that plane only cuts more as the level rises, so the plates are
+   * nested and the lowest one contains all the others. The ground footprint is
+   * therefore the largest plate and needs no union.
+   *
+   * Unioning the nested, near-coincident plates was also a live crash:
+   * polygon-clipping loses its sweep-line invariants on that input, which the
+   * shipped Silom study reached at 18 storeys. `input-range.test.ts` holds both
+   * the nesting property this identity rests on and the whole slider range.
+   */
+  const footprintAreaM2 = Math.max(...plates.map((plate) => plate.areaM2));
   if (footprintAreaM2 <= MIN_AREA_M2) return null;
   const grossFloorAreaM2 = plates.reduce((sum, plate) => sum + plate.areaM2, 0);
   if (grossFloorAreaM2 <= MIN_AREA_M2) return null;

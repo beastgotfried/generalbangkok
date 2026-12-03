@@ -56,9 +56,9 @@ export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM }: {
         a survey or a utility answer.</p>
     </div>
     <ul className="constraints-legend" aria-label="Evidence legend">
-      <li className="legend-verified">Verified. Read from a named source.</li>
-      <li className="legend-assumed">Assumed. A cited figure applied to this site.</li>
-      <li className="legend-unknown">Unknown. Names the enquiry to make.</li>
+      <li className="legend-verified">Verified</li>
+      <li className="legend-assumed">Assumed</li>
+      <li className="legend-unknown">Enquiry required</li>
     </ul>
     <ol className="constraint-list">
       {constraints.map(constraint => <li key={constraint.id} data-constraint-id={constraint.id} className={`constraint-item ${constraint.status}`}>

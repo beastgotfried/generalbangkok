@@ -432,6 +432,7 @@ test('a region picked off the enlarged area map moves the plan and arms placing'
 test('the surroundings panel separates residential from commercial, and tracks the program', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Site', exact: true }).click();
 
   // The land-use layer was drawn on both maps and read nowhere. Silom is a
   // trading district, and the panel has to be able to say so.

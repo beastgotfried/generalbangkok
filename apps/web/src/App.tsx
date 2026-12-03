@@ -168,7 +168,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
     setMiniExpanded(false);
     enterPlacing();
   };
-  const [rightTab, setRightTab] = useState<'checks' | 'sources'>('checks');
+  const [rightTab, setRightTab] = useState<'checks' | 'site' | 'sources'>('checks');
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
@@ -357,9 +357,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
     <main className="workspace" id="workspace">
       <aside className="inputs-pane" aria-label="Study inputs">
-        <div className="study-heading"><div className="eyebrow">BANGKOK STUDY</div><h1>{siteContext.name}</h1><p>{siteContext.district} · Editable study boundary</p>
-          <p className="field-hint">Silom study area · synthetic boundaries, unverified zoning</p>
-        </div>
+        <div className="study-heading"><div className="eyebrow">BANGKOK STUDY</div><h1>{siteContext.name}</h1><p>{siteContext.district} · Synthetic boundary · unverified zoning</p></div>
         <Section title="Site boundary" icon={<PathIcon />}>
           <label className="select-field"><span className="field-label">Example geometry</span><select aria-label="Example geometry" value={siteContext.presets.some(p => p.id === scenario.id && JSON.stringify(p.ring) === JSON.stringify(scenario.plot)) ? scenario.id : ''} onChange={event => {
             const preset = siteContext.presets.find(p => p.id === event.target.value); if (!preset) return;
@@ -369,7 +367,6 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="plot-metrics"><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2) : '…'}</strong><span>m² study area</span></div><div><strong>{inputFailure?.id === 'plot-validity' ? 'Invalid' : assessment ? number(assessment.plotAreaM2 / 4) : '…'}</strong><span>square wah</span></div></div>
           <button className="outline-button full-width" onClick={enterDrawing}><PencilSimpleIcon /> Draw a new boundary</button>
           <button className="outline-button full-width" onClick={enterPlacing}><MapPinIcon /> Place a plot here</button>
-          <p className="field-hint">Illustrative boundaries on a real site. Land titles and zone boundaries are unconfirmed.</p>
           <details className="vertex-editor"><summary>Edit vertices <span>{scenario.plot.length} {plural(scenario.plot.length, 'point')}</span></summary><p>Longitude / latitude. Points follow the boundary in order.</p>
             {scenario.plot.map((p, index) => <div className="vertex-row" key={`${scenario.id}-${index}`}><span>{index + 1}</span>
               {([0, 1] as const).map(axis => <input key={`${axis}-${p[axis]}`} type="number" step="0.00001" aria-label={`Vertex ${index + 1} ${axis === 0 ? 'longitude' : 'latitude'}`} defaultValue={p[axis].toFixed(6)} onBlur={event => {
@@ -389,7 +386,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           </div>
           <Slider label="Target storeys" value={scenario.program.targetFloors} min={1} max={30} suffix={plural(scenario.program.targetFloors, ' floor')} onChange={targetFloors => updateProgram({ targetFloors })} />
           <Slider label="Floor-to-floor" value={scenario.program.floorHeightM} min={2.8} max={4.5} step={0.1} suffix="m" onChange={floorHeightM => updateProgram({ floorHeightM })} />
-          <Slider label="Target coverage" value={scenario.program.coverageRatio * 100} min={20} max={80} step={5} suffix="%" onChange={value => updateProgram({ coverageRatio: value / 100 })} hint="Candidates may use less to satisfy open-space and floor-area limits." />
+          <Slider label="Target coverage" value={scenario.program.coverageRatio * 100} min={20} max={80} step={5} suffix="%" onChange={value => updateProgram({ coverageRatio: value / 100 })} />
         </Section>
 
         <Section title="Facing road" icon={<RulerIcon />}>
@@ -397,7 +394,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             const road = roadChoices.find(r => r.id === event.target.value); if (!road) return;
             edit(current => ({ ...current, road: chooseFacingRoad(current.road, road, road.a, road.b) }));
           }}><option value="current">{scenario.road.name}</option>{roadChoices.map(road => <option key={road.id} value={road.id}>{road.name} · {number(road.distance)} m away</option>)}</select></label>
-          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => edit(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="Assumed reserve, independent of mapped road width. Selecting a road keeps this value; confirm its legal reserve and public access." />
+          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => edit(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="Assumed reserve — confirm legal width and public access." />
         </Section>
 
         <Section title="Reference constraints" icon={<StackIcon />}>
@@ -408,11 +405,11 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           */}
           <div className="rule-identity"><span>{scenario.rules.zoneCode}</span><div><strong>{scenario.rules.title}</strong><small>{
             scenario.rules.zoneDetermination?.method === 'official-plan'
-              ? 'Read from the published BMA comprehensive plan layer'
-              : 'Reference profile · zone not resolved from published data'
+              ? 'Published BMA comprehensive plan layer'
+              : 'Reference profile · unverified zone'
           }</small></div></div>
           <div className="rule-pair"><span>FAR maximum<strong>{number(scenario.rules.farMax, 1)}×</strong></span><span>OSR minimum<strong>{number(scenario.rules.osrMinPercent, 1)}%</strong></span></div>
-          <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
+          <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; confirm openings." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>
         </Section>
         <button className="reset-study text-button" onClick={() => { edit(() => baseScenario); setSchemeIndex(0); setFocus(null); setPlanZoom(1); setDrawing(false); setPlacing(false); setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /> Reset this study</button>
@@ -429,7 +426,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
           <div className="map-middle">
             <div className="map-hud-left">
-              {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Ground colours follow the map's land-use legend. Unmapped land stays uncoloured; these are mapped uses, not legal zones.</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
+              {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: context · Amber: facing road · Outlined/Tan: replaced/clipped</small><small>Ground colours follow the map's land-use legend (mapped uses, not legal zones).</small></div>}
               <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null}
                 expanded={miniExpanded} onToggleExpand={() => setMiniExpanded(value => !value)} onTeleport={teleport} />
             </div>
@@ -460,7 +457,11 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
       </section>
 
       <aside className="audit-pane" aria-label="Assessment and sources">
-        <div className="audit-tabs" role="group" aria-label="Assessment panel"><button className={rightTab === 'checks' ? 'active' : ''} aria-pressed={rightTab === 'checks'} onClick={() => setRightTab('checks')}><CheckCircleIcon />Assessment</button><button className={rightTab === 'sources' ? 'active' : ''} aria-pressed={rightTab === 'sources'} onClick={() => setRightTab('sources')}><FileTextIcon />Sources</button></div>
+        <div className="audit-tabs" role="group" aria-label="Assessment panel">
+          <button className={rightTab === 'checks' ? 'active' : ''} aria-pressed={rightTab === 'checks'} onClick={() => setRightTab('checks')}><CheckCircleIcon />Assessment</button>
+          <button className={rightTab === 'site' ? 'active' : ''} aria-pressed={rightTab === 'site'} onClick={() => setRightTab('site')}><MapPinIcon />Site</button>
+          <button className={rightTab === 'sources' ? 'active' : ''} aria-pressed={rightTab === 'sources'} onClick={() => setRightTab('sources')}><FileTextIcon />Sources</button>
+        </div>
         {rightTab === 'checks' ? <>
           <div className="assessment-heading"><span className="eyebrow">FEASIBILITY SCREENING</span><h2>{scheme?.name ?? 'Your site, evaluated'}</h2><p>{scheme?.description ?? 'The envelope and concepts update as you change the study.'}</p></div>
           {/*
@@ -468,9 +469,9 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             site cannot carry is reported by the shortfall notice instead; it
             breaks no regulation and must not colour the screening result.
           */}
-          <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Review the failed constraints below.' : 'Numeric checks cover this reference profile. Parcel, zone, road access, and full legal coverage need confirmation.'}</p></div></div>
+          <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Review the failed constraints below.' : 'Reference profile checks only. Confirm parcel, zone, and road access.'}</p></div></div>
           {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
-              <p className="plain-summary">About {number(scheme.metrics.grossFloorAreaM2)} m² of floor space, spread over {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')}, reaching {number(scheme.metrics.heightM, 1)} m.</p>
+              <p className="plain-summary">{number(scheme.metrics.grossFloorAreaM2)} m² across {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')} ({number(scheme.metrics.heightM, 1)} m).</p>
               {/*
                 The storey slider is a request, not a result. When the site
                 cannot carry it, the difference is the single most important
@@ -489,21 +490,22 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
           {!!modelFindings.length && <details className="model-checks" open={modelFindings.some(f => f.status === 'fail')}>
             <summary>Model and input checks <span>{modelFindings.length}</span></summary>
-            <p>These test the software, the inputs, or the evidence. They are not legal clearances and are excluded from the count above.</p>
+            <p>Input and evidence checks only; excluded from the legal pass count above.</p>
             {modelFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}
           </details>}
           {scheme && <FloorLedger scheme={scheme} />}
           {!!assessment?.warnings.length && <details className="assessment-warnings"><summary><InfoIcon />Assumptions and limitations</summary><ul>{assessment.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
-        </> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>The model separates mapped context, study assumptions, and the reference rules.</p></div>
-          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · context snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Most heights and display widths are estimated. Existing buildings remain visible in both views; the study does not imply demolition. Mapped widths do not establish legal road reserves.</p></div></div>
+        </> : rightTab === 'site' ? <div className="site-tab-content">
+          <AreaCharacter plot={scenario.plot} origin={scenario.origin} landUse={siteContext.landUse} use={scenario.program.use} />
+          <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
+          <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
+        </div> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>Mapped context, study assumptions, and reference rules.</p></div>
+          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Heights and road widths are estimated; confirm legal reserves on site.</p></div></div>
           <h3 className="source-section-title">Context data</h3>{siteContext.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
         </div>}
-        <AreaCharacter plot={scenario.plot} origin={scenario.origin} landUse={siteContext.landUse} use={scenario.program.use} />
-        <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
-        <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
-        <div className="audit-footer"><InfoIcon /><p>Early feasibility under stated assumptions. Confirm the site and applicable rules before a development decision.</p></div>
+        <div className="audit-footer"><InfoIcon /><p>Early screening only. Confirm parcel, zone, and rules before a development decision.</p></div>
       </aside>
     </main>
   </div>;

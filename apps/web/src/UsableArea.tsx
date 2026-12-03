@@ -110,6 +110,6 @@ export function UsableArea({ assessment, scenario, sources }: {
           ? <span key={key} data-part={area}> − {display1(-area)}</span>
           : <span key={key} data-part={area}> + {display1(area)}</span>;
     })} = <strong data-total={totalM2}>{display1(totalM2)} m²</strong></p>
-    <p className="usable-balance">Region percentages sum to {display1(totalPercent)}%. Areas are shown to one decimal with the rounding balanced across rows, so the column equals the plot area.</p>
+    <p className="usable-balance">{display1(totalPercent)}% total; balanced rounding so the column equals the plot area.</p>
   </section>;
 }

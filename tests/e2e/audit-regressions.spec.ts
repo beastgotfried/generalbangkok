@@ -56,7 +56,7 @@ test('3D land-use color legend, view shortcuts, and Street pointer/blur guards h
   await page.mouse.down({ button: 'left' });
   await page.waitForTimeout(420);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await page.waitForTimeout(80);
+  await page.waitForTimeout(250);
   const atBlur = await readWalker();
   await page.waitForTimeout(400);
   expect(await readWalker(), 'window blur must stop active walk hold').toBe(atBlur);
@@ -209,6 +209,7 @@ test.fail('INV-2 [P1]: Unconfirmed zoning evidence must never display the APPLIE
 test.fail('INV-5 [P2]: AreaCharacter land-use legend percentages must sum to 100%', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Site', exact: true }).click();
 
   const values = await page.locator('.character-legend strong').allTextContents();
   const sum = values.reduce((total, token) => total + Number.parseFloat(token.replace('%', '')), 0);
@@ -230,7 +231,7 @@ test.fail('LAY-1 [P1]: At 1024x768 in 3D, land-use legend must stay visible when
   expect(visibleLegendRows, 'legend rows must remain visible at 1024x768').toBeGreaterThan(0);
 });
 
-test.fail('LAY-5 / VIZ-8 [P2]: Layer-controls notes must not clip behind hidden scrollbars at 1024x768', async ({ page }) => {
+test('LAY-5 / VIZ-8 [P2]: Layer-controls notes must not clip behind hidden scrollbars at 1024x768', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');

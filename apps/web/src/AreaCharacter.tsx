@@ -197,7 +197,7 @@ export function AreaCharacter({ plot, origin, landUse, use, radiusM = CHARACTER_
   return <section className="area-character" aria-label="Surrounding land-use character" data-character={reading.character}>
     <div className="neighbourhood-heading"><span className="eyebrow">SURROUNDINGS</span><h2>{CHARACTER_HEADLINE[reading.character]}</h2></div>
     <p className="neighbourhood-intro">
-      Mapped land use within {number(radiusM)} m of the study, sampled on a {SAMPLE_PITCH_M} m grid.
+      Mapped land use within {number(radiusM)} m.
     </p>
     <div className="character-split">
       <div className="character-half" data-side="residential">
@@ -230,8 +230,7 @@ export function AreaCharacter({ plot, origin, landUse, use, radiusM = CHARACTER_
     </ul>
     {fit && <p className="character-fit" data-fit={reading.character}>{fit}</p>}
     <p className="neighbourhood-note">
-      Volunteer-contributed OpenStreetMap land use, never a zoning determination: the zone that governs
-      this plot is in the constraint checklist. Unmapped land is land nobody has tagged, not vacant land.
+      OpenStreetMap land use, not legal zoning. Unmapped means untagged, not vacant.
     </p>
   </section>;
 }

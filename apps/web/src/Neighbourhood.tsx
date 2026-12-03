@@ -137,7 +137,7 @@ export function NeighbourhoodPanel({ plot, origin, layer = silomAmenities }: Nei
   const rows = useMemo(() => neighbourhoodRows(plot, origin, layer.points), [plot, origin, layer.points]);
   return <section className="neighbourhood" aria-label="Neighbourhood amenities">
     <div className="neighbourhood-heading"><span className="eyebrow">NEIGHBOURHOOD</span><h2>Walking access</h2></div>
-    <p className="neighbourhood-intro">Nearest of each to the study&apos;s midpoint, from mapped OpenStreetMap amenities.</p>
+    <p className="neighbourhood-intro">Nearest mapped amenities.</p>
     <ul className="neighbourhood-list">
       {rows.map(row => <li key={row.category} className="neighbourhood-row" data-category={row.category} data-distance={row.distanceM ?? undefined}>
         <span className="neighbourhood-category">{row.label}</span>
@@ -146,7 +146,7 @@ export function NeighbourhoodPanel({ plot, origin, layer = silomAmenities }: Nei
           : <span className="neighbourhood-empty">{EMPTY_STATE_TEXT}</span>}
       </li>)}
     </ul>
-    <p className="neighbourhood-note">Straight-line distance from the study&apos;s midpoint to each mapped point, not a routed walk. Walking time assumes a steady {number(WALK_PACE_KMH, 1)} km/h pace ({METRES_PER_MINUTE} m per minute). Amenities are searched about 1.2 km beyond the study area, because the nearest one is often outside it.</p>
+    <p className="neighbourhood-note">Straight-line distance at {number(WALK_PACE_KMH, 1)} km/h (searched 1.2 km beyond study).</p>
     <p className="neighbourhood-source">Amenity points © OpenStreetMap contributors · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">ODbL 1.0</a></p>
   </section>;
 }

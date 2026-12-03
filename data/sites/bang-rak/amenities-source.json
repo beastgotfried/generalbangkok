@@ -8,75 +8,75 @@
   "source": {
     "id": "osm-overpass-amenities",
     "provider": "OpenStreetMap",
-    "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "query": "[out:json][timeout:180];\n(\n  node[\"railway\"~\"^(station|halt)$\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"railway\"~\"^(station|halt)$\"](13.7240,100.5239,13.7330,100.5331);\n  relation[\"railway\"~\"^(station|halt)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"public_transport\"=\"station\"][\"station\"~\"^(subway|monorail|light_rail)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"amenity\"=\"bus_station\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"highway\"=\"bus_stop\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"public_transport\"=\"platform\"][\"bus\"=\"yes\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"leisure\"~\"^(park|garden|playground|pitch|recreation_ground|dog_park|nature_reserve)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"landuse\"~\"^(grass|forest|meadow|village_green|allotments|recreation_ground)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"amenity\"~\"^(school|kindergarten|college|university)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"building\"~\"^(school|university|college|kindergarten)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"amenity\"~\"^(hospital|clinic|doctors)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"amenity\"~\"^(marketplace|market)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"shop\"~\"^(supermarket|convenience)$\"](13.7240,100.5239,13.7330,100.5331);\n  nwr[\"amenity\"~\"^(place_of_worship|monastery)$\"](13.7240,100.5239,13.7330,100.5331);\n);\nout center meta;",
-    "querySha256": "a3aec51ba478568c1db20abd1128819e4ab687b5e4a78aafb2110e971a3be49f",
-    "rawSha256": "066e98b5f8314c042c72ddc3c515b6989a15023c2a7aa9196707301317a1002a",
-    "retrievedAt": "2026-12-03T16:46:53.746Z",
-    "osmTimestamp": "2026-12-03T16:44:52Z",
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "query": "[out:json][timeout:180];\n(\n  node[\"railway\"~\"^(station|halt)$\"](13.7125,100.5124,13.7445,100.5446);\n  way[\"railway\"~\"^(station|halt)$\"](13.7125,100.5124,13.7445,100.5446);\n  relation[\"railway\"~\"^(station|halt)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"public_transport\"=\"station\"][\"station\"~\"^(subway|monorail|light_rail)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"amenity\"=\"bus_station\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"highway\"=\"bus_stop\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"public_transport\"=\"platform\"][\"bus\"=\"yes\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"leisure\"~\"^(park|garden|playground|pitch|recreation_ground|dog_park|nature_reserve)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"landuse\"~\"^(grass|forest|meadow|village_green|allotments|recreation_ground)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"amenity\"~\"^(school|kindergarten|college|university)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"building\"~\"^(school|university|college|kindergarten)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"amenity\"~\"^(hospital|clinic|doctors)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"amenity\"~\"^(marketplace|market)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"shop\"~\"^(supermarket|convenience)$\"](13.7125,100.5124,13.7445,100.5446);\n  nwr[\"amenity\"~\"^(place_of_worship|monastery)$\"](13.7125,100.5124,13.7445,100.5446);\n);\nout center meta;",
+    "querySha256": "883f8a58960ccc9187893648fea862cfd7aa525a03eee16da0204e247c704bd5",
+    "rawSha256": "5d1c908407a29a5dab8af11acf41d227c82ccf1add163dddbd034282029a4bf3",
+    "retrievedAt": "2026-12-03T16:55:18.958Z",
+    "osmTimestamp": "2026-12-03T16:54:04Z",
     "license": "ODbL 1.0",
     "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
     "copyrightUrl": "https://www.openstreetmap.org/copyright",
     "attributionGuidelines": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
     "attribution": "© OpenStreetMap contributors. Neighbourhood amenity points are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped amenities are volunteer observations, not a facilities guarantee.",
-    "rawCache": "data/cache/amenities-overpass-a3aec51ba478568c.json (git-ignored)"
+    "rawCache": "data/cache/amenities-overpass-883f8a58960ccc91.json (git-ignored)"
   },
   "coverage": {
     "bbox": [
-      100.5239,
-      13.724,
-      100.5331,
-      13.733
+      100.5124,
+      13.7125,
+      100.5446,
+      13.7445
     ],
     "bboxOrder": "west, south, east, north"
   },
   "counts": {
-    "total": 158,
-    "sourceElements": 167,
+    "total": 1879,
+    "sourceElements": 1901,
     "excluded": {
-      "sourceElements": 167,
-      "excludedOutsideBbox": 9,
+      "sourceElements": 1901,
+      "excludedOutsideBbox": 22,
       "excludedWithoutPoint": 0,
       "excludedUnclassified": 0
     },
-    "transit": 1,
-    "bus": 16,
-    "park": 73,
-    "university": 0,
-    "school": 17,
-    "health": 7,
-    "market": 4,
-    "food": 35,
-    "worship": 5
+    "transit": 11,
+    "bus": 195,
+    "park": 828,
+    "university": 242,
+    "school": 264,
+    "health": 61,
+    "market": 23,
+    "food": 196,
+    "worship": 59
   },
   "nameCoverage": {
     "named": {
-      "transit": 1,
-      "bus": 15,
-      "park": 9,
-      "university": 0,
-      "school": 4,
-      "health": 7,
-      "market": 4,
-      "food": 25,
-      "worship": 2
+      "transit": 11,
+      "bus": 170,
+      "park": 90,
+      "university": 216,
+      "school": 149,
+      "health": 61,
+      "market": 18,
+      "food": 155,
+      "worship": 47
     },
     "generated": {
       "transit": 0,
-      "bus": 1,
-      "park": 64,
-      "university": 0,
-      "school": 13,
+      "bus": 25,
+      "park": 738,
+      "university": 26,
+      "school": 115,
       "health": 0,
-      "market": 0,
-      "food": 10,
-      "worship": 3
+      "market": 5,
+      "food": 41,
+      "worship": 12
     }
   },
   "fixture": {
     "path": "data/amenities-bang-rak.json",
-    "sha256": "2b86fed191562304833585c9cdf617d46bd10c3fef93123ae545f04db10c3cbb",
-    "bytes": 42558,
+    "sha256": "5cdf444c1b658c2cc0249ee7a3cfe25c93f6911b7021e2b9fb5b26522cda6b7e",
+    "bytes": 497493,
     "canonicalization": "SHA-256 of the recursively key-sorted fixture JSON, with the Fixture SHA-256 sentence removed from source notes."
   },
   "normalization": {
@@ -114,15 +114,27 @@
     }
   },
   "warnings": [
-    "way/39723285: centre outside the declared bbox; skipped",
-    "way/332851140: centre outside the declared bbox; skipped",
-    "way/448984342: centre outside the declared bbox; skipped",
-    "way/1091752337: centre outside the declared bbox; skipped",
-    "way/1099222116: centre outside the declared bbox; skipped",
-    "way/1205924319: centre outside the declared bbox; skipped",
-    "way/1205924321: centre outside the declared bbox; skipped",
-    "way/1211930687: centre outside the declared bbox; skipped",
-    "way/1234233428: centre outside the declared bbox; skipped",
-    "Category university (Universities) has nothing mapped in the declared bbox; the panel shows it as \"None within the mapped area\"."
+    "way/286360964: centre outside the declared bbox; skipped",
+    "way/332853805: centre outside the declared bbox; skipped",
+    "way/332853806: centre outside the declared bbox; skipped",
+    "way/1157161871: centre outside the declared bbox; skipped",
+    "way/1217945592: centre outside the declared bbox; skipped",
+    "way/1217948152: centre outside the declared bbox; skipped",
+    "way/1220674006: centre outside the declared bbox; skipped",
+    "way/1222479287: centre outside the declared bbox; skipped",
+    "way/1223411787: centre outside the declared bbox; skipped",
+    "way/1282404465: centre outside the declared bbox; skipped",
+    "way/1320414574: centre outside the declared bbox; skipped",
+    "way/1320630973: centre outside the declared bbox; skipped",
+    "way/1320630974: centre outside the declared bbox; skipped",
+    "way/1330417776: centre outside the declared bbox; skipped",
+    "way/1330418079: centre outside the declared bbox; skipped",
+    "way/1348993844: centre outside the declared bbox; skipped",
+    "way/1353205412: centre outside the declared bbox; skipped",
+    "way/1414845841: centre outside the declared bbox; skipped",
+    "way/1430199826: centre outside the declared bbox; skipped",
+    "way/1459514155: centre outside the declared bbox; skipped",
+    "way/1474602481: centre outside the declared bbox; skipped",
+    "way/1499510957: centre outside the declared bbox; skipped"
   ]
 }

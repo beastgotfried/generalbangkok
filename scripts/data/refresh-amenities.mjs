@@ -98,9 +98,27 @@ let CACHE_META_PATH;
 let FIXTURE_OUT;
 let SOURCE_META_OUT;
 
+/*
+ * Amenities are searched wider than the study area, by roughly 1.2 km.
+ *
+ * The site bbox is the right scope for context buildings and roads, because
+ * those are what the study stands among. It is the wrong scope for "the
+ * nearest station", because the nearest station is frequently outside it. On
+ * the Silom bbox it cut off at longitude 100.5331, which excludes both Sala
+ * Daeng BTS and Si Lom MRT, the two stations anyone on Silom Road actually
+ * uses. The panel then reported Sam Yan, 660 m away, as the nearest station,
+ * which is a confidently wrong answer to the question a buyer is asking.
+ */
+const SEARCH_MARGIN_DEG = 0.0115;
+
 function configureSite(site) {
   SITE = site;
-  BBOX = site.bbox;
+  BBOX = [
+    site.bbox[0] - SEARCH_MARGIN_DEG,
+    site.bbox[1] - SEARCH_MARGIN_DEG,
+    site.bbox[2] + SEARCH_MARGIN_DEG,
+    site.bbox[3] + SEARCH_MARGIN_DEG,
+  ];
   OVERPASS_QUERY = buildQuery(BBOX);
   QUERY_SHA256 = createHash('sha256').update(OVERPASS_QUERY, 'utf8').digest('hex');
   CACHE_KEY = QUERY_SHA256.slice(0, 16);

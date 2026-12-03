@@ -73,24 +73,24 @@ calls Overpass at runtime. The layer is a Derivative Database of
 OpenStreetMap data under ODbL 1.0. Attribution:
 © OpenStreetMap contributors.
 
-- Spatial coverage: west 100.5239, south 13.724, east 100.5331, north 13.733 (EPSG:4326)
-- Overpass endpoint: https://maps.mail.ru/osm/tools/overpass/api/interpreter
-- OSM data timestamp: 2026-12-03T16:44:52Z
-- Retrieved: 2026-12-03T16:46:53.746Z
-- Query SHA-256: a3aec51ba478568c1db20abd1128819e4ab687b5e4a78aafb2110e971a3be49f
-- Raw response SHA-256: 066e98b5f8314c042c72ddc3c515b6989a15023c2a7aa9196707301317a1002a
-- Fixture SHA-256: 2b86fed191562304833585c9cdf617d46bd10c3fef93123ae545f04db10c3cbb
-- Records: 167 source elements; 158 emitted points
-- Nearest BTS / MRT station: 1
-- Bus stops: 16
-- Parks and green space: 73
-- Universities: 0
-- Schools: 17
-- Hospitals and clinics: 7
-- Markets: 4
-- Supermarkets and convenience stores: 35
-- Places of worship: 5
-- Raw cache: data/cache/amenities-overpass-a3aec51ba478568c.json (git-ignored)
+- Spatial coverage: west 100.5124, south 13.7125, east 100.5446, north 13.7445 (EPSG:4326)
+- Overpass endpoint: https://overpass-api.de/api/interpreter
+- OSM data timestamp: 2026-12-03T16:54:04Z
+- Retrieved: 2026-12-03T16:55:18.958Z
+- Query SHA-256: 883f8a58960ccc9187893648fea862cfd7aa525a03eee16da0204e247c704bd5
+- Raw response SHA-256: 5d1c908407a29a5dab8af11acf41d227c82ccf1add163dddbd034282029a4bf3
+- Fixture SHA-256: 5cdf444c1b658c2cc0249ee7a3cfe25c93f6911b7021e2b9fb5b26522cda6b7e
+- Records: 1901 source elements; 1879 emitted points
+- Nearest BTS / MRT station: 11
+- Bus stops: 195
+- Parks and green space: 828
+- Universities: 242
+- Schools: 264
+- Hospitals and clinics: 61
+- Markets: 23
+- Supermarkets and convenience stores: 196
+- Places of worship: 59
+- Raw cache: data/cache/amenities-overpass-883f8a58960ccc91.json (git-ignored)
 
 Method: one union query over the declared bbox with `out center meta`.
 Ways and relations are reduced to their mapped centre point, and the panel

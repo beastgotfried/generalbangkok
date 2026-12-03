@@ -415,13 +415,46 @@ test('press-and-hold walks, a drag only looks, and the two never collide', async
   expect(afterHold.place, 'a hold must walk').not.toBe(beforeHold.place);
   expect(afterHold.yaw, 'a hold must not turn').toBe(beforeHold.yaw);
 
-  // A quick tap decides nothing: it must neither walk nor turn.
-  const beforeTap = await read();
-  await page.mouse.move(cx, cy);
-  await page.mouse.down();
-  await page.mouse.up();
-  await page.waitForTimeout(500);
-  expect(await read(), 'a tap must do nothing').toEqual(beforeTap);
+  /*
+   * A quick tap decides nothing: it must neither walk nor turn. The press has
+   * to be measurably shorter than the hold delay for the trial to mean
+   * anything, and a loaded machine can stretch a scripted down-up past it, so
+   * the duration is measured and a stretched attempt is retried rather than
+   * reported as a product failure.
+   */
+  const HOLD_DELAY_MS = 320;
+  /*
+   * Wait for the walk to stop moving before measuring it. The hold above
+   * advances the walker on animation frames, and those land in React state
+   * after the pointer is released: a baseline read too early settles during
+   * the tap and the difference gets blamed on the tap. A 1 ms press was
+   * failing this way.
+   */
+  const settled = async () => {
+    let previous: string | null = null;
+    await expect.poll(async () => {
+      const current = JSON.stringify(await read());
+      const stable = current === previous;
+      previous = current;
+      return stable;
+    }, { timeout: 8_000, intervals: [120] }).toBe(true);
+  };
+
+  let tapped = false;
+  for (let attempt = 0; attempt < 4 && !tapped; attempt += 1) {
+    await settled();
+    const beforeTap = await read();
+    await page.mouse.move(cx, cy);
+    const started = Date.now();
+    await page.mouse.down();
+    await page.mouse.up();
+    const heldFor = Date.now() - started;
+    await page.waitForTimeout(450);
+    if (heldFor >= HOLD_DELAY_MS) continue;
+    expect(await read(), `a ${heldFor} ms tap must do nothing`).toEqual(beforeTap);
+    tapped = true;
+  }
+  expect(tapped, 'no attempt produced a press shorter than the hold delay').toBe(true);
 });
 
 test('a two-finger slide pans the plan without disturbing the study', async ({ page }) => {
@@ -487,10 +520,18 @@ test('the neighbourhood lens states walking access and follows the plot', async 
   await expect(panel).toContainText(/straight-line distance/i);
   await expect(panel).toContainText(/4\.8 km\/h/);
 
-  // No university is mapped in the Silom bbox: the row stays and says so.
-  const university = panel.locator('.neighbourhood-row[data-category="university"]');
-  await expect(university).toContainText(/none within the mapped area/i);
-  await expect(university).not.toHaveAttribute('data-distance');
+  // The station a reader on Silom Road would actually walk to. The search
+  // area once stopped short of Silom's own BTS stations, so the panel named
+  // Sam Yan 660 m off while Chong Nonsi stood at 283 m.
+  const transit = panel.locator('.neighbourhood-row[data-category="transit"]');
+  await expect(transit).toContainText(/\d+\s*m/);
+  expect(Number(await transit.getAttribute('data-distance'))).toBeLessThan(400);
+
+  // Every category keeps its row whether or not anything is mapped, so a
+  // reader can tell "nothing here" from "we forgot to look".
+  for (const category of ['transit', 'park', 'school', 'university', 'health', 'market']) {
+    await expect(panel.locator(`.neighbourhood-row[data-category="${category}"]`)).toBeVisible();
+  }
 
   const distanceByCategory = async () => {
     const values: Record<string, string> = {};
@@ -506,7 +547,6 @@ test('the neighbourhood lens states walking access and follows the plot', async 
   await expect(page.locator('.map-status')).toContainText('Model updated');
   const after = await distanceByCategory();
   expect(after, 'moving the plot must move the walking distances').not.toEqual(before);
-  expect(after.university).toBe('');
   expect(after.transit).toMatch(/^\d+$/);
 
   await panel.scrollIntoViewIfNeeded();

@@ -306,8 +306,13 @@ const WHEEL_PX_PER_LINE = 30;
  * also set off walking. A press only becomes a walk once it has stayed inside
  * the slop for the delay; moving further than the slop first commits the
  * gesture to turning, and the two can never run at once.
+ *
+ * 320 ms rather than something twitchier: at 260 ms an ordinary slightly slow
+ * click started walking, which is the wrong answer to a click. It wants to be
+ * long enough that a deliberate hold is unambiguous and short enough that the
+ * hold still feels immediate.
  */
-const HOLD_DELAY_MS = 260;
+const HOLD_DELAY_MS = 320;
 const HOLD_SLOP_PX = 6;
 /** Walking speed while held. A pace is too slow to cross a block to look at. */
 const HOLD_SPEED_M_PER_S = 18;

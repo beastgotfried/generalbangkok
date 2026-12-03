@@ -124,7 +124,7 @@ export function NeighbourhoodPanel({ plot, origin, layer = silomAmenities }: Nei
           : <span className="neighbourhood-empty">{EMPTY_STATE_TEXT}</span>}
       </li>)}
     </ul>
-    <p className="neighbourhood-note">Straight-line distance from the study&apos;s midpoint to each mapped point, not a routed walk. Walking time assumes a steady {number(WALK_PACE_KMH, 1)} km/h pace ({METRES_PER_MINUTE} m per minute). Only amenities mapped inside the study area count.</p>
+    <p className="neighbourhood-note">Straight-line distance from the study&apos;s midpoint to each mapped point, not a routed walk. Walking time assumes a steady {number(WALK_PACE_KMH, 1)} km/h pace ({METRES_PER_MINUTE} m per minute). Amenities are searched about 1.2 km beyond the study area, because the nearest one is often outside it.</p>
     <p className="neighbourhood-source">Amenity points © OpenStreetMap contributors · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">ODbL 1.0</a></p>
   </section>;
 }

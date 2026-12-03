@@ -119,18 +119,36 @@ describe('silomAmenities fixture', () => {
     }
   });
 
-  it('reports category honesty for the default Silom study', () => {
-    // No university is mapped inside this bbox, so the row must show the
-    // empty state rather than inventing a figure.
-    const university = silomAmenities.points.filter(point => point.category === 'university');
-    expect(university).toHaveLength(0);
+  it('shows the empty state for a category with nothing mapped', () => {
+    /*
+     * Asserted against an empty input rather than against whichever category
+     * happens to be unmapped. The original version used universities, which
+     * were absent only because the search bbox was too narrow; widening it to
+     * find the real nearest station populated them and broke a test that was
+     * never about universities.
+     */
+    const rows = neighbourhoodRows(
+      siteContext.presets[0]!.ring,
+      siteContext.origin,
+      [],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.nearest, row.category).toBeNull();
+      expect(row.distanceM, row.category).toBeNull();
+    }
+  });
+
+  it('finds the station a reader on Silom Road would actually walk to', () => {
+    // The search area used to stop short of Silom Road's own BTS stations, so
+    // the panel named Sam Yan 660 m away while Chong Nonsi sat at 283 m.
     const rows = neighbourhoodRows(
       siteContext.presets[0]!.ring,
       siteContext.origin,
       silomAmenities.points,
     );
-    const row = rows.find(candidate => candidate.category === 'university');
-    expect(row?.nearest).toBeNull();
-    expect(row?.distanceM).toBeNull();
+    const transit = rows.find(row => row.category === 'transit');
+    expect(transit?.nearest).not.toBeNull();
+    expect(transit!.distanceM!).toBeLessThan(400);
   });
 });

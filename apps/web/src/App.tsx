@@ -12,6 +12,7 @@ import { PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy } from './storage';
 import { number, quantity } from './format';
+import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
@@ -60,6 +61,29 @@ function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; inde
     <span className="scheme-area">{number(scheme.metrics.grossFloorAreaM2)} <small>m² GFA</small></span>
     <span className="scheme-meta">{scheme.metrics.floors} floors <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
   </button>;
+}
+
+/**
+ * The ledger is how a reader checks the headline, so its column has to add up
+ * to the headline exactly. Rounding each row on its own did not: the shipped
+ * default showed rows summing to 11,338.6 beneath a total of 11,338.8, beneath
+ * a headline of 11,339. All three are now the same number.
+ */
+function FloorLedger({ scheme }: { scheme: Scheme }) {
+  const areas = allocateRounded(scheme.floors.map(floor => floor.areaM2), 0);
+  const total = areas.reduce((sum, area) => sum + area, 0);
+  return <details className="floor-ledger">
+    <summary>Floor area ledger <span>{scheme.floors.length} floors</span></summary>
+    <table>
+      <thead><tr><th>Floor</th><th>Elevation</th><th>Area</th></tr></thead>
+      <tbody>{scheme.floors.map((floor, index) => <tr key={floor.level}>
+        <td>{floor.level}</td><td>{number(floor.elevationM, 1)} m</td><td>{number(areas[index] ?? 0)} m²</td>
+      </tr>)}</tbody>
+      <tfoot><tr><th colSpan={2}>Total GFA</th><td>{number(total)} m²</td></tr></tfoot>
+    </table>
+    <small>Each floor is rounded to the nearest square metre and the rounding is
+    balanced across floors, so the column equals the total exactly.</small>
+  </details>;
 }
 
 function exportAssessment(scenario: Scenario, assessment: Assessment, siteContext: SiteContext) {
@@ -228,7 +252,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           </div>}
           <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{failCount > 0 ? ` · ${failCount} fail` : ''}</span></div>
           <div className="findings">{findings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
-          {scheme && <details className="floor-ledger"><summary>Floor area ledger <span>{scheme.floors.length} floors</span></summary><table><thead><tr><th>Floor</th><th>Elevation</th><th>Area</th></tr></thead><tbody>{scheme.floors.map(floor => <tr key={floor.level}><td>{floor.level}</td><td>{number(floor.elevationM, 1)} m</td><td>{number(floor.areaM2, 1)} m²</td></tr>)}</tbody><tfoot><tr><th colSpan={2}>Total GFA</th><td>{number(scheme.metrics.grossFloorAreaM2, 1)} m²</td></tr></tfoot></table></details>}
+          {scheme && <FloorLedger scheme={scheme} />}
           {!!assessment?.warnings.length && <details className="assessment-warnings"><summary><InfoIcon />Assumptions and limitations</summary><ul>{assessment.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
         </> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>The model separates mapped context, study assumptions, and the reference rules.</p></div>
           <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · context snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Most heights and display widths are estimated. Existing buildings remain visible in both views; the study does not imply demolition. Mapped widths do not establish legal road reserves.</p></div></div>

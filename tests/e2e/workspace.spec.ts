@@ -84,3 +84,21 @@ test('the product stays scoped to the Silom context', async ({ page }) => {
   await expect(page.getByText('Silom study area · synthetic boundaries, unverified zoning')).toBeVisible();
   await expect(page.getByLabel('Context dataset')).toHaveCount(0);
 });
+
+test('the floor ledger column equals the headline it explains', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  // Keep decimal points: stripping them turns "1620.8" into 16208 and the
+  // assertion would fail for the wrong reason.
+  const value = (text: string) => Number(text.replace(/[^\d.]/g, ''));
+  const headline = value((await page.locator('.gfa-total strong').textContent())!);
+
+  await page.locator('.floor-ledger summary').click();
+  const rows = await page.locator('.floor-ledger tbody tr td:last-child').allTextContents();
+  const total = value((await page.locator('.floor-ledger tfoot td').textContent())!);
+  const summed = Number(rows.reduce((sum, cell) => sum + value(cell), 0).toFixed(6));
+
+  // A ledger exists so a reader can check the headline. All three must agree.
+  expect(summed, `rows ${rows.join(' + ')}`).toBe(total);
+  expect(total).toBe(headline);
+});

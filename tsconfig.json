@@ -15,5 +15,6 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["apps", "packages", "scripts", "tests", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["apps", "packages", "scripts", "tests", "vitest.config.ts", "playwright.config.ts"],
+  "exclude": ["tests/qa"]
 }

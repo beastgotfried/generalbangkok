@@ -312,3 +312,4 @@ svg { flex-shrink: 0; }
 .street-hud strong { font-size: 12px; color: #e3ece3; }
 .street-hud span { font-size: 9px; color: #9fb3af; }
 .mini-map-walker { fill: #ffd98a; stroke: #2a2112; stroke-width: 0.8; }
+.finding.informational .finding-label { background: #253238; color: #a9bdc0; border-color: #3a4d53; }

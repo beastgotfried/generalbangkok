@@ -39,10 +39,13 @@ function SourceLink({ source }: { source: SourceReference }) {
 }
 
 function FindingRow({ finding, sources }: { finding: Finding; sources: SourceReference[] }) {
-  const Icon = finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
-  const measurement = finding.id === 'plot-validity' && finding.status === 'fail' ? 'Invalid boundary' : finding.status === 'unknown' ? 'Needs verification' : finding.limit === null ? quantity(finding.measured, finding.unit) : `${quantity(finding.measured, finding.unit)} ${finding.relation === 'at-least' ? '≥' : finding.relation === 'at-most' ? '≤' : '·'} ${quantity(finding.limit, finding.unit)}`;
-  return <details className={`finding ${finding.status}`}>
-    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
+  const Icon = finding.relation === 'informational' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
+  // An informational row states what the model applied; it is not a test, so it
+  // must not be dressed as a comparison or labelled a pass.
+  const informational = finding.relation === 'informational';
+  const measurement = finding.id === 'plot-validity' && finding.status === 'fail' ? 'Invalid boundary' : finding.status === 'unknown' ? 'Needs verification' : informational || finding.limit === null ? quantity(finding.measured, finding.unit) : `${quantity(finding.measured, finding.unit)} ${finding.relation === 'at-least' ? '≥' : '≤'} ${quantity(finding.limit, finding.unit)}`;
+  return <details className={`finding ${informational ? 'informational' : finding.status}`}>
+    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{informational ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
       {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? id}</span>; })}
     </div>
@@ -129,7 +132,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
   const unsortedFindings = scheme ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])] : assessment?.findings ?? [];
   const findings = [...unsortedFindings].sort((a, b) => Number(a.status === 'pass') - Number(b.status === 'pass'));
-  const passCount = findings.filter(f => f.status === 'pass').length;
+  const passCount = findings.filter(f => f.status === 'pass' && f.relation !== 'informational').length;
   const failCount = findings.filter(f => f.status === 'fail').length;
 
   return <div className="app-shell">
@@ -201,7 +204,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
             : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} drawing={drawing} onFinishDrawing={() => setDrawing(false)} onPlotChange={updatePlot} />}
         </div>
-        {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Tan: existing buildings inside the study boundary. The model keeps them and never assumes demolition.</small></div>}
+        {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
         <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null} />
         <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}

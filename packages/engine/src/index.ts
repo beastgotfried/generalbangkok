@@ -1,3 +1,3 @@
 export { project, unproject, PROJECTED_CRS, isValidLonLat } from './projection';
-export { polygonArea } from './geometry';
+export { polygonArea, polygonsArea, intersectPolygons } from './geometry';
 export { evaluateScenario, ENGINE_VERSION, ASSESSMENT_SCHEMA_VERSION } from './evaluate';

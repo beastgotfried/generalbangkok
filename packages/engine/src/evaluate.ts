@@ -487,9 +487,8 @@ function metricsSatisfy(
   if (highRiseTriggered) {
     if (!highRiseBase) return false;
     if (!atLeast(config.roadWidthM, config.highRiseMinimumRoadWidthM)) return false;
-    if (!atLeast(Math.max(config.sideSetbackM, config.highRiseSetbackM), config.highRiseSetbackM)) {
-      return false;
-    }
+    // The all-round setback is applied as max(side, highRise), so testing it
+    // against highRiseSetbackM can never fail. The guard it replaced was dead.
   }
   return true;
 }
@@ -874,14 +873,15 @@ function schemeFindings(
       makeFinding(
         'high-rise-setback',
         'High-rise all-round setback',
-        highRiseBase && atLeast(Math.max(config.sideSetbackM, config.highRiseSetbackM), config.highRiseSetbackM)
-          ? 'pass'
-          : 'fail',
+        highRiseBase ? 'pass' : 'fail',
         Math.max(config.sideSetbackM, config.highRiseSetbackM),
         config.highRiseSetbackM,
         'm',
-        'at-least',
-        `The high-rise base applies ${format(Math.max(config.sideSetbackM, config.highRiseSetbackM), 2)} m all-round from land boundaries, including the configured high-rise setback of ${format(config.highRiseSetbackM, 2)} m.`,
+        // Informational, not a test. The engine applies max(side, highRise), so
+        // comparing that against highRiseSetbackM is true by construction and
+        // reporting it as a passed check claimed verification that never ran.
+        'informational',
+        `The high-rise base applies ${format(Math.max(config.sideSetbackM, config.highRiseSetbackM), 2)} m all-round from land boundaries, including the configured high-rise setback of ${format(config.highRiseSetbackM, 2)} m. The engine applies the larger of the two setbacks, so this states what was applied rather than testing it.`,
         highRiseSources,
       ),
       makeFinding(
@@ -1419,7 +1419,9 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     makeFinding(
       'max-gfa',
       'Coupled FAR/OSR GFA budget',
-      'pass',
+      // Was hard-coded to pass while declaring an at-most relation against a
+      // real limit, so it asserted a comparison it never made.
+      atMost(maxGfaM2, scenario.rules.farMax * plotAreaM2) ? 'pass' : 'fail',
       maxGfaM2,
       scenario.rules.farMax * plotAreaM2,
       'm²',

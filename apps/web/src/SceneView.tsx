@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { project, unproject } from '@sitelens/engine';
+import { intersectPolygons, polygonsArea, project, unproject } from '@sitelens/engine';
 import type { Assessment, FloorPlate, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
 import { buildEnvelopeOutline, buildMassingGeometry, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
 import {
@@ -35,19 +35,40 @@ function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: 
   const buildings = useMemo(() => mergeAndDispose(footprints.map(extrude)), [footprints]);
 
   /*
-   * Buildings that fall inside the study boundary, drawn again on top in their
-   * own colour. The study is a hypothetical redevelopment and the model never
-   * assumes demolition, so an existing building standing in the proposal is a
-   * conflict for the user to resolve. Rendering it identically to untouched
-   * context made that read as the massing clipping through scenery.
+   * A building mostly inside the boundary is not a conflict, it is the thing
+   * being replaced: you cannot redevelop a plot without removing what stands on
+   * it. Drawing those as solid brown masses buried the proposal in its own
+   * demolition and made every example look broken. They are drawn as a ground
+   * outline instead, so what is there now is still legible without competing
+   * with what is proposed.
    *
-   * polygonOffset lets the overlay win the depth test against the identical
-   * geometry in the base mesh instead of z-fighting with it.
+   * A building only clipped by the boundary is a genuine conflict, because the
+   * study is taking part of someone else's land. Those stay solid and marked.
    */
-  const overlapping = useMemo(
-    () => mergeAndDispose(footprints.filter(f => polygonsOverlap(f.outer, plot)).map(extrude)),
-    [footprints, plot],
-  );
+  const { conflicting, replacedOutline } = useMemo(() => {
+    const plotPolygon = [{ outer: plot, holes: [] }];
+    const conflicts: THREE.BufferGeometry[] = [];
+    const outlines: number[] = [];
+    for (const footprint of footprints) {
+      if (!polygonsOverlap(footprint.outer, plot)) continue;
+      const own = Math.abs(polygonsArea([{ outer: footprint.outer, holes: footprint.holes }]));
+      const shared = own > 0
+        ? Math.abs(polygonsArea(intersectPolygons([{ outer: footprint.outer, holes: [] }], plotPolygon)))
+        : 0;
+      if (own > 0 && shared / own >= REPLACED_FRACTION) {
+        for (let index = 0; index < footprint.outer.length; index += 1) {
+          const a = footprint.outer[index]!;
+          const b = footprint.outer[(index + 1) % footprint.outer.length]!;
+          outlines.push(a.x, 0.14, -a.y, b.x, 0.14, -b.y);
+        }
+      } else {
+        conflicts.push(extrude(footprint));
+      }
+    }
+    const outline = new THREE.BufferGeometry();
+    outline.setAttribute('position', new THREE.Float32BufferAttribute(outlines, 3));
+    return { conflicting: mergeAndDispose(conflicts), replacedOutline: outline };
+  }, [footprints, plot]);
   const roads = useMemo(() => {
     const positions: number[] = [];
     for (const road of context.roads) {
@@ -71,7 +92,8 @@ function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: 
     return geometry;
   }, [context, origin]);
   useEffect(() => () => buildings.dispose(), [buildings]);
-  useEffect(() => () => overlapping.dispose(), [overlapping]);
+  useEffect(() => () => conflicting.dispose(), [conflicting]);
+  useEffect(() => () => replacedOutline.dispose(), [replacedOutline]);
   useEffect(() => () => roads.dispose(), [roads]);
   return <>
     {/*
@@ -84,12 +106,15 @@ function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: 
     <mesh geometry={buildings} renderOrder={0}>
       <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading />
     </mesh>
-    <mesh geometry={overlapping} renderOrder={0}>
+    <mesh geometry={conflicting} renderOrder={0}>
       <meshStandardMaterial
         color="#8a7a63" roughness={0.9} flatShading
         polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}
       />
     </mesh>
+    <lineSegments geometry={replacedOutline} renderOrder={1}>
+      <lineBasicMaterial color="#9a8f7a" transparent opacity={0.65} depthWrite={false} />
+    </lineSegments>
     <mesh geometry={roads} renderOrder={0}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
   </>;
 }
@@ -223,6 +248,8 @@ const STRIDE_M = 22;
 const TURN_RAD = Math.PI / 12;
 /** How far back along the street to stand so the study fits in the frame. */
 const VIEWING_DISTANCE_M = 45;
+/** At or above this share inside the boundary, a building is being replaced. */
+const REPLACED_FRACTION = 0.6;
 
 export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk }: SceneViewProps) {
   const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);

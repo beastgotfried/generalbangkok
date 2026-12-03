@@ -292,6 +292,14 @@ const TURN_RAD = Math.PI / 12;
 const VIEWING_DISTANCE_M = 45;
 /** How far a drag of one pixel turns the view, radians. */
 const DRAG_RAD_PER_PX = 0.0045;
+/*
+ * How far one pixel of trackpad slide walks, metres. A two-finger sweep is a
+ * few hundred pixels, so this makes one sweep about two paces: the walk stays
+ * a stroll, and the trackpad's momentum coast covers a pace or two at most.
+ */
+const WHEEL_M_PER_PX = 0.04;
+/** Mouse wheels report lines, trackpads report pixels; one line is this many pixels. */
+const WHEEL_PX_PER_LINE = 30;
 
 function insideAnyBuilding(point: Point2, footprints: readonly Footprint[]): boolean {
   return footprints.some(footprint => pointInRing(point, footprint.outer));
@@ -414,6 +422,36 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     if (mode !== 'street') return;
     surfaceRef.current?.focus({ preventScroll: true });
   }, [mode]);
+  /*
+   * A two-finger trackpad slide reaches the page as wheel events, and in
+   * Street mode those were dead: traversal was keyboard-only, so a reader on
+   * a laptop had to step pixel by pixel with the arrows instead of walking.
+   * The vertical slide advances along the street and the horizontal slide
+   * turns, both with no click at all, which is the "hover" the trackpad
+   * gives. Pinch gestures arrive with ctrl held and are left to the browser,
+   * because eye-level walking has no zoom to give them.
+   */
+  useEffect(() => {
+    if (mode !== 'street') return;
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || !graph) return;
+      event.preventDefault();
+      const perPixel = event.deltaMode === 1 ? WHEEL_PX_PER_LINE : 1;
+      const strides = event.shiftKey ? STRIDE_M / STEP_M : 1;
+      const metres = -event.deltaY * perPixel * WHEEL_M_PER_PX * strides;
+      const turn = -event.deltaX * perPixel * DRAG_RAD_PER_PX;
+      setWalk(current => (current ? {
+        position: metres ? advance(graph, current.position, metres, current.yaw) : current.position,
+        yaw: turn ? current.yaw + turn : current.yaw,
+      } : current));
+    };
+    // React attaches wheel as a passive listener, where preventDefault is
+    // ignored; native registration keeps the page from scrolling mid-slide.
+    surface.addEventListener('wheel', onWheel, { passive: false });
+    return () => surface.removeEventListener('wheel', onWheel);
+  }, [mode, graph]);
 
   const dragFrom = useRef<{ x: number; yaw: number } | null>(null);
   const streetDrag = mode === 'street' && walk ? {
@@ -439,7 +477,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}
     tabIndex={mode === 'street' ? 0 : undefined}
     role={mode === 'street' ? 'application' : undefined}
-    aria-label={mode === 'street' ? 'Street view. Arrow keys or WASD to walk and turn.' : undefined}
+    aria-label={mode === 'street' ? 'Street view. Slide with two fingers or use the arrow keys to walk and turn.' : undefined}
     style={mode === 'street' ? { cursor: 'grab', touchAction: 'none' } : undefined}
     {...streetDrag}
   >
@@ -494,7 +532,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     </Canvas>
     {mode === 'street' && <div className="street-hud">
       <strong>{walkStreet ?? 'Off the mapped network'}</strong>
-      <span>Arrow keys or WASD to walk and turn · hold shift to stride</span>
+      <span>Two-finger slide to walk and turn · keys step · shift strides</span>
     </div>}
     <p className="sr-only">Silom massing preview.{mode === 'street' && walkStreet ? ` Standing on ${walkStreet} at eye height.` : ''} {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
     {contextLost && <div className="scene-fallback scene-loss" role="status">

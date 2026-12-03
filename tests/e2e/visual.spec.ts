@@ -289,3 +289,37 @@ test('the shortfall note does not contradict the concept card beside it', async 
   }
   await page.locator('.audit-pane').screenshot({ path: '.artifacts/22-shortfall-agrees.png' });
 });
+
+test('a two-finger trackpad slide walks and turns the street scene', async ({ page }) => {
+  // Street traversal was keyboard-only, so a reader at a laptop had no way to
+  // walk without the arrows. Two-finger trackpad motion arrives in the page
+  // as wheel events; the vertical slide must advance along the street and the
+  // horizontal slide must turn in place, leaving the keyboard untouched.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Street' }).click();
+  const walker = page.locator('.mini-map-walker');
+  await expect(walker).toBeVisible();
+  await expect(page.locator('.street-hud')).toContainText('Two-finger slide');
+
+  const transform = () => walker.getAttribute('transform');
+  const parse = (value: string | null) => {
+    const match = value?.match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/);
+    return match ? { place: [Number(match[1]), Number(match[2])], yaw: Number(match[3]) } : null;
+  };
+  const surface = page.locator('.scene-surface');
+  const box = (await surface.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+  const before = parse(await transform())!;
+  await page.mouse.wheel(0, -320);
+  await expect.poll(async () => (await transform()) !== null && parse(await transform())?.place.join(',') !== before.place.join(',')).toBe(true);
+  const walked = parse(await transform())!;
+  // Walking carries the heading; the trackpad slide turns separately.
+  expect(walked.yaw).toBeCloseTo(before.yaw, 6);
+
+  await page.mouse.wheel(240, 0);
+  await expect.poll(async () => parse(await transform())?.yaw !== walked.yaw).toBe(true);
+  const turned = parse(await transform())!;
+  expect(turned.place.join(',')).toBe(walked.place.join(','));
+});

@@ -360,7 +360,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
           </div>}
-          <div className="map-caption"><span>{view === 'street' ? 'Arrow keys or WASD to walk · shift to stride' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
+          <div className="map-caption"><span>{view === 'street' ? 'Two-finger slide to walk and turn · shift to stride' : view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
         </div>
       </section>
 

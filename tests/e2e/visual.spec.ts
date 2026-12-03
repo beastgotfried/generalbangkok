@@ -354,7 +354,7 @@ test('a two-finger trackpad slide walks and turns the street scene', async ({ pa
   await page.getByRole('button', { name: 'Street' }).click();
   const walker = page.locator('.mini-map-walker');
   await expect(walker).toBeVisible();
-  await expect(page.locator('.street-hud')).toContainText('Two-finger slide');
+  await expect(page.locator('.street-hud')).toContainText(/two-finger slide/i);
 
   const transform = () => walker.getAttribute('transform');
   const parse = (value: string | null) => {
@@ -376,4 +376,69 @@ test('a two-finger trackpad slide walks and turns the street scene', async ({ pa
   await expect.poll(async () => parse(await transform())?.yaw !== walked.yaw).toBe(true);
   const turned = parse(await transform())!;
   expect(turned.place.join(',')).toBe(walked.place.join(','));
+});
+
+test('press-and-hold walks, a drag only looks, and the two never collide', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Street' }).click();
+  const walker = page.locator('.mini-map-walker');
+  await expect(walker).toBeVisible();
+  const read = async () => {
+    const t = await walker.getAttribute('transform');
+    const place = t?.match(/translate\(([-\d.]+) ([-\d.]+)\)/)?.slice(1, 3).join(',') ?? '';
+    const yaw = t?.match(/rotate\(([-\d.]+)\)/)?.[1] ?? '';
+    return { place, yaw };
+  };
+
+  const surface = page.locator('.scene-surface');
+  const box = (await surface.boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+
+  // A drag must turn the view and must not move the walker a single step.
+  const beforeDrag = await read();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 160, cy, { steps: 10 });
+  await page.mouse.up();
+  const afterDrag = await read();
+  expect(afterDrag.yaw, 'a drag must turn').not.toBe(beforeDrag.yaw);
+  expect(afterDrag.place, 'a drag must not walk').toBe(beforeDrag.place);
+
+  // A press held in place must walk forward and must not turn.
+  const beforeHold = await read();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  const afterHold = await read();
+  expect(afterHold.place, 'a hold must walk').not.toBe(beforeHold.place);
+  expect(afterHold.yaw, 'a hold must not turn').toBe(beforeHold.yaw);
+
+  // A quick tap decides nothing: it must neither walk nor turn.
+  const beforeTap = await read();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  expect(await read(), 'a tap must do nothing').toEqual(beforeTap);
+});
+
+test('a two-finger slide pans the plan without disturbing the study', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan' }).click();
+  const svg = page.locator('.plan-view > svg');
+  await expect(svg).toBeVisible();
+
+  const plotArea = await page.locator('.plot-metrics strong').first().textContent();
+  const before = await svg.getAttribute('viewBox');
+  const box = (await svg.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(120, 90);
+  await expect.poll(async () => await svg.getAttribute('viewBox')).not.toBe(before);
+
+  // Panning is a view change only: the study must be untouched.
+  expect(await page.locator('.plot-metrics strong').first().textContent()).toBe(plotArea);
+  await expect(page.locator('.map-status')).toContainText('Model updated');
 });

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArrowUUpLeftIcon, CheckIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { project, unproject } from '@sitelens/engine';
 import type { Assessment, LonLat, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
@@ -7,6 +7,8 @@ const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 
 
 /** Metres per scale-bar segment, longest first; the widest that fits is used. */
 const SCALE_STEPS_M = [100, 50, 20, 10, 5];
+/** Mouse wheels report lines, trackpads report pixels; one line is this many pixels. */
+const WHEEL_PX_PER_LINE = 30;
 /** The most vertices a drawn boundary may carry. */
 const MAX_VERTICES = 64;
 
@@ -19,6 +21,15 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
   const moved = useRef(false);
   const [draft, setDraft] = useState<Point2[]>([]);
   const [zoom, setZoom] = useState(1);
+  /*
+   * Panning the plan. The centre is deliberately fixed so a vertex drag does
+   * not move the viewport under the hand, so the pan is a separate offset.
+   * It rides the wheel channel, which a trackpad drives with two fingers and
+   * a mouse with its wheel: the pointer channel is already spoken for by
+   * vertex dragging and by click-to-add while drawing, so putting pan there
+   * would have collided with both.
+   */
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const plot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
   // Keep the viewport fixed while a vertex moves; resetting the preset remounts this view.
   const [center] = useState(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }));
@@ -40,6 +51,25 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
     setDraft([]); onFinishDrawing();
   };
   const road = [project(scenario.road.a, scenario.origin), project(scenario.road.b, scenario.origin)];
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      // Pinch-zoom arrives as ctrl+wheel; leave it to the zoom buttons.
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      const perPixel = event.deltaMode === 1 ? WHEEL_PX_PER_LINE : 1;
+      const metresPerPixel = (350 / zoom) / (element.clientWidth || 1);
+      setPan(current => ({
+        x: current.x + event.deltaX * perPixel * metresPerPixel,
+        y: current.y + event.deltaY * perPixel * metresPerPixel,
+      }));
+    };
+    // React's synthetic wheel is passive, so preventDefault would be ignored
+    // and the page would scroll while the plan panned.
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, [zoom]);
   /*
    * Distinct plate outlines only. A 30-storey scheme stacks 30 plates, and
    * drawing every one of them in plan lays identical rings on top of each
@@ -64,7 +94,7 @@ export function PlanView({ context, scenario, assessment, scheme, drawing, onFin
   const scaleM = SCALE_STEPS_M.find(step => step <= 170 / zoom) ?? SCALE_STEPS_M[SCALE_STEPS_M.length - 1]!;
   return <div className={`plan-view ${drawing ? 'is-drawing' : ''}`}>
     <svg ref={svg} role="img" tabIndex={0} data-plates={plates.length} aria-label={drawing ? 'Draw a study boundary: click to add points, Enter to finish, Backspace to undo, Escape to cancel.' : 'Site plan. Drag a numbered boundary vertex, or use the coordinate editor below the study settings.'}
-      viewBox={`${center.x - 175 / zoom} ${-center.y - 145 / zoom} ${350 / zoom} ${290 / zoom}`}
+      viewBox={`${center.x + pan.x - 175 / zoom} ${-center.y + pan.y - 145 / zoom} ${350 / zoom} ${290 / zoom}`}
       onPointerMove={event => {
         if (dragging.current === null) return;
         const point = toPoint(event);

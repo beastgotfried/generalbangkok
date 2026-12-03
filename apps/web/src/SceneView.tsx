@@ -300,6 +300,17 @@ const DRAG_RAD_PER_PX = 0.0045;
 const WHEEL_M_PER_PX = 0.04;
 /** Mouse wheels report lines, trackpads report pixels; one line is this many pixels. */
 const WHEEL_PX_PER_LINE = 30;
+/*
+ * Press-and-hold walks forward, and a drag turns. Both begin with one finger
+ * down, so they have to be told apart or every attempt to look around would
+ * also set off walking. A press only becomes a walk once it has stayed inside
+ * the slop for the delay; moving further than the slop first commits the
+ * gesture to turning, and the two can never run at once.
+ */
+const HOLD_DELAY_MS = 260;
+const HOLD_SLOP_PX = 6;
+/** Walking speed while held. A pace is too slow to cross a block to look at. */
+const HOLD_SPEED_M_PER_S = 18;
 
 function insideAnyBuilding(point: Point2, footprints: readonly Footprint[]): boolean {
   return footprints.some(footprint => pointInRing(point, footprint.outer));
@@ -453,22 +464,69 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     return () => surface.removeEventListener('wheel', onWheel);
   }, [mode, graph]);
 
-  const dragFrom = useRef<{ x: number; yaw: number } | null>(null);
-  const streetDrag = mode === 'street' && walk ? {
+  /*
+   * One pointer, two gestures, decided once per press and never shared:
+   * 'turning' after the finger leaves the slop, 'walking' after it has stayed
+   * inside the slop for the delay. Until one of those happens the gesture is
+   * undecided and does nothing, which is what stops a look-around from also
+   * setting off a walk.
+   */
+  const gesture = useRef<{
+    x: number; yaw: number; mode: 'undecided' | 'turning' | 'walking';
+    timer: number; frame: number; last: number;
+  } | null>(null);
+
+  const endGesture = () => {
+    const current = gesture.current;
+    if (!current) return;
+    window.clearTimeout(current.timer);
+    cancelAnimationFrame(current.frame);
+    gesture.current = null;
+  };
+  useEffect(() => endGesture, [mode]);
+
+  const streetDrag = mode === 'street' && walk && graph ? {
     onPointerDown: (event: ReactPointerEvent) => {
-      dragFrom.current = { x: event.clientX, yaw: walk.yaw };
+      endGesture();
+      const step = (now: number) => {
+        const state = gesture.current;
+        if (!state || state.mode !== 'walking') return;
+        const seconds = Math.min(0.1, (now - state.last) / 1000);
+        state.last = now;
+        setWalk(current => (current ? {
+          ...current,
+          position: advance(graph, current.position, HOLD_SPEED_M_PER_S * seconds, current.yaw),
+        } : current));
+        state.frame = requestAnimationFrame(step);
+      };
+      const timer = window.setTimeout(() => {
+        const state = gesture.current;
+        if (!state || state.mode !== 'undecided') return;
+        state.mode = 'walking';
+        state.last = performance.now();
+        state.frame = requestAnimationFrame(step);
+      }, HOLD_DELAY_MS);
+      gesture.current = { x: event.clientX, yaw: walk.yaw, mode: 'undecided', timer, frame: 0, last: 0 };
       (event.target as Element).setPointerCapture?.(event.pointerId);
     },
     onPointerMove: (event: ReactPointerEvent) => {
-      const from = dragFrom.current;
-      if (!from) return;
-      const yaw = from.yaw - (event.clientX - from.x) * DRAG_RAD_PER_PX;
+      const state = gesture.current;
+      if (!state) return;
+      const travelled = event.clientX - state.x;
+      if (state.mode === 'undecided') {
+        if (Math.abs(travelled) < HOLD_SLOP_PX) return;
+        state.mode = 'turning';
+        window.clearTimeout(state.timer);
+      }
+      if (state.mode !== 'turning') return;
+      const yaw = state.yaw - travelled * DRAG_RAD_PER_PX;
       setWalk(current => (current ? { ...current, yaw } : current));
     },
     onPointerUp: (event: ReactPointerEvent) => {
-      dragFrom.current = null;
+      endGesture();
       (event.target as Element).releasePointerCapture?.(event.pointerId);
     },
+    onPointerCancel: () => endGesture(),
   } : {};
 
   return <div
@@ -477,7 +535,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}
     tabIndex={mode === 'street' ? 0 : undefined}
     role={mode === 'street' ? 'application' : undefined}
-    aria-label={mode === 'street' ? 'Street view. Slide with two fingers or use the arrow keys to walk and turn.' : undefined}
+    aria-label={mode === 'street' ? 'Street view. Press and hold to walk forward, drag to look around, slide with two fingers, or use the arrow keys to walk and turn.' : undefined}
     style={mode === 'street' ? { cursor: 'grab', touchAction: 'none' } : undefined}
     {...streetDrag}
   >
@@ -532,7 +590,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
     </Canvas>
     {mode === 'street' && <div className="street-hud">
       <strong>{walkStreet ?? 'Off the mapped network'}</strong>
-      <span>Two-finger slide to walk and turn · keys step · shift strides</span>
+      <span>Press and hold to walk · drag to look · two-finger slide to walk and turn · arrows step</span>
     </div>}
     <p className="sr-only">Silom massing preview.{mode === 'street' && walkStreet ? ` Standing on ${walkStreet} at eye height.` : ''} {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
     {contextLost && <div className="scene-fallback scene-loss" role="status">

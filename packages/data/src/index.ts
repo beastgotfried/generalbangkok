@@ -1,2 +1,2 @@
 export { siteContext, siteContexts } from './context';
-export { referenceRules } from './rules';
+export { y9ReferenceProfile, officialZoneAreas, referenceRules, zoningFixtureMetadata } from './rules';

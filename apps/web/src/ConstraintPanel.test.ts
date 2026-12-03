@@ -36,9 +36,13 @@ describe('ConstraintPanel', () => {
     expect(html).toContain('refuses to guess');
   });
 
-  it('cites the gazette on the MRT zone and keeps the width unpublished', () => {
+  it('states the MRT zone legal basis and flags the unconfirmed citation', () => {
     const html = render(7);
-    expect(html).toContain('Royal Gazette vol. 141, special part 232 ง');
+    // The basis that was verified is asserted; the gazette volume and part
+    // were not, and the panel must say so rather than print a number that
+    // pairs volume 141 with B.E. 2565, which belongs to volume 139.
+    expect(html).toContain('MRTA Act');
+    expect(html).not.toContain('vol. 141');
     expect(html).toContain('no corridor width is published at usable resolution');
     expect(html).toContain('1:50,000');
     expect(html).toContain('https://www.mrta.co.th/en/announce1/32255');

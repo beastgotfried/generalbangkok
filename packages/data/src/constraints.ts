@@ -112,7 +112,7 @@ const supportGazette = (): ConstraintSupport => ({
   kind: 'source',
   id: 'mrt-zone-gazette-2565',
   title:
-    'Ministry of Transport announcement building-restriction safety zone along the MRT lines, 30 July 2565 B.E.; Royal Gazette vol. 141, special part 232 ง',
+    'Ministry of Transport announcement, building-restriction safety zone along the MRT network (กำหนดเขตปลอดภัยระบบรถไฟฟ้า). Gazette volume and part UNVERIFIED: the reference carried into this build pairs volume 141 with B.E. 2565, and B.E. 2565 publications sit in volume 139, so the pairing is self-inconsistent and the specific announcement could not be located. Verify at ratchakitcha.soc.go.th or against the MRTA announcement index before relying on it.',
   publisher: 'Royal Thai Government Gazette (ราชกิจจานุเบกษา)',
   note:
     'Read through SiteLens research. The corridor width could not be verified: the gazetted plan is a 1:50,000 schematic and the detailed plan is only inspectable in person at MRTA headquarters. The gazette volume and the B.E. date come from the research record and have not been re-checked against the printed gazette.',
@@ -507,7 +507,7 @@ function mrtZoneEntry(): PhysicalConstraint {
     name: 'MRT building-restriction safety zone',
     status: 'assumed',
     statement:
-      'A building-restriction safety zone runs along the MRT network: the Ministry of Transport gazetted it on 30 July 2565 B.E. (Royal Gazette vol. 141, special part 232 ง) under sections 37-38 of the MRTA Act B.E. 2543, and MRTA has set the working conditions. Building inside the zone needs MRTA consent plus an impact check; the zone is a consent step, not a ban.',
+      'A building-restriction safety zone runs along the MRT network, announced by the Ministry of Transport under sections 37-38 of the MRTA Act B.E. 2543, with MRTA setting the working conditions. Building inside the zone needs MRTA consent plus an impact check; the zone is a consent step, not a ban. The exact gazette volume and part for the announcement are not confirmed in this build and are marked so in the source record: confirm the citation, and the corridor, with MRTA.',
     consequence:
       'A plot near the MRT acquires a consent step and an impact assessment before anything is built - the kind of fact a developer should learn in screening, not in month four. Whether this plot falls inside is kept an assumption: the gazetted plan is a 1:50,000 schematic, the detailed plan is only inspectable in person at MRTA headquarters, and no corridor width is published at usable resolution. Confirm coverage with MRTA; do not read the mapped tunnel distance below as the zone.',
     support: [supportGazette(), supportMrtaZoneEntitlement(), supportMrtaConditions(), enquiryMrtaZone()],

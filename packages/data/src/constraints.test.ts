@@ -128,12 +128,16 @@ describe('physicalConstraints evidence discipline', () => {
   it('leads with the MRT zone as an assumption and states the unpublished width', () => {
     const zone = constraints.find((constraint) => constraint.id === 'mrt-building-restriction-zone');
     expect(zone?.status).toBe('assumed');
-    expect(zone?.statement).toContain('Royal Gazette');
-    expect(zone?.statement).toContain('141');
+    expect(zone?.statement).toContain('not confirmed');
+    // Not the volume number: that pairing could not be confirmed, and an
+    // unverifiable citation in a product built on traceable citation is
+    // worse than no citation at all.
+    expect(zone?.statement).toContain('MRTA Act B.E. 2543');
+    expect(zone?.statement).not.toContain('vol. 141');
     expect(zone?.consequence).toContain('1:50,000');
     expect(zone?.consequence).toContain('no corridor width is published at usable resolution');
     expect(zone?.support.some((support) => support.kind === 'enquiry')).toBe(true);
-    expect(zone?.support.find((support) => support.kind === 'source')?.title).toContain('232 ง');
+    expect(zone?.support.find((support) => support.kind === 'source')?.title).toContain('UNVERIFIED');
   });
 
   it('never derives the corridor from the measured distance', () => {

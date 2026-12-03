@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { referenceRules, siteContext } from '@sitelens/data';
+import { y9ReferenceProfile, siteContext } from '@sitelens/data';
 import type { Program, Scenario } from '@sitelens/domain';
 import { MIN_USABLE_PLATE_AREA_M2, evaluateScenario } from './evaluate';
 
+// The spike regression was calibrated on the Y.9 reference budget. The
+// published พ.5 zone now permits the taller result, so the historical
+// scenario keeps the Y.9 numbers while the official-profile behaviour is
+// covered in zone-evaluation.test.ts.
 const silomScenario = (targetFloors: number): Scenario => {
   const preset = siteContext.presets[0];
   if (!preset) throw new Error('No study preset in the context snapshot.');
@@ -21,7 +25,7 @@ const silomScenario = (targetFloors: number): Scenario => {
       targetFloors,
       coverageRatio: 0.6,
     } satisfies Program,
-    rules: { ...referenceRules },
+    rules: { ...y9ReferenceProfile },
   };
 };
 

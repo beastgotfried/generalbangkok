@@ -142,3 +142,50 @@ is not distributed in the repository.
   and entrance ways are not part of this layer.
 <!-- constraints-rail:end -->
 <!-- constraints-rail:end -->
+<!-- sitelens-zoning:bang-rak:start -->
+# Bangkok comprehensive plan 2556 zoning data notice: Silom
+
+This section applies to data/zoning/bang-rak-2556.json under data/ and the zone
+records derived from it in packages/data/src/rules.ts.
+
+## Source and license
+
+- Source: Bangkok Metropolitan Administration city planning department plan
+  service, https://cpudgiportal.bangkok.go.th/arcgis/rest/services/ข้อมูลผังเมือง_2556/MapServer, layer 0
+  ("แผนผังข้อกำหนดการใช้ประโยชน์ที่ดิน 2556"), queried with f=geojson.
+- Plan: แผนผังข้อกำหนดการใช้ประโยชน์ที่ดินตามกฎกระทรวงให้ใช้บังคับผังเมืองรวมกรุงเทพมหานคร พ.ศ. 2556 (land-use plan sheet, Bangkok comprehensive plan 2013). The plan is a legal instrument published in the
+  Royal Gazette on 2013-05-16 (vol. 130, part 41 ก). The service hosts the
+  department's machine-readable zoning polygons in EPSG:32647.
+- Service license statement: none found on the service at retrieval time.
+  No license is invented for it here. The gazette text itself is an official
+  instrument; treat the polygon geometry as the department's published data.
+- Cross-check dataset: Data: BaanScope (https://baanscope.com/data), CC BY 4.0, license CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/), retrieved for comparison of the zone FAR and OSR
+  figures only. It is aggregated project data, not polygons.
+- Retrieved: 2026-12-03T16:53:21.972Z
+- Requested bbox (EPSG:32647): 664779.0101835299, 1517722.3910578531, 665767.6918218744, 1518724.341713416
+- Bbox coverage of the study area by clipped zone polygons: 100.00%
+- Raw response SHA-256: 69302c6c64e348542adff278ad405f7a12bbfaec4948b5c49b1100a3c5195f19
+- Fixture SHA-256: 38f10daf35029b48e789f0462f77b9d6ef77d8d85ecd3eb86b6a2da109fed38c
+- Raw response cache: data/cache/arcgis-zones-fd8caeff49e7e123.json (git-ignored, not distributed)
+
+## What the fixture changes
+
+- Kept only polygons intersecting the study bbox and clipped each to the
+  bbox. Published coordinates keep EPSG:32647; no reprojection, no degree
+  areas, no Web Mercator.
+- Kept the published attribute rows (LUP_USE, LUP_ZONE, LUP_SUBZONE, LUP_FAR,
+  LUP_OSR, setback, minimum-lot and maximum-height fields). Rows the plan
+  leaves empty stay null and render as "not set by the plan rows".
+- Zone codes are shown with ASCII digits; the raw Thai-digit values remain in
+  the properties.
+- Added sitelens metadata members: source endpoint and layer, retrieval time,
+  integrity hashes, coverage, preset zone hits, and the BaanScope cross-check.
+
+## Cross-check against BaanScope
+
+- Study-plot zone codes resolved from this fixture: พ.5-6
+- Agreement at class plus FAR plus OSR level: consistent
+- BaanScope aggregates its tracked off-plan projects by use class, FAR and OSR. It publishes no polygons, so a Silom comparison is possible only at class plus FAR plus OSR level.
+
+<!-- sitelens-zoning:bang-rak:end -->

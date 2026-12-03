@@ -136,6 +136,64 @@ export interface RuleProfile {
   highRise: { thresholdM: number; minimumRoadWidthM: number; setbackM: number };
   sources: SourceReference[];
   scopeNotes: string[];
+  /**
+   * Where the zone numbers come from. An official-plan method means the engine
+   * resolves the plot against the cached published plan polygons in zoneAreas
+   * and uses the numbers of the zone that contains it, which is stronger
+   * evidence than an assumed hand-written profile.
+   */
+  zoneDetermination?: ZoneDetermination;
+  /** Published plan zone polygons, in local metres of the zoneFrame origin. */
+  zoneAreas?: readonly ZonedPlanArea[];
+  zoneFrame?: ZoneFrame;
+}
+/**
+ * One published plan zone with its official numbers. Rings are local-metre
+ * polygons relative to the declaring site origin, with holes kept explicit.
+ * The plan rows this schema cannot read (for example the raw Thai-digit
+ * strings) stay in the fixture, not here.
+ */
+export interface ZonedPlanArea {
+  /** Zone code with ASCII digits, e.g. 'พ.5-6' or 'ส.-49'. */
+  zoneCode: string;
+  /** Zone family block, e.g. 'พ.5'. */
+  familyCode: string;
+  /** Raw plan land-use code from the service row, e.g. 2000 for พ. */
+  useCode: number | null;
+  rings: Polygon2[];
+  /** LUP_FAR: permitted gross floor area divided by plot area. */
+  farMax: number;
+  /** LUP_OSR: open space as a percent of gross floor area. */
+  osrMinPercent: number;
+  /** LUP_MAX_HEIGHT in metres, or null when the plan row sets no cap. */
+  maxHeightM: number | null;
+  /** LUP_MIN_LOT_LA in square wah, or null when the row sets no minimum. */
+  minLotSqW: number | null;
+  frontSetbackM: number | null;
+  sideSetbackM: number | null;
+  backSetbackM: number | null;
+  /**
+   * Derived, not plan text: with OSR a percent of GFA, coverage cannot exceed
+   * 100 - OSR x FAR percent without breaking the open-space floor. Null when
+   * FAR is 0, because the derivation is undefined there.
+   */
+  impliedMaxCoveragePct: number | null;
+}
+export interface ZoneDetermination {
+  method: 'official-plan' | 'reference-profile';
+  /** Source ids recording where the zones were read from. */
+  sourceIds: string[];
+  /**
+   * Numbers applied only when the plot resolves to no cached zone at all.
+   * The engine must label that application as a fallback in the finding text.
+   */
+  fallback?: { zoneCode: string; farMax: number; osrMinPercent: number; absoluteHeightM: number | null };
+}
+export interface ZoneFrame {
+  /** The site origin the zoneAreas rings are measured from (EPSG:4326). */
+  origin: LonLat;
+  /** Cached fixture extent in the same local metres as zoneAreas rings. */
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
 }
 export interface Scenario {
   schemaVersion: 1;

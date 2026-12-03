@@ -600,7 +600,7 @@ test('physical constraints separate verified, assumed and unknown honestly', asy
   // The MRT zone leads, cited to the gazette, and its width stays unpublished.
   const zone = panel.locator('[data-constraint-id="mrt-building-restriction-zone"]');
   await expect(zone).toHaveClass(/assumed/);
-  await expect(zone).toContainText('Royal Gazette vol. 141, special part 232 ง');
+  await expect(zone).toContainText(/UNVERIFIED|not confirmed/);
   await expect(zone).toContainText('no corridor width is published at usable resolution');
   await expect(zone).toContainText('1:50,000');
 

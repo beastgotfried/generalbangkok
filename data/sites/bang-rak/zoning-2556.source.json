@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "slug": "bang-rak",
+    "id": "bang-rak-silom",
+    "name": "Silom"
+  },
+  "source": {
+    "endpoint": "https://cpudgiportal.bangkok.go.th/arcgis/rest/services/ข้อมูลผังเมือง_2556/MapServer",
+    "layerIndex": 0,
+    "layerName": "แผนผังข้อกำหนดการใช้ประโยชน์ที่ดิน 2556",
+    "queryUrl": "https://cpudgiportal.bangkok.go.th/arcgis/rest/services/ข้อมูลผังเมือง_2556/MapServer/0/query?where=1%3D1&geometry=664779.0101835299%2C1517722.3910578531%2C665767.6918218744%2C1518724.341713416&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=32647&f=geojson",
+    "retrievedAt": "2026-12-03T16:53:21.972Z",
+    "rawSha256": "69302c6c64e348542adff278ad405f7a12bbfaec4948b5c49b1100a3c5195f19",
+    "rawCache": "data/cache/arcgis-zones-fd8caeff49e7e123.json"
+  },
+  "coverage": {
+    "bbox4326": [
+      100.5239,
+      13.724,
+      100.5331,
+      13.733
+    ],
+    "bbox32647": [
+      664779.0101835299,
+      1517722.3910578531,
+      665767.6918218744,
+      1518724.341713416
+    ],
+    "percent": 100.00000000162935
+  },
+  "crossCheck": {
+    "studyZoneCodes": [
+      "พ.5-6"
+    ],
+    "agreementForStudyZone": "consistent",
+    "unmatched": [],
+    "scopeNote": "BaanScope aggregates its tracked off-plan projects by use class, FAR and OSR. It publishes no polygons, so a Silom comparison is possible only at class plus FAR plus OSR level."
+  },
+  "presetZoneHits": [
+    {
+      "presetId": "study-boundary",
+      "centroid4326": [
+        100.5286434,
+        13.7262692
+      ],
+      "zoneCode": "พ.5-6"
+    },
+    {
+      "presetId": "courtyard-study",
+      "centroid4326": [
+        100.5294088,
+        13.7264604
+      ],
+      "zoneCode": "พ.5-6"
+    },
+    {
+      "presetId": "compact-site",
+      "centroid4326": [
+        100.5302145,
+        13.7268819
+      ],
+      "zoneCode": "พ.5-6"
+    }
+  ],
+  "fixture": {
+    "path": "data/zoning/bang-rak-2556.json",
+    "sha256": "38f10daf35029b48e789f0462f77b9d6ef77d8d85ecd3eb86b6a2da109fed38c",
+    "bytes": 10965
+  }
+}

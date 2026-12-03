@@ -337,7 +337,18 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         </Section>
 
         <Section title="Reference constraints" icon={<StackIcon />}>
-          <div className="rule-identity"><span>{scenario.rules.zoneCode}</span><div><strong>{scenario.rules.title}</strong><small>Reference profile · zone family disputed</small></div></div>
+          {/*
+            This line used to read "Reference profile · zone family disputed",
+            which was true while the zone was a single-sourced transcription
+            and became false the moment the published plan layer resolved it.
+            It states where the zone actually came from, because that is the
+            difference between an illustration and a reading.
+          */}
+          <div className="rule-identity"><span>{scenario.rules.zoneCode}</span><div><strong>{scenario.rules.title}</strong><small>{
+            scenario.rules.zoneDetermination?.method === 'official-plan'
+              ? 'Read from the published BMA comprehensive plan layer'
+              : 'Reference profile · zone not resolved from published data'
+          }</small></div></div>
           <div className="rule-pair"><span>FAR maximum<strong>{number(scenario.rules.farMax, 1)}×</strong></span><span>OSR minimum<strong>{number(scenario.rules.osrMinPercent, 1)}%</strong></span></div>
           <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; detailed opening and use conditions remain outside this profile." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>

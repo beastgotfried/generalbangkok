@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { referenceRules } from '@sitelens/data';
+import { y9ReferenceProfile } from '@sitelens/data';
 import type { Point2, Scenario } from '@sitelens/domain';
 import { evaluateScenario } from './evaluate';
 import { polygonArea, polygonSetKey, polygonsArea, unionPolygons } from './geometry';
@@ -361,7 +361,7 @@ describe('reference profile alignment', () => {
         plotLocal: rectangle(100, 100),
         road: { widthM: 24, a: { x: -20, y: -20 }, b: { x: 120, y: -20 } },
         program: { targetFloors: 10, coverageRatio: 0.9 },
-        rules: referenceRules,
+        rules: y9ReferenceProfile,
       }),
     );
     expect(assessment.schemes.length).toBeGreaterThan(0);

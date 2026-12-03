@@ -29,6 +29,12 @@ import {
   roadSetbackFromCentrelineM,
   type RoadFrame,
 } from './road';
+import {
+  effectiveZoneNumbers,
+  frameCheck,
+  resolvePlotZone,
+  type ZoneResolution,
+} from './zone-lookup';
 
 export const ENGINE_VERSION = '0.1.0';
 export const ASSESSMENT_SCHEMA_VERSION = 1;
@@ -54,6 +60,7 @@ const SOURCE_ROAD_INPUT = 'scenario:road';
 const SOURCE_PROGRAM = 'scenario:program';
 
 const RULE_SOURCE_PLAN = 'bkk-plan-2013';
+const RULE_SOURCE_ZONE_SERVICE = 'bma-plan-2556-zone-service';
 const RULE_SOURCE_AMENDMENT = 'bkk-plan-amendment-2569';
 const RULE_SOURCE_TOWN_PLANNING_ACT = 'town-planning-act-2019';
 const RULE_SOURCE_MR33 = 'mr33';
@@ -84,6 +91,9 @@ interface ScreeningConfig {
   roadWidthM: number;
   roadSetbackFromCentrelineM: number;
   roadHeightSlope: number;
+  /** Effective zone the figures came from, for findings that must name it. */
+  zoneLabel: string;
+  zoneApplied: 'none' | 'resolved' | 'strictest' | 'fallback';
   /**
    * Which rule stopped the program short of its target floor count, in plain
    * words, or null when the target was met. A screening tool that quietly
@@ -190,7 +200,11 @@ function evidenceStatus(evidence: 'verified' | 'assumed' | 'unknown'): FindingSt
   return evidence === 'verified' ? 'pass' : 'unknown';
 }
 
-function evidenceFindings(scenario: Scenario, ruleSourceIds: readonly string[]): Finding[] {
+function evidenceFindings(
+  scenario: Scenario,
+  ruleSourceIds: readonly string[],
+  zoneNarration: { status: FindingStatus; explanation: string } | null = null,
+): Finding[] {
   const ruleSources = ruleSourceIds.length > 0 ? ruleSourceIds : [SOURCE_PROFILE_FALLBACK];
   return [
     makeFinding(
@@ -207,12 +221,13 @@ function evidenceFindings(scenario: Scenario, ruleSourceIds: readonly string[]):
     makeFinding(
       'zone-evidence',
       'Zoning evidence',
-      evidenceStatus(scenario.zoneEvidence),
+      zoneNarration?.status ?? evidenceStatus(scenario.zoneEvidence),
       null,
       null,
       'none',
       'informational',
-      `Zone evidence is "${scenario.zoneEvidence}". The selected rule profile is a modeled screening input, not an automatic zoning determination.`,
+      zoneNarration?.explanation
+      ?? `Zone evidence is "${scenario.zoneEvidence}". The selected rule profile is a modeled screening input, not an automatic zoning determination.`,
       [SOURCE_ZONE],
     ),
     makeFinding(
@@ -253,7 +268,126 @@ function evidenceFindings(scenario: Scenario, ruleSourceIds: readonly string[]):
   ];
 }
 
-function baseWarnings(scenario: Scenario): string[] {
+interface ZoneNarration {
+  evidence: { status: FindingStatus; explanation: string };
+  resolution: Finding | null;
+  warnings: string[];
+}
+
+function zoneFigureText(zone: NonNullable<ReturnType<typeof effectiveZoneNumbers>['zone']>): string {
+  const height = zone.maxHeightM === null ? 'no absolute height cap' : `a ${format(zone.maxHeightM, 1)} m absolute height cap`;
+  const minLot = zone.minLotSqW === null ? 'no minimum lot size' : `a minimum lot size of ${zone.minLotSqW} sq wah`;
+  const coverage =
+    zone.impliedMaxCoveragePct === null
+      ? 'coverage is not derivable because the zone sets FAR 0'
+      : `building coverage cannot exceed ${format(zone.impliedMaxCoveragePct, 1)}% under the OSR floor (derived from OSR x FAR, not a plan row)`;
+  const setbackRows = [zone.frontSetbackM, zone.sideSetbackM, zone.backSetbackM];
+  const setbacks = setbackRows.some((value) => value !== null)
+    ? `The plan row setbacks are front ${zone.frontSetbackM ?? 'unset'}, side ${zone.sideSetbackM ?? 'unset'}, back ${zone.backSetbackM ?? 'unset'} m; the engine keeps modeling setbacks from MR33/MR55/BMA bands and does not substitute this row.`
+    : 'The plan row sets no setback figures for this zone.';
+  return `FAR not more than ${zone.farMax}:1; OSR not less than ${zone.osrMinPercent}% of GFA; ${height}; ${minLot}; ${coverage}. ${setbacks}`;
+}
+
+function zoneNarration(input: {
+  scenario: Scenario;
+  resolution: ZoneResolution;
+  applied: 'none' | 'resolved' | 'strictest' | 'fallback';
+}): ZoneNarration {
+  const { scenario, resolution, applied } = input;
+  const sourceIds = cite(scenario, RULE_SOURCE_ZONE_SERVICE, RULE_SOURCE_PLAN);
+  if (resolution.kind === 'not-applicable') {
+    return {
+      evidence: {
+        status: evidenceStatus(scenario.zoneEvidence),
+        explanation: `Zone evidence is "${scenario.zoneEvidence}". The selected rule profile is a modeled screening input, not an automatic zoning determination.`,
+      },
+      resolution: null,
+      warnings: [],
+    };
+  }
+  if (resolution.kind === 'unknown') {
+    const fallbackLabel = scenario.rules.zoneDetermination?.fallback;
+    const fallbackSentence = fallbackLabel
+      ? ` The assessment continues with the ${fallbackLabel.zoneCode} reference numbers (FAR ${fallbackLabel.farMax}:1, OSR ${fallbackLabel.osrMinPercent}%), applied only as a labelled fallback profile, not as a zoning determination.`
+      : '';
+    return {
+      evidence: {
+        status: 'unknown',
+        explanation: `The plot falls outside every cached published plan polygon, so the zone is unknown, not guessed.${fallbackSentence} The scenario zone flag remains "${scenario.zoneEvidence}".`,
+      },
+      resolution: makeFinding(
+        'zone-plan-resolution',
+        'Published plan zone resolution',
+        'unknown',
+        null,
+        null,
+        'none',
+        'informational',
+        `Zone unknown: no cached plan polygon covers any part of the plot. The zone is not guessed.${fallbackSentence}`,
+        sourceIds,
+      ),
+      warnings: fallbackLabel
+        ? [`The plot is outside every cached plan zone; the result is zone unknown. The ${fallbackLabel.zoneCode} reference profile numbers are applied as a labelled fallback only.`]
+        : [],
+    };
+  }
+  const caution = resolution.nearBoundary ? ` Caution: ${resolution.nearBoundary.note}.` : '';
+  if (resolution.kind === 'single') {
+    const zone = resolution.zone;
+    return {
+      evidence: {
+        status: 'pass',
+        explanation: `The zone is read from the published plan layer: the plot polygon lies inside cached zone ${zone.zoneCode} (${format(100 * resolution.fraction, 1)}% of the plot area). A zone read from the official plan data is stronger evidence than an assumed reference profile. The scenario zone flag remains "${scenario.zoneEvidence}".${caution}`,
+      },
+      resolution: makeFinding(
+        'zone-plan-resolution',
+        'Published plan zone resolution',
+        'pass',
+        resolution.fraction,
+        null,
+        'ratio',
+        'informational',
+        `Every part of the plot is inside the published plan polygon for zone ${zone.zoneCode} (${zone.familyCode} family): ${zoneFigureText(zone)} The zone is read from the cached published plan polygons, not assumed.${caution}`,
+        sourceIds,
+      ),
+      warnings: resolution.nearBoundary ? [resolution.nearBoundary.note] : [],
+    };
+  }
+  const overlaps = resolution.overlaps;
+  const parts = overlaps
+    .map((overlap) => `zone ${overlap.zone.zoneCode} (${overlap.zone.familyCode} family) covers ${format(overlap.areaM2, 1)} m², ${format(100 * overlap.fraction, 1)}% of the plot`)
+    .join('; ');
+  const uncovered =
+    resolution.uncoveredFraction > 1e-9
+      ? ` A further ${format(100 * resolution.uncoveredFraction, 1)}% of the plot lies outside every cached plan polygon.`
+      : '';
+  const strictest = resolution.strictest;
+  const strictSentence =
+    `One zone must govern the whole plot, so the strictest of the touched zones is applied: ${zoneFigureText(strictest)}`;
+  return {
+    evidence: {
+      status: 'unknown',
+      explanation: `The plot straddles published plan zones, so no single zone is silently picked: ${parts}.${uncovered} ${strictSentence} The scenario zone flag remains "${scenario.zoneEvidence}".${caution}`,
+    },
+    resolution: makeFinding(
+      'zone-plan-resolution',
+      'Published plan zone resolution',
+      'unknown',
+      null,
+      null,
+      'none',
+      'informational',
+      `The plot straddles ${overlaps.length} published plan zone(s): ${parts}.${uncovered} ${strictSentence}`,
+      sourceIds,
+    ),
+    warnings: [
+      `The plot straddles published plan zones: ${overlaps.map((overlap) => overlap.zone.zoneCode).join(' and ')}. The strictest zone (${strictest.zoneCode}) is applied to the whole plot rather than one zone silently.`,
+      ...(resolution.nearBoundary ? [resolution.nearBoundary.note] : []),
+    ],
+  };
+}
+
+function baseWarnings(scenario: Scenario, zoneLabel = scenario.rules.zoneCode): string[] {
   return [
     'Screening result only. It is not a planning approval, permit, or legal opinion.',
     `Rule profile "${scenario.rules.title}" (${scenario.rules.zoneCode}) status is "${scenario.rules.status}"; passing numeric checks does not establish legal compliance.`,
@@ -262,7 +396,7 @@ function baseWarnings(scenario: Scenario): string[] {
     'The road is modeled as one explicit straight facing frontage. Corner plots, multiple roads, curved roads, and service roads are out of scope.',
     'The road-width front rule is a reference screening assumption: width < 10 m uses 6 m from the centreline; 10 m to 20 m uses 0.6 x width; width > 20 m uses width / 2 + 2 m.',
     'Road-height slope cuts each floor plate with a half-plane at the floor TOP elevation, oriented toward the plot interior. Height must not exceed roadHeightSlope x the perpendicular distance to the opposite road-reserve boundary. The centreline is not the plane origin.',
-    'The Y.9 OSR (open space / GFA) and the BMA land-area open-space ratio (open space / plot area) are separate tests. Both are checked and reported.',
+    `The ${zoneLabel} OSR (open space / GFA) and the BMA land-area open-space ratio (open space / plot area) are separate tests. Both are checked and reported.`,
     'Bounding boxes, centroid scaling, and degree-based areas are never used for candidates or area results.',
   ];
 }
@@ -773,7 +907,10 @@ function schemeFindings(
   config: ScreeningConfig,
   highRiseBase: boolean,
 ): Finding[] {
-  const planSources = cite(scenario, RULE_SOURCE_PLAN);
+  const planSources =
+    config.zoneApplied !== 'none'
+      ? cite(scenario, RULE_SOURCE_ZONE_SERVICE, RULE_SOURCE_PLAN)
+      : cite(scenario, RULE_SOURCE_PLAN);
   const openSpaceSources = cite(scenario, RULE_SOURCE_MR33, RULE_SOURCE_BMA);
   const highRiseSources = cite(scenario, RULE_SOURCE_MR33, RULE_SOURCE_BMA);
   const farLimitM2 = config.farMax * config.plotAreaM2;
@@ -792,7 +929,7 @@ function schemeFindings(
       config.farMax,
       'ratio',
       'at-most',
-      `Modeled FAR ${format(metrics.far, 3)} uses GFA ${format(metrics.grossFloorAreaM2, 1)} m² divided by plot area ${format(metrics.plotAreaM2, 1)} m². The selected profile limit is ${format(config.farMax, 3)}.`,
+      `Modeled FAR ${format(metrics.far, 3)} uses GFA ${format(metrics.grossFloorAreaM2, 1)} m² divided by plot area ${format(metrics.plotAreaM2, 1)} m². ${config.zoneApplied !== 'none' ? `The applied ${config.zoneLabel} plan-zone limit is ${format(config.farMax, 3)}.` : `The selected profile limit is ${format(config.farMax, 3)}.`}`, 
       planSources,
     ),
     makeFinding(
@@ -803,7 +940,7 @@ function schemeFindings(
       config.requiredOsrPercent,
       '%',
       'at-least',
-      `Open space ${format(metrics.openSpaceM2, 1)} m² divided by GFA ${format(metrics.grossFloorAreaM2, 1)} m² gives OSR ${format(metrics.osrPercent, 2)}%. The zoning OSR floor is ${format(config.requiredOsrPercent, 2)}%; the denominator is GFA, not plot area.`,
+      `Open space ${format(metrics.openSpaceM2, 1)} m² divided by GFA ${format(metrics.grossFloorAreaM2, 1)} m² gives OSR ${format(metrics.osrPercent, 2)}%. ${config.zoneApplied !== 'none' ? `The applied ${config.zoneLabel} zoning OSR floor is ${format(config.requiredOsrPercent, 2)}%` : `The zoning OSR floor is ${format(config.requiredOsrPercent, 2)}%`}; the denominator is GFA, not plot area.`,
       planSources,
     ),
     makeFinding(
@@ -1101,6 +1238,29 @@ export function evaluateScenario(scenario: Scenario): Assessment {
   }
   const plot = normalizedPlot ?? normalizePolygon(localPlot);
   const plotAreaM2 = polygonArea(plot);
+  /*
+   * Zone resolution against the cached published plan polygons. The plot
+   * polygon is tested, not only its centroid, so a plot that straddles zones
+   * is reported instead of silently inheriting one zone's numbers, and a plot
+   * near a zone edge gets the boundary-precision caution.
+   */
+  const zoneFrameMatches = frameCheck(scenario.rules, scenario.origin);
+  const zoneResolution = resolvePlotZone({
+    plot,
+    plotAreaM2,
+    rules: scenario.rules,
+    frameMatches: zoneFrameMatches,
+  });
+  const zoneNumbers = effectiveZoneNumbers({ rules: scenario.rules, resolution: zoneResolution });
+  const zoneLabel =
+    zoneResolution.kind === 'single'
+      ? zoneResolution.zone.zoneCode
+      : zoneResolution.kind === 'straddling'
+        ? `strictest of ${zoneResolution.overlaps.map((overlap) => overlap.zone.zoneCode).join(' + ')}`
+        : zoneNumbers.applied === 'fallback'
+          ? `${scenario.rules.zoneDetermination?.fallback?.zoneCode ?? scenario.rules.zoneCode} (fallback)`
+          : scenario.rules.zoneCode;
+  const narration = zoneNarration({ scenario, resolution: zoneResolution, applied: zoneNumbers.applied });
   if (configErrors.length > 0) {
     const finding = makeFinding(
       'config-validity',
@@ -1124,7 +1284,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
   }
 
   const ruleSourceIds = allRuleSourceIds(scenario);
-  const ruleFindings = evidenceFindings(scenario, ruleSourceIds);
+  const ruleFindings = evidenceFindings(scenario, ruleSourceIds, narration.evidence);
   const roadResult = makeRoadFrame(scenario.road.a, scenario.road.b, scenario.road.widthM, plot, scenario.origin);
   if (!roadResult.ok) {
     const finding = makeFinding(
@@ -1149,7 +1309,9 @@ export function evaluateScenario(scenario: Scenario): Assessment {
   }
   const road = roadResult.frame;
   const use: BuildingUse = scenario.program.use;
-  const requiredOsrPercent = scenario.rules.osrMinPercent;
+  const farMax = zoneNumbers.farMax;
+  const requiredOsrPercent = zoneNumbers.osrMinPercent;
+  const absoluteHeightM = zoneNumbers.absoluteHeightM;
   const config: ScreeningConfig = {
     plotAreaM2,
     floorHeightM: scenario.program.floorHeightM,
@@ -1157,8 +1319,10 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     coverageRatio: scenario.program.coverageRatio,
     requiredOsrPercent,
     minimumOpenSpaceRatio: scenario.rules.minimumOpenSpaceRatio[use],
-    farMax: scenario.rules.farMax,
-    absoluteHeightM: scenario.rules.absoluteHeightM,
+    farMax,
+    absoluteHeightM,
+    zoneLabel,
+    zoneApplied: zoneNumbers.applied,
     highRiseThresholdM: scenario.rules.highRise.thresholdM,
     highRiseMinimumRoadWidthM: scenario.rules.highRise.minimumRoadWidthM,
     highRiseSetbackM: scenario.rules.highRise.setbackM,
@@ -1214,7 +1378,18 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     );
   }
 
-  const warnings = baseWarnings(scenario);
+  const warnings = baseWarnings(scenario, zoneLabel);
+  warnings.push(...narration.warnings);
+  if (scenario.rules.zoneAreas && scenario.rules.zoneAreas.length > 0 && !zoneFrameMatches) {
+    warnings.push(
+      'The rule profile carries published plan zone polygons, but their local frame origin does not match the scenario origin, so the published zone lookup was not applied. The profile numbers are used untrusted.',
+    );
+  }
+  if (farMax === 0 && zoneNumbers.applied !== 'none') {
+    warnings.push(
+      `The resolved zone sets FAR 0, so no gross floor area is permitted by the plan row; no candidate can satisfy the budget.`,
+    );
+  }
   const nearestSignedRoadDistanceM = Math.min(
     ...plot.outer.map((point) => road.signedInteriorDistance(point)),
   );
@@ -1232,12 +1407,12 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     );
   }
   const capFloors =
-    scenario.rules.absoluteHeightM === null
+    absoluteHeightM === null
       ? safetyFloors
-      : Math.max(0, Math.floor((scenario.rules.absoluteHeightM + 1e-9) / scenario.program.floorHeightM));
-  if (scenario.rules.absoluteHeightM !== null && capFloors < safetyFloors) {
+      : Math.max(0, Math.floor((absoluteHeightM + 1e-9) / scenario.program.floorHeightM));
+  if (absoluteHeightM !== null && capFloors < safetyFloors) {
     warnings.push(
-      `The absolute height cap of ${format(scenario.rules.absoluteHeightM, 1)} m limits the program to ${capFloors} floor(s) at ${format(scenario.program.floorHeightM, 2)} m per floor.`,
+      `The absolute height cap of ${format(absoluteHeightM, 1)} m limits the program to ${capFloors} floor(s) at ${format(scenario.program.floorHeightM, 2)} m per floor.`,
     );
   }
   const belowThresholdFloors = floorsBelowHeight(
@@ -1261,9 +1436,9 @@ export function evaluateScenario(scenario: Scenario): Assessment {
    * too narrow to allow a tall building, or by the engine's own safety limit.
    * Which one it was is the first thing an architect asks.
    */
-  if (capFloors < targetFloors && scenario.rules.absoluteHeightM !== null) {
+  if (capFloors < targetFloors && absoluteHeightM !== null) {
     config.floorLimitReason =
-      `The ${format(scenario.rules.absoluteHeightM, 1)} m absolute height cap allows ` +
+      `The ${format(absoluteHeightM, 1)} m absolute height cap allows ` +
       `${capFloors} floor(s) at ${format(scenario.program.floorHeightM, 2)} m per floor.`;
   } else if (!highRiseRoadWidthAllowed && highRiseRequested && belowThresholdFloors < targetFloors) {
     config.floorLimitReason =
@@ -1511,7 +1686,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       null,
       'm²',
       'informational',
-      `Coupled budget maximum GFA is ${format(maxGfaM2, 1)} m². It is bounded by FAR, coverage, land-area open space, the GFA-based OSR, ${format(scenario.program.targetFloors, 0)} target floor(s), the height cap, and the high-rise gate. The pure FAR allowance is ${format(scenario.rules.farMax * plotAreaM2, 1)} m²; the coupled budget is capped by it, so this row states both budgets rather than testing the smaller one against the larger.`,
+      `Coupled budget maximum GFA is ${format(maxGfaM2, 1)} m². It is bounded by FAR, coverage, land-area open space, the GFA-based OSR, ${format(scenario.program.targetFloors, 0)} target floor(s), the height cap, and the high-rise gate. The pure FAR allowance is ${format(farMax * plotAreaM2, 1)} m²; the coupled budget is capped by it, so this row states both budgets rather than testing the smaller one against the larger.`,
       [SOURCE_BUDGET, ...cite(scenario, RULE_SOURCE_PLAN)],
     ),
     makeFinding(
@@ -1567,6 +1742,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     );
   }
   findings.push(...ruleFindings);
+  if (narration.resolution) findings.push(narration.resolution);
 
   const maxRenderedGfaM2 = schemes.reduce(
     (maximum, scheme) => Math.max(maximum, scheme.metrics.grossFloorAreaM2),
@@ -1634,7 +1810,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       null,
       'none',
       'informational',
-      'Y.9 use limits, office and commercial area thresholds, hotel-room limits, BTS and road-width exceptions, L.2 road planting, L.5 flood retention, Y.9 sub-area rules, and conservation overlays are not modeled. A use or overlay can make a scheme prohibited while FAR, OSR, and coverage pass.',
+      `${zoneLabel} use limits, office and commercial area thresholds, hotel-room limits, BTS and road-width exceptions, L.2 road planting, L.5 flood retention, sub-area rules, and conservation overlays are not modeled. A use or overlay can make a scheme prohibited while FAR, OSR, and coverage pass.`,
       cite(scenario, RULE_SOURCE_PLAN, RULE_SOURCE_BMA),
     ),
     makeFinding(
@@ -1645,7 +1821,9 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       null,
       'm²',
       'informational',
-      `The plan requires at least 50% of open space to be permeable for planting. The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m², so the required permeable half is ${format(0.5 * representativeOpenSpaceM2, 1)} m². Permeability is not modeled, so this row states the requirement and its derived half rather than testing them.`,
+      zoneLabel.startsWith('Y.9') || scenario.rules.id === 'bkk-y9-reference'
+        ? `The plan requires at least 50% of open space to be permeable for planting. The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m², so the required permeable half is ${format(0.5 * representativeOpenSpaceM2, 1)} m². Permeability is not modeled, so this row states the requirement and its derived half rather than testing them.`
+        : `The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m². The plan's permeable-planting requirement for zone ${zoneLabel} is not transcribed by this profile, so the permeable share stays unknown.`,
       cite(scenario, RULE_SOURCE_PLAN),
     ),
   );

@@ -1,0 +1,378 @@
+{
+  "type": "FeatureCollection",
+  "name": "Bangkok comprehensive plan 2556 land-use zones, Silom study bbox",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:32647",
+      "note": "coordinates are EPSG:32647 eastings and northings, not the RFC 7946 longitude/latitude default"
+    }
+  },
+  "sitelens": {
+    "schemaVersion": 1,
+    "plan": {
+      "title": "แผนผังข้อกำหนดการใช้ประโยชน์ที่ดินตามกฎกระทรวงให้ใช้บังคับผังเมืองรวมกรุงเทพมหานคร พ.ศ. 2556 (land-use plan sheet, Bangkok comprehensive plan 2013)",
+      "year": 2556,
+      "gazette": "Royal Gazette vol. 130, part 41 ก, published 2013-05-16",
+      "note": "In force per Town Planning Act 2019 section 111, as amended by the BMA ordinance of 13 March 2026. See the rule profile sources."
+    },
+    "site": {
+      "slug": "bang-rak",
+      "id": "bang-rak-silom",
+      "name": "Silom",
+      "origin": [
+        100.5285,
+        13.7285
+      ],
+      "originUtm32647": [
+        665273.3605321186,
+        1518223.3606029479
+      ],
+      "bbox4326": [
+        100.5239,
+        13.724,
+        100.5331,
+        13.733
+      ],
+      "bbox32647": [
+        664779.0101835299,
+        1517722.3910578531,
+        665767.6918218744,
+        1518724.341713416
+      ],
+      "bboxLocal": [
+        -494.3503485886613,
+        -500.969545094762,
+        494.33128975576255,
+        500.98111046804115
+      ]
+    },
+    "source": {
+      "endpoint": "https://cpudgiportal.bangkok.go.th/arcgis/rest/services/ข้อมูลผังเมือง_2556/MapServer",
+      "layerIndex": 0,
+      "layerName": "แผนผังข้อกำหนดการใช้ประโยชน์ที่ดิน 2556",
+      "queryUrl": "https://cpudgiportal.bangkok.go.th/arcgis/rest/services/ข้อมูลผังเมือง_2556/MapServer/0/query?where=1%3D1&geometry=664779.0101835299%2C1517722.3910578531%2C665767.6918218744%2C1518724.341713416&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=32647&f=geojson",
+      "retrievedAt": "2026-12-03T16:53:21.972Z",
+      "spatialReference": {
+        "wkid": 32647
+      }
+    },
+    "integrity": {
+      "featureCount": 3,
+      "sourceFeatureCount": 3,
+      "rawSha256": "69302c6c64e348542adff278ad405f7a12bbfaec4948b5c49b1100a3c5195f19",
+      "coveragePercent": 100,
+      "rawCache": "data/cache/arcgis-zones-fd8caeff49e7e123.json",
+      "normalizations": {
+        "zoneCodes": "Thai digits replaced by ASCII digits in derived fields; raw Thai-digit values kept in properties",
+        "clipping": "polygons clipped to the study bbox with polygon-clipping; rings closed",
+        "projection": "no reprojection; source and fixture stay EPSG:32647"
+      }
+    },
+    "presetZoneHits": [
+      {
+        "presetId": "study-boundary",
+        "centroid4326": [
+          100.5286434,
+          13.7262692
+        ],
+        "zoneCode": "พ.5-6"
+      },
+      {
+        "presetId": "courtyard-study",
+        "centroid4326": [
+          100.5294088,
+          13.7264604
+        ],
+        "zoneCode": "พ.5-6"
+      },
+      {
+        "presetId": "compact-site",
+        "centroid4326": [
+          100.5302145,
+          13.7268819
+        ],
+        "zoneCode": "พ.5-6"
+      }
+    ],
+    "crossCheck": {
+      "baanScope": {
+        "endpoint": "https://baanscope.com/data/city-plan-zoning.json",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Data: BaanScope (https://baanscope.com/data), CC BY 4.0",
+        "generated": "2026-12-03",
+        "fetchedAt": null,
+        "note": "BaanScope aggregates its tracked off-plan projects by use class, FAR and OSR. It publishes no polygons, so a Silom comparison is possible only at class plus FAR plus OSR level.",
+        "rows": [
+          {
+            "useClass": "Low-density residential",
+            "farCurrent": 2.5,
+            "osrCurrentPct": 12.5,
+            "projects": 29
+          },
+          {
+            "useClass": "High-density residential",
+            "farCurrent": 7,
+            "osrCurrentPct": 4.5,
+            "projects": 22
+          },
+          {
+            "useClass": "Medium-density residential",
+            "farCurrent": 4.5,
+            "osrCurrentPct": 6.5,
+            "projects": 19
+          },
+          {
+            "useClass": "Medium-density residential",
+            "farCurrent": 4,
+            "osrCurrentPct": 7.5,
+            "projects": 18
+          },
+          {
+            "useClass": "Low-density residential",
+            "farCurrent": 3,
+            "osrCurrentPct": 10,
+            "projects": 18
+          },
+          {
+            "useClass": "High-density residential",
+            "farCurrent": 8,
+            "osrCurrentPct": 4,
+            "projects": 11
+          },
+          {
+            "useClass": "High-density residential",
+            "farCurrent": 6,
+            "osrCurrentPct": 5,
+            "projects": 11
+          },
+          {
+            "useClass": "Conserved rural and agricultural",
+            "farCurrent": 1,
+            "osrCurrentPct": 40,
+            "projects": 11
+          },
+          {
+            "useClass": "Commercial",
+            "farCurrent": 7,
+            "osrCurrentPct": 4.5,
+            "projects": 10
+          },
+          {
+            "useClass": "Medium-density residential",
+            "farCurrent": 5,
+            "osrCurrentPct": 6,
+            "projects": 10
+          },
+          {
+            "useClass": "Low-density residential",
+            "farCurrent": 1.5,
+            "osrCurrentPct": 20,
+            "projects": 9
+          },
+          {
+            "useClass": "Rural and agricultural",
+            "farCurrent": 1,
+            "osrCurrentPct": 40,
+            "projects": 9
+          },
+          {
+            "useClass": "Commercial",
+            "farCurrent": 10,
+            "osrCurrentPct": 3,
+            "projects": 5
+          },
+          {
+            "useClass": "Commercial",
+            "farCurrent": 8,
+            "osrCurrentPct": 4,
+            "projects": 2
+          },
+          {
+            "useClass": "Industrial",
+            "farCurrent": 1.5,
+            "osrCurrentPct": 20,
+            "projects": 1
+          },
+          {
+            "useClass": "Low-density residential",
+            "farCurrent": 1,
+            "osrCurrentPct": 40,
+            "projects": 1
+          },
+          {
+            "useClass": "Conserved rural and agricultural",
+            "farCurrent": 0.5,
+            "osrCurrentPct": 100,
+            "projects": 1
+          }
+        ]
+      },
+      "study": {
+        "studyZoneCodes": [
+          "พ.5-6"
+        ],
+        "agreementForStudyZone": "consistent",
+        "unmatched": [],
+        "scopeNote": "BaanScope aggregates its tracked off-plan projects by use class, FAR and OSR. It publishes no polygons, so a Silom comparison is possible only at class plus FAR plus OSR level."
+      }
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 39,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              665235.4150964096,
+              1518724.341713416
+            ],
+            [
+              665285.4752000002,
+              1518703.6423000004
+            ],
+            [
+              665288.3194430128,
+              1518724.341713416
+            ],
+            [
+              665235.4150964096,
+              1518724.341713416
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 39,
+        "LUP_ID": null,
+        "LUP_USE": 2000,
+        "LUP_ZONE": "พ.๕",
+        "LUP_SUBZONE": "พ.๕-๕",
+        "LUP_FAR": 10,
+        "LUP_OSR": 3,
+        "LUP_F_SETBACK": null,
+        "LUP_S_SETBACK": null,
+        "LUP_B_SETBACK": null,
+        "LUP_MIN_LOT_LA": null,
+        "LUP_MAX_HEIGHT": null,
+        "LUP_COLOR": 2000,
+        "LUP_SUBZONE_AREA": 88031.0941154,
+        "LUP_SUBZONE_AREA_ADJ": 0.9999998800000001,
+        "SHAPE_Length": 1335.1135259758605,
+        "SHAPE_Area": 88031.10695014763
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 167,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              665285.4752000002,
+              1518703.6423000004
+            ],
+            [
+              665767.6918218744,
+              1518503.5803300375
+            ],
+            [
+              665767.6918218744,
+              1518724.341713416
+            ],
+            [
+              665288.3194430128,
+              1518724.341713416
+            ],
+            [
+              665285.4752000002,
+              1518703.6423000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 167,
+        "LUP_ID": null,
+        "LUP_USE": 6300,
+        "LUP_ZONE": "ส.",
+        "LUP_SUBZONE": "ส.-๔๙",
+        "LUP_FAR": 0,
+        "LUP_OSR": 0,
+        "LUP_F_SETBACK": null,
+        "LUP_S_SETBACK": null,
+        "LUP_B_SETBACK": null,
+        "LUP_MIN_LOT_LA": null,
+        "LUP_MAX_HEIGHT": null,
+        "LUP_COLOR": 6300,
+        "LUP_SUBZONE_AREA": 2781041.35048,
+        "LUP_SUBZONE_AREA_ADJ": 1,
+        "SHAPE_Length": 9282.935179652695,
+        "SHAPE_Area": 2781041.2583273724
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 364,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              664779.0101835299,
+              1517722.3910578531
+            ],
+            [
+              665767.6918218744,
+              1517722.3910578531
+            ],
+            [
+              665767.6918218744,
+              1518503.5803300375
+            ],
+            [
+              665285.4752000002,
+              1518703.6423000004
+            ],
+            [
+              665235.4150964096,
+              1518724.341713416
+            ],
+            [
+              664779.0101835299,
+              1518724.341713416
+            ],
+            [
+              664779.0101835299,
+              1517722.3910578531
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 364,
+        "LUP_ID": null,
+        "LUP_USE": 2000,
+        "LUP_ZONE": "พ.๕",
+        "LUP_SUBZONE": "พ.๕-๖",
+        "LUP_FAR": 10,
+        "LUP_OSR": 3,
+        "LUP_F_SETBACK": null,
+        "LUP_S_SETBACK": null,
+        "LUP_B_SETBACK": null,
+        "LUP_MIN_LOT_LA": null,
+        "LUP_MAX_HEIGHT": null,
+        "LUP_COLOR": 2000,
+        "LUP_SUBZONE_AREA": 3369138.19954,
+        "LUP_SUBZONE_AREA_ADJ": 1,
+        "SHAPE_Length": 8876.13633004385,
+        "SHAPE_Area": 3369138.2749320604
+      }
+    }
+  ]
+}

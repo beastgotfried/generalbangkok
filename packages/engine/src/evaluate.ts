@@ -965,19 +965,31 @@ export function evaluateScenario(scenario: Scenario): Assessment {
   const projected = projectPlot(scenario);
   const localPlot = projected.polygon;
   const normalizedPlot = localPlot ? normalizePolygon(localPlot) : null;
-  const validation = localPlot
-    ? validatePolygon(localPlot, {
+  /*
+   * Validate and fingerprint the normalized ring, never the raw one.
+   *
+   * Winding and start vertex are representation, not geometry. Validating the
+   * raw ring made them matter: the collinearity test divides by the length of
+   * each consecutive edge, so on a sub-millimetre edge it is badly conditioned,
+   * and reversing the ring re-pairs which vertex is the base. The same plot
+   * came back valid in one direction and degenerate in the other. Normalizing
+   * first collapses both directions onto one canonical ring, so the triples
+   * tested are identical either way.
+   *
+   * The fingerprint had the same fault for a narrower reason: an invalid plot
+   * fell back to hashing the raw ring, so one geometry produced two
+   * fingerprints depending on how the caller happened to wind it.
+   */
+  const canonicalPlot = normalizedPlot ?? localPlot;
+  const validation = canonicalPlot
+    ? validatePolygon(canonicalPlot, {
         rejectCollinear: true,
         requirePositiveNetArea: true,
       })
     : null;
   let fingerprint: string;
   try {
-    fingerprint = fingerprintInput(
-      scenario,
-      localPlot && validation?.valid ? normalizedPlot : localPlot,
-      ENGINE_VERSION,
-    );
+    fingerprint = fingerprintInput(scenario, canonicalPlot, ENGINE_VERSION);
   } catch {
     fingerprint = 'fnv1a64:0000000000000000';
   }

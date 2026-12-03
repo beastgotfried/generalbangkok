@@ -16,3 +16,6 @@ credentials*
 
 # Raw delegate research reports. The brief keeps research out of the public repo.
 docs/review/
+
+# scratch harnesses
+tmp-*

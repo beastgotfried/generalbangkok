@@ -138,7 +138,7 @@ Release one ships when all of these hold:
 
 1. Draw an arbitrary boundary in Silom; envelope, schemes, and ledger update with no reload.
 2. Floor-plate areas sum to the headline GFA, and to the export, within 1e-6.
-3. At least two **genuinely distinct** candidate schemes where the plot allows, differing in massing and not only in storey count.
+3. At least two **genuinely distinct** candidate schemes where the plot allows, differing in massing and not only in storey count. Distinctness is measured by plane residual, defined in §9.
 4. Real neighbouring buildings and roads render around the study.
 5. FAR, OSR, setback, and height findings each cite a source and a limit.
 6. Self-crossing geometry produces a visible error with export disabled, and reset recovers.
@@ -168,7 +168,13 @@ Stated so they are not mistaken for omissions:
 
 **P0 — blocks the acceptance criteria**
 
-1. **Two genuinely distinct schemes.** Candidates must differ in massing strategy — for example podium-plus-tower against a uniform extrusion — not in storey count alone. Criterion 3 is the one acceptance item still open. Validation: a test asserting the two schemes differ in footprint area and in floor-outline geometry, not just in `metrics.floors`.
+1. **Two genuinely distinct schemes.** Candidates must differ in massing strategy — for example podium-plus-tower against a uniform extrusion — not in storey count alone. Criterion 3 is the one acceptance item still open.
+
+   **Distinctness is plane residual, not footprint area.** For each level, residual is `area(clip(groundPlate, planeAt(level))) − plate.areaM2`, measured against the scheme's *own* ground plate. A uniform prism is by definition its ground plate clipped by the height plane, so it scores exactly 0 at any inset and any scale — which is what makes this immune to shrinking a mass purely to look different. A scheme is distinct when its summed residual exceeds 1 m², five times the millimetre bound the boolean snapping imposes.
+
+   An earlier version of this item required the schemes to **differ in footprint area**. That was wrong and is withdrawn. A podium at maximum coverage shares its ground floor with the prism, so their footprints are equal by construction; the old test rejected the two most credible strategies and would have rewarded deliberately under-building instead. Measured: shipped schemes score 0.000 m², podium-tower 570 m², courtyard 230.7 m², street bar 3,956 m².
+
+   A consequence worth stating: **the prism is the gross-floor-area maximum.** Every distinct massing is the prism minus area, so distinctness always costs floor area. The product must show that cost as a trade the user is making, never hide it, and no strategy may be parameterised by an area ratio — parameters are metres or floor counts only.
 2. **Each legal finding cites a clause.** Every `Finding.sourceIds` entry must resolve to a source record with a page or clause reference. Validation: a test asserting no finding carries an unresolvable source id.
 
 **P1 — product honesty and real friction**
@@ -194,6 +200,7 @@ none of them can be inferred from data, and a verified release is blocked until 
 3. **Hosting.** Root domain or project subpath, plus the exact ODbL attribution wording for the published artifact.
 4. **Existing buildings inside a hypothetical boundary.** Retain as context, mark for removal, or choose a non-overlapping parcel. Release one retains them as context and says so.
 5. **Holes and off-centre plots.** Whether these ship in the first verified release, or stay the documented non-goal in §8.
+6. **Whether a courtyard counts as open space.** `openSpaceM2` is `plotArea − footprint`, so a courtyard block's internal court is credited as open space automatically. No source record supports that credit, and the zoning OSR and the land open-space ratio may treat an enclosed court differently. Until this is answered the courtyard strategy cannot ship, because it would silently improve a compliance number on an interpretation nobody has made.
 
 Until 1 and 2 exist, the UI keeps labelling the study as an illustrative Silom screening
 scenario and the verdict stays `indeterminate`. That is not a limitation to apologise for —

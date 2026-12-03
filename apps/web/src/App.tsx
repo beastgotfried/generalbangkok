@@ -13,6 +13,7 @@ import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy } from './storage';
 import { number, quantity } from './format';
 import { ScenePanel } from './ScenePanel';
+import { MiniMap } from './MiniMap';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
@@ -200,6 +201,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} drawing={drawing} onFinishDrawing={() => setDrawing(false)} onPlotChange={updatePlot} />}
         </div>
         {view === '3d' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Tan: existing buildings inside the study boundary. The model keeps them and never assumes demolition.</small></div>}
+        <MiniMap context={siteContext} plot={scenario.plot} />
         <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
         <div className="map-bottom">

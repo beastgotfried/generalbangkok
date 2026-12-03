@@ -18,6 +18,7 @@ import { MiniMap } from './MiniMap';
 import { NeighbourhoodPanel } from './Neighbourhood';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
 import { UsableArea } from './UsableArea';
+import { ConstraintPanel } from './ConstraintPanel';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
   label: string; value: number; min: number; max: number; step?: number;
@@ -408,6 +409,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
         </div>}
         <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
+        <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
         <div className="audit-footer"><InfoIcon /><p>Early feasibility under stated assumptions. Confirm the site and applicable rules before a development decision.</p></div>
       </aside>
     </main>

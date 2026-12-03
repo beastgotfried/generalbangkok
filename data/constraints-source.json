@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "slug": "bang-rak",
+    "default": true
+  },
+  "source": {
+    "id": "osm-overpass-rail",
+    "provider": "OpenStreetMap",
+    "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "query": "[out:json][timeout:180];\n(\n  way[\"railway\"~\"^(subway|rail|light_rail|monorail|tram)$\"](13.7240,100.5239,13.7330,100.5331);\n  way[\"railway\"=\"ventilation_shaft\"](13.7240,100.5239,13.7330,100.5331);\n  node[\"railway\"~\"^(station|halt)$\"][\"station\"=\"subway\"](13.7186,100.5184,13.7384,100.5386);\n);\nout meta geom;",
+    "querySha256": "ff9b27ace85cc7d5a3f112aba8ba39b995d8fd17751caff0ed6644e12b195023",
+    "rawSha256": "8e5fd0dcfb731d3c1dcc2cbc5d30c0a29de55dc9de4642d3011c5b3a16cf9964",
+    "retrievedAt": "2026-12-03T16:53:18.568Z",
+    "osmTimestamp": "2026-12-03T16:51:02Z",
+    "license": "ODbL 1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "copyrightUrl": "https://www.openstreetmap.org/copyright",
+    "attribution": "© OpenStreetMap contributors. Rail alignment and station data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped alignments are volunteer geometry, not the protected-corridor boundary of any legal instrument.",
+    "rawCache": "data/cache/rail-ff9b27ace85cc7d5.json (git-ignored)"
+  },
+  "coverage": {
+    "center": [
+      100.5285,
+      13.7285
+    ],
+    "bbox": [
+      100.5239,
+      13.724,
+      100.5331,
+      13.733
+    ],
+    "bboxOrder": "west, south, east, north",
+    "stationPadM": 600,
+    "stationBbox": [
+      100.51835159699708,
+      13.718601061355752,
+      100.53864840300292,
+      13.738398938644249
+    ]
+  },
+  "counts": {
+    "lines": 4,
+    "linesMetres": 2917.9,
+    "shafts": 2,
+    "stations": 6,
+    "stationsInside": 1,
+    "stationsOutside": 5
+  },
+  "fixture": {
+    "path": "packages/data/src/constraints-rail.json",
+    "sha256": "baff0b9422d620f0ac7920cd540bb5cb955b71c899665cd0ca977de33612ec90",
+    "bytes": 9415,
+    "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
+  },
+  "normalization": {
+    "lines": "railway ways with railway in subway|rail|light_rail|monorail|tram, clipped to the bbox, parts under 3 m dropped",
+    "shafts": "railway=ventilation_shaft ways with a full-inside flag",
+    "stations": "nodes with railway=station|halt and station=subway within 600 m of the bbox; distance to the bbox in EPSG:32647 local metres",
+    "projection": "proj4 EPSG:4326 to EPSG:32647, origin-relative local metres",
+    "sourceWays": 6,
+    "sourceNodes": 6,
+    "waysSkippedTag": 0,
+    "waysClippedAway": 0,
+    "stationsDroppedUnnamed": 0,
+    "stationsInside": 1,
+    "stationsOutside": 5
+  },
+  "warnings": []
+}

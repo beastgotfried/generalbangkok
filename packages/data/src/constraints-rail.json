@@ -1,0 +1,450 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "slug": "bang-rak",
+    "id": "bang-rak-silom",
+    "name": "Silom",
+    "district": "Bang Rak, Bangkok"
+  },
+  "origin": [
+    100.5285,
+    13.7285
+  ],
+  "bbox": [
+    100.5239,
+    13.724,
+    100.5331,
+    13.733
+  ],
+  "stationPadM": 600,
+  "lines": [
+    {
+      "id": "way/157481737",
+      "line": [
+        [
+          100.5291959,
+          13.724
+        ],
+        [
+          100.5290315,
+          13.724317
+        ],
+        [
+          100.528915,
+          13.724525
+        ],
+        [
+          100.5287785,
+          13.7247269
+        ],
+        [
+          100.5286583,
+          13.7248827
+        ],
+        [
+          100.5285756,
+          13.7249629
+        ],
+        [
+          100.5283214,
+          13.7252403
+        ],
+        [
+          100.5282551,
+          13.7253401
+        ],
+        [
+          100.52821,
+          13.7254216
+        ],
+        [
+          100.5281687,
+          13.7255432
+        ],
+        [
+          100.528147,
+          13.7256345
+        ],
+        [
+          100.5281346,
+          13.7257448
+        ],
+        [
+          100.5281315,
+          13.7258381
+        ],
+        [
+          100.5281408,
+          13.7259284
+        ],
+        [
+          100.5281537,
+          13.7259934
+        ],
+        [
+          100.5281754,
+          13.7260646
+        ],
+        [
+          100.5282004,
+          13.7261343
+        ],
+        [
+          100.5282359,
+          13.7262087
+        ],
+        [
+          100.5282698,
+          13.7262659
+        ],
+        [
+          100.5283181,
+          13.7263285
+        ],
+        [
+          100.5283705,
+          13.7263927
+        ],
+        [
+          100.5284398,
+          13.7264593
+        ],
+        [
+          100.5284972,
+          13.7265067
+        ],
+        [
+          100.5285677,
+          13.7265511
+        ],
+        [
+          100.5286619,
+          13.7266008
+        ],
+        [
+          100.5287407,
+          13.7266358
+        ],
+        [
+          100.5288556,
+          13.7266748
+        ],
+        [
+          100.529084,
+          13.7267339
+        ],
+        [
+          100.529304,
+          13.7267877
+        ],
+        [
+          100.5294346,
+          13.72683
+        ],
+        [
+          100.5297193,
+          13.726933
+        ],
+        [
+          100.5331,
+          13.7281422
+        ]
+      ],
+      "lengthM": 855.1,
+      "railway": "subway",
+      "name": "BTS Silom Line",
+      "network": "BTS",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ",
+      "ref": "สีลม",
+      "bridge": "viaduct",
+      "layer": "3"
+    },
+    {
+      "id": "way/157482223",
+      "line": [
+        [
+          100.5292459,
+          13.724
+        ],
+        [
+          100.5290363,
+          13.724404
+        ],
+        [
+          100.5289174,
+          13.7246033
+        ],
+        [
+          100.5288263,
+          13.7247359
+        ],
+        [
+          100.5287475,
+          13.7248403
+        ],
+        [
+          100.5286524,
+          13.7249497
+        ],
+        [
+          100.528461,
+          13.7251453
+        ],
+        [
+          100.5283663,
+          13.7252607
+        ],
+        [
+          100.5282973,
+          13.7253601
+        ],
+        [
+          100.5282335,
+          13.7254888
+        ],
+        [
+          100.5281992,
+          13.7256098
+        ],
+        [
+          100.5281815,
+          13.7257113
+        ],
+        [
+          100.5281764,
+          13.7258122
+        ],
+        [
+          100.5281847,
+          13.7259076
+        ],
+        [
+          100.5282021,
+          13.726003
+        ],
+        [
+          100.5282513,
+          13.7261359
+        ],
+        [
+          100.5283239,
+          13.7262666
+        ],
+        [
+          100.5284068,
+          13.7263744
+        ],
+        [
+          100.5284884,
+          13.7264483
+        ],
+        [
+          100.5286026,
+          13.7265321
+        ],
+        [
+          100.528717,
+          13.7265892
+        ],
+        [
+          100.5289346,
+          13.7266603
+        ],
+        [
+          100.5293036,
+          13.7267491
+        ],
+        [
+          100.5331,
+          13.7281062
+        ]
+      ],
+      "lengthM": 848.2,
+      "railway": "subway",
+      "name": "BTS Silom Line",
+      "network": "BTS",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ",
+      "ref": "สีลม",
+      "bridge": "viaduct",
+      "layer": "3"
+    },
+    {
+      "id": "way/1382560869",
+      "line": [
+        [
+          100.5279559,
+          13.733
+        ],
+        [
+          100.5285487,
+          13.7327384
+        ],
+        [
+          100.5299208,
+          13.7321575
+        ],
+        [
+          100.5301286,
+          13.7320794
+        ],
+        [
+          100.5315374,
+          13.7315502
+        ],
+        [
+          100.5322214,
+          13.7312825
+        ],
+        [
+          100.5331,
+          13.7309095
+        ]
+      ],
+      "lengthM": 602.6,
+      "railway": "subway",
+      "name": "MRT Blue Line",
+      "network": "MRT",
+      "operator": "ทางด่วนและรถไฟฟ้ากรุงเทพ",
+      "ref": "BL",
+      "tunnel": "yes",
+      "layer": "-2",
+      "note": "Approximate"
+    },
+    {
+      "id": "way/1382577452",
+      "line": [
+        [
+          100.5278712,
+          13.733
+        ],
+        [
+          100.5285476,
+          13.7327124
+        ],
+        [
+          100.5301137,
+          13.7320456
+        ],
+        [
+          100.5315311,
+          13.7315208
+        ],
+        [
+          100.5321989,
+          13.7312722
+        ],
+        [
+          100.5331,
+          13.7308892
+        ]
+      ],
+      "lengthM": 612,
+      "railway": "subway",
+      "name": "MRT Blue Line",
+      "network": "MRT",
+      "operator": "ทางด่วนและรถไฟฟ้ากรุงเทพ",
+      "ref": "BL",
+      "tunnel": "yes",
+      "layer": "-3"
+    }
+  ],
+  "shafts": [
+    {
+      "id": "way/367849232",
+      "fullyInsideBbox": true
+    },
+    {
+      "id": "way/1200039636",
+      "fullyInsideBbox": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "node/12803915078",
+      "lonLat": [
+        100.5301206,
+        13.7320608
+      ],
+      "insideBbox": true,
+      "distanceToBboxM": 0,
+      "name": "Sam Yan",
+      "ref": "BL27",
+      "operator": "ทางด่วนและรถไฟฟ้ากรุงเทพ"
+    },
+    {
+      "id": "node/257066790",
+      "lonLat": [
+        100.529325,
+        13.7237969
+      ],
+      "insideBbox": false,
+      "distanceToBboxM": 20,
+      "name": "Chong Nonsi",
+      "ref": "S3",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ"
+    },
+    {
+      "id": "node/451697335",
+      "lonLat": [
+        100.5343416,
+        13.7285677
+      ],
+      "insideBbox": false,
+      "distanceToBboxM": 130,
+      "name": "Sala Daeng",
+      "ref": "S2",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ"
+    },
+    {
+      "id": "node/7781158247",
+      "lonLat": [
+        100.5266863,
+        13.720816
+      ],
+      "insideBbox": false,
+      "distanceToBboxM": 350,
+      "name": "Saint Louis",
+      "network": "BTS",
+      "ref": "S4",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ"
+    },
+    {
+      "id": "node/12803589960",
+      "lonLat": [
+        100.5370702,
+        13.7291982
+      ],
+      "insideBbox": false,
+      "distanceToBboxM": 430,
+      "name": "Si Lom",
+      "ref": "BL26",
+      "operator": "ทางด่วนและรถไฟฟ้ากรุงเทพ"
+    },
+    {
+      "id": "node/257066779",
+      "lonLat": [
+        100.5214619,
+        13.7192683
+      ],
+      "insideBbox": false,
+      "distanceToBboxM": 580,
+      "name": "Surasak",
+      "network": "BTS",
+      "ref": "S5",
+      "operator": "ระบบขนส่งมวลชนกรุงเทพ"
+    }
+  ],
+  "sources": [
+    {
+      "id": "osm-overpass-rail",
+      "title": "OpenStreetMap rail extract: lines and stations around Silom, Bang Rak, Bangkok",
+      "url": "https://www.openstreetmap.org/#map=16/13.7285/100.5285",
+      "publisher": "OpenStreetMap contributors",
+      "license": "ODbL 1.0",
+      "retrievedAt": "2026-12-03T16:53:18.568Z",
+      "note": "OpenStreetMap rail extract through the Overpass API for the physical-constraints panel. Site Silom, Bang Rak, Bangkok. Endpoint https://maps.mail.ru/osm/tools/overpass/api/interpreter. Query SHA-256 ff9b27ace85cc7d5a3f112aba8ba39b995d8fd17751caff0ed6644e12b195023. OSM base timestamp 2026-12-03T16:51:02Z. Retrieved 2026-12-03T16:53:18.568Z. Rail lines clipped to the declared bbox; stations recorded within a 600 m pad with a computed distance to the bbox. License ODbL 1.0; attribution is required. Fixture SHA-256 baff0b9422d620f0ac7920cd540bb5cb955b71c899665cd0ca977de33612ec90."
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors. Rail alignment and station data are available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Mapped alignments are volunteer geometry, not the protected-corridor boundary of any legal instrument.",
+  "dataTimestamp": "2026-12-03T16:51:02Z"
+}

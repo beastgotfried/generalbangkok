@@ -105,3 +105,40 @@ This section is written by `scripts/data/refresh-amenities.mjs`. Running
 `refresh-context.mjs` regenerates this file and drops the section; running
 the amenities refresh (even from cache) restores it.
 
+<!-- constraints-rail:start -->
+## Rail constraint supplement: OpenStreetMap rail extract
+
+This section applies to `packages/data/src/constraints-rail.json`, fed by
+`scripts/data/refresh-constraints.mjs`. The file is a Derivative Database of
+OpenStreetMap data. Distribution must keep the ODbL 1.0 terms, attribution,
+and share-alike terms. This statement is not legal advice.
+
+- Source: OpenStreetMap contributors, https://www.openstreetmap.org
+- License: Open Data Commons Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+- Copyright and attribution: https://www.openstreetmap.org/copyright
+- Overpass endpoint: https://maps.mail.ru/osm/tools/overpass/api/interpreter
+- OSM data timestamp: 2026-12-03T16:51:02Z
+- Retrieved: 2026-12-03T16:53:18.568Z
+- Query SHA-256: ff9b27ace85cc7d5a3f112aba8ba39b995d8fd17751caff0ed6644e12b195023
+- Raw response SHA-256: 8e5fd0dcfb731d3c1dcc2cbc5d30c0a29de55dc9de4642d3011c5b3a16cf9964
+- Fixture SHA-256: baff0b9422d620f0ac7920cd540bb5cb955b71c899665cd0ca977de33612ec90
+- Rail lines: 4 (2917.9 m inside the bbox)
+- Ventilation-shaft ways: 2
+- Stations: 6 (1 inside the bbox, 5 recorded within a undefined m pad)
+
+The raw Overpass response cache path is data/cache/rail-ff9b27ace85cc7d5.json (git-ignored). The file
+is not distributed in the repository.
+
+### Changes to the source data
+
+- Selected mainline rail ways and ventilation-shaft ways inside the declared
+  study bbox, and subway stations within a undefined m pad around it.
+- Clipped rail lines to the bbox and split disjoint parts. Dropped parts shorter
+  than 3 m. Every coordinate comes from the Overpass response.
+- Dropped station nodes without a name or ref; a station outside the bbox keeps
+  its computed straight-line distance to the bbox (EPSG:32647 local metres) and
+  an inside/outside flag.
+- Sorted records by OSM type and numeric ID. No geometry is invented; platform
+  and entrance ways are not part of this layer.
+<!-- constraints-rail:end -->
+<!-- constraints-rail:end -->

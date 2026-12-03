@@ -24,6 +24,7 @@ const storeys = (page: Page) => page.getByRole('slider', { name: 'Target storeys
 const coverage = (page: Page) => page.getByRole('slider', { name: 'Target coverage' });
 const reserve = (page: Page) => page.getByRole('slider', { name: 'Road reserve width' });
 
+
 test('3D renders correctly across presets, uses and storey counts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -585,4 +586,50 @@ test('the plot breakdown states the arithmetic and reconciles at 320 px', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll at 320 px').toBe(true);
   await area.screenshot({ path: '.artifacts/usable-area-320.png' });
   expect(errors).toEqual([]);
+});
+
+test('physical constraints separate verified, assumed and unknown honestly', async ({ page }) => {
+  // The panel is the one place the product admits what it does not know, so
+  // the sweep captures it whole: the MRT zone as an assumption, the rail
+  // geometry as verified fixture data, and the buried services as enquiries.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const panel = page.locator('.constraints-panel');
+  await expect(panel).toBeVisible();
+
+  // The MRT zone leads, cited to the gazette, and its width stays unpublished.
+  const zone = panel.locator('[data-constraint-id="mrt-building-restriction-zone"]');
+  await expect(zone).toHaveClass(/assumed/);
+  await expect(zone).toContainText('Royal Gazette vol. 141, special part 232 ง');
+  await expect(zone).toContainText('no corridor width is published at usable resolution');
+  await expect(zone).toContainText('1:50,000');
+
+  // Rail alignments are verified fixture facts with the OSM attribution.
+  const mrtLine = panel.locator('[data-constraint-id="rail-alignment-mrt-blue-line"]');
+  await expect(mrtLine).toHaveClass(/verified/);
+  await expect(mrtLine).toContainText('MRT Blue Line');
+  const distance = panel.locator('[data-constraint-id="mrt-centreline-distance"]');
+  await expect(distance).toContainText(/about [\d,]+ m from the mapped MRT Blue Line centreline/);
+  await expect(distance).toContainText('not compliance');
+
+  // Buried services stay unknown and name every enquiry, wrapper included.
+  const utilities = panel.locator('[data-constraint-id="buried-utilities"]');
+  await expect(utilities).toHaveClass(/unknown/);
+  await expect(utilities).toContainText('Metropolitan Electricity Authority');
+  await expect(utilities).toContainText('Metropolitan Waterworks Authority');
+  await expect(utilities.locator('a[href="https://bma-utility.bangkok.go.th/"]')).toBeVisible();
+
+  // The foundation note follows the storey request, and never clears anything.
+  const note = panel.locator('.foundation-note');
+  await expect(note).toContainText('7-storey request');
+  await expect(note).toContainText('not a geotechnical clearance');
+  await storeys(page).fill('30');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(note).toContainText('30-storey request');
+  await expect(note).toContainText('Piles must reach a dense sand stratum');
+  await expect(note).toContainText('not a measurement of this plot');
+
+  // The artifact belongs to the worktree's own folder, not to the sweep's.
+  mkdirSync('.artifacts', { recursive: true });
+  await panel.screenshot({ path: '.artifacts/constraints-panel.png' });
 });

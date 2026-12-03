@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArrowUUpLeftIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
-import { project, ringArea, ringCentroid, unproject } from '@sitelens/engine';
-import type { Assessment, LandUseClass, LonLat, Point2, RoadInput, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { boundsOverlap, intersectPolygons, polygonsArea, project, ringArea, ringBounds, ringCentroid, unproject } from '@sitelens/engine';
+import type { Assessment, Bounds2, LandUseClass, LonLat, Point2, RoadInput, Scenario, Scheme, SiteContext } from '@sitelens/domain';
 import { placePlot } from './place-plot';
 import { plural } from './format';
 import { LAND_USE_COLOR } from './land-use-style';
+import { classifyFootprint, floorPlateOutlineKey, polygonsOverlap } from './scene-geometry';
 import { WHEEL_PX_PER_LINE } from './spatial-index';
 
 const pathFor = (points: Point2[]) => points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${-p.y}`).join(' ') + ' Z';
@@ -53,6 +54,7 @@ interface ProjectedBuilding {
   id: string;
   name?: string;
   rings: Point2[][];
+  bounds: Bounds2 | null;
 }
 
 /**
@@ -62,7 +64,9 @@ interface ProjectedBuilding {
 const PlanContextLayers = memo(function PlanContextLayers({
   landUse,
   roads,
-  buildings,
+  plainBuildings,
+  replacedBuildings,
+  conflictingBuildings,
   regionLabels,
   buildingLabels,
   roadLabels,
@@ -70,7 +74,9 @@ const PlanContextLayers = memo(function PlanContextLayers({
 }: {
   landUse: readonly ProjectedLandUse[];
   roads: readonly ProjectedRoad[];
-  buildings: readonly ProjectedBuilding[];
+  plainBuildings: readonly ProjectedBuilding[];
+  replacedBuildings: readonly ProjectedBuilding[];
+  conflictingBuildings: readonly ProjectedBuilding[];
   regionLabels: readonly { id: string; name: string; klass: LandUseClass; x: number; y: number }[];
   buildingLabels: readonly { id: string; name: string; x: number; y: number }[];
   roadLabels: readonly { id: string; name: string; x: number; y: number; angle: number }[];
@@ -88,7 +94,29 @@ const PlanContextLayers = memo(function PlanContextLayers({
       fillRule="evenodd"
     />)}
     {roads.map(item => <polyline key={item.id} points={item.points.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#34464d" strokeWidth={item.widthM} strokeLinecap="round" strokeLinejoin="round" />)}
-    {buildings.map(building => <path key={building.id} d={building.rings.map(pathFor).join(' ')} fill="#43535a" stroke="#627178" strokeWidth={0.3 / zoom} fillRule="evenodd" />)}
+    {plainBuildings.map(building => <path key={building.id} d={building.rings.map(pathFor).join(' ')} fill="#43535a" stroke="#627178" strokeWidth={0.3 / zoom} fillRule="evenodd" />)}
+    {conflictingBuildings.map(building => <path
+      key={building.id}
+      data-treatment="conflicting"
+      d={building.rings.map(pathFor).join(' ')}
+      fill="#8a7a63"
+      fillOpacity={0.55}
+      stroke="#d4b88c"
+      strokeWidth={0.55 / zoom}
+      strokeDasharray={`${2.4 / zoom} ${1.6 / zoom}`}
+      fillRule="evenodd"
+    />)}
+    {replacedBuildings.map(building => <path
+      key={building.id}
+      data-treatment="replaced"
+      d={building.rings.map(pathFor).join(' ')}
+      fill="none"
+      stroke="#9a8f7a"
+      strokeOpacity={0.8}
+      strokeWidth={0.45 / zoom}
+      strokeDasharray={`${1.8 / zoom} ${1.4 / zoom}`}
+      fillRule="evenodd"
+    />)}
     <g className="plan-labels" pointerEvents="none">
       {regionLabels.map(label => <text
         key={label.id} x={label.x} y={label.y} textAnchor="middle"
@@ -148,9 +176,39 @@ export function PlanView({
     [context, scenario.origin],
   );
   const buildings = useMemo<ProjectedBuilding[]>(
-    () => context.buildings.map(building => ({ id: building.id, name: building.name, rings: building.rings.map(ring => ring.map(p => project(p, scenario.origin))) })),
+    () => context.buildings.map(building => {
+      const rings = building.rings.map(ring => ring.map(p => project(p, scenario.origin)));
+      const outer = rings[0];
+      return { id: building.id, name: building.name, rings, bounds: outer ? ringBounds(outer) : null };
+    }),
     [context, scenario.origin],
   );
+  const { plainBuildings, replacedBuildings, conflictingBuildings } = useMemo(() => {
+    const plain: ProjectedBuilding[] = [];
+    const replaced: ProjectedBuilding[] = [];
+    const conflicting: ProjectedBuilding[] = [];
+    const plotBounds = ringBounds(plot);
+    for (const building of buildings) {
+      const outer = building.rings[0];
+      if (!outer || outer.length < 3 || !plotBounds || !building.bounds || !boundsOverlap(building.bounds, plotBounds)) {
+        plain.push(building);
+        continue;
+      }
+      const treatment = classifyFootprint(
+        { outer, holes: building.rings.slice(1) },
+        plot,
+        polygonsOverlap,
+        rings => polygonsArea(rings as never),
+        (fpOuter, plotRing) => Math.abs(polygonsArea(
+          intersectPolygons([{ outer: fpOuter as Point2[], holes: [] }], [{ outer: plotRing as Point2[], holes: [] }]),
+        )),
+      );
+      if (treatment === 'replaced') replaced.push(building);
+      else if (treatment === 'conflicting') conflicting.push(building);
+      else plain.push(building);
+    }
+    return { plainBuildings: plain, replacedBuildings: replaced, conflictingBuildings: conflicting };
+  }, [buildings, plot]);
   const landUse = useMemo<ProjectedLandUse[]>(
     () => (context.landUse ?? []).map(area => ({
       id: area.id,
@@ -298,9 +356,7 @@ export function PlanView({
   const plates = useMemo(() => {
     const seen = new Set<string>();
     return (scheme?.floors ?? []).filter(plate => {
-      const key = plate.polygons
-        .map(polygon => polygon.outer.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';'))
-        .join('|');
+      const key = floorPlateOutlineKey(plate);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -403,7 +459,9 @@ export function PlanView({
       <PlanContextLayers
         landUse={landUse}
         roads={roads}
-        buildings={buildings}
+        plainBuildings={plainBuildings}
+        replacedBuildings={replacedBuildings}
+        conflictingBuildings={conflictingBuildings}
         regionLabels={regionLabels}
         buildingLabels={buildingLabels}
         roadLabels={roadLabels}
@@ -411,15 +469,25 @@ export function PlanView({
       />
       <path d={pathFor(plot)} fill="#b9dda3" fillOpacity={0.16} stroke="#d6efc1" strokeWidth={0.8 / zoom} />
       {assessment?.buildable.map((polygon, index) => <path key={index} d={[polygon.outer, ...polygon.holes].map(pathFor).join(' ')} fill="#b9dda3" fillOpacity={0.23} stroke="#b4d79a" strokeWidth={0.5 / zoom} strokeDasharray={`${2 / zoom} ${2 / zoom}`} fillRule="evenodd" />)}
-      {!drawing && plates.map((plate, index) => <path
-        key={plate.level}
-        d={plate.polygons.map(polygon => [polygon.outer, ...polygon.holes].map(pathFor).join(' ')).join(' ')}
-        fill={index === 0 ? '#cdeeb0' : 'none'}
-        fillOpacity={index === 0 ? 0.5 : 0}
-        stroke="#7fa468"
-        strokeWidth={(index === 0 ? 0.7 : 0.35) / zoom}
-        fillRule="evenodd"
-      />)}
+      {!drawing && plates.map((plate, index) => {
+        const lastIndex = plates.length - 1;
+        const isGround = index === 0;
+        const isTop = index === lastIndex && lastIndex > 0;
+        const t = lastIndex > 0 ? index / lastIndex : 0;
+        const strokeWidth = isGround ? 0.95 : isTop ? 0.85 : 0.35 + 0.35 * t;
+        const strokeOpacity = isGround ? 0.95 : isTop ? 1 : 0.45 + 0.45 * t;
+        return <path
+          key={plate.level}
+          data-plate-role={isGround ? 'ground' : isTop ? 'top' : 'step'}
+          d={plate.polygons.map(polygon => [polygon.outer, ...polygon.holes].map(pathFor).join(' ')).join(' ')}
+          fill={isGround ? '#cdeeb0' : isTop ? '#e5f7d2' : 'none'}
+          fillOpacity={isGround ? 0.46 : isTop ? 0.18 : 0}
+          stroke="#7fa468"
+          strokeOpacity={strokeOpacity}
+          strokeWidth={strokeWidth / zoom}
+          fillRule="evenodd"
+        />;
+      })}
       <polyline points={road.map(p => `${p.x},${-p.y}`).join(' ')} fill="none" stroke="#e8b779" strokeWidth={1.3 / zoom} strokeDasharray={`${3 / zoom} ${2 / zoom}`} />
       {!drawing && plot.map((point, index) => <g key={index} onPointerDown={event => {
         if (event.button !== 0 || dragging.current !== null) return;

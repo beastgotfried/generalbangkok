@@ -79,9 +79,25 @@ function buildConflictPattern(): THREE.CanvasTexture {
   return texture;
 }
 
-function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+function LandUseGround({ context, origin, mode }: { context: SiteContext; origin: Scenario['origin']; mode: '3d' | 'street' }) {
   const landUse = useMemo(() => buildLandUseGeometry(context.landUse ?? [], origin), [context.landUse, origin]);
   useEffect(() => () => landUse.dispose(), [landUse]);
+  return (
+    /* Non-overlapping clipped land-use polygons at y=0.01: lit matte material
+       receives building shadows without z-fighting roads (0.09 m) or slabs. */
+    <mesh geometry={landUse} renderOrder={-1} receiveShadow>
+      <meshLambertMaterial
+        vertexColors
+        transparent
+        opacity={mode === 'street' ? 0.7 : 0.76}
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
   const extrude = (footprint: Footprint, depth: number) => {
     const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
       depth, bevelEnabled: false, steps: 1, curveSegments: 1,
@@ -212,11 +228,6 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
   const conflictPattern = useMemo(() => buildConflictPattern(), []);
   useEffect(() => () => conflictPattern.dispose(), [conflictPattern]);
   return <>
-    {/* Draw before other transparent markings; opaque roads and buildings
-        still occlude it. No depth writes, so mapped overlaps cannot z-fight. */}
-    <mesh geometry={landUse} renderOrder={-1}>
-      <meshBasicMaterial vertexColors transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
     {/*
       Context is opaque and writes depth. Drawing it transparent with depthWrite
       off blended every facade through every other one and through the study, so
@@ -289,14 +300,14 @@ function Envelope({ plates }: { plates: readonly FloorPlate[] }) {
     */}
     <mesh geometry={outline.shell} renderOrder={3}>
       <meshStandardMaterial
-        color="#cce0d4" transparent opacity={0.22} roughness={0.3} metalness={0.15}
-        emissive="#a8c8b8" emissiveIntensity={0.4}
+        color="#9ccae0" transparent opacity={0.18} roughness={0.3} metalness={0.15}
+        emissive="#72adc8" emissiveIntensity={0.38}
         depthWrite={false} side={THREE.DoubleSide}
         polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
       />
     </mesh>
     <lineSegments geometry={outline.loops} renderOrder={4}>
-      <lineBasicMaterial color="#d7e8dd" transparent opacity={0.55} depthWrite={false} />
+      <lineBasicMaterial color="#aee0f7" transparent opacity={0.68} depthWrite={false} />
     </lineSegments>
   </>;
 }
@@ -859,7 +870,16 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         plane, so the dome was clipped away at most headings and the street
         ended in a black void. Keep it inside the frustum.
       */}
-      {mode === 'street' && <Sky distance={1800} sunPosition={[90, 42, 70]} turbidity={7} rayleigh={1.4} />}
+      {mode === 'street' && (
+        <Sky
+          distance={1800}
+          sunPosition={[100, 140, 80]}
+          turbidity={2}
+          rayleigh={0.65}
+          mieCoefficient={0.003}
+          mieDirectionalG={0.75}
+        />
+      )}
       {/*
         A facade turned away from the sun had only flat ambient to light it, so
         at eye level a near building filled the frame as an almost black plane.
@@ -874,9 +894,10 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       <StudyLight plot={plot} plates={scheme?.floors ?? emptyPlates} center={center} intensity={mode === 'street' ? 2.2 : 3} />
       <group position={[-center.x, 0, center.y]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]} receiveShadow>
-          {/* Pavement under a sky, not a dark void under none. */}
-          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#6c7a80" : "#19272c"} roughness={1} />
+          {/* Calibrated pavement under daylight sky so land-use tints and shadows stay legible. */}
+          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#4d5960" : "#19272c"} roughness={1} />
         </mesh>
+        <LandUseGround context={context} origin={scenario.origin} mode={mode} />
         {showContext && <ContextMesh footprints={footprints} context={context} origin={scenario.origin} plot={plot} />}
         <FacingRoad road={scenario.road} origin={scenario.origin} />
         <SiteMarker plot={plot} center={center} />

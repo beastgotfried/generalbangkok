@@ -215,7 +215,7 @@ test.fail('INV-5 [P2]: AreaCharacter land-use legend percentages must sum to 100
   expect(sum, `legend percentages ${values.join(' + ')} should sum to 100%`).toBeCloseTo(100, 1);
 });
 
-test.fail('LAY-1 [P1]: At 1024x768 in 3D, land-use legend must stay visible when layer note cites it', async ({ page }) => {
+test('LAY-1 [P1]: At 1024x768 in 3D, land-use legend must stay visible when layer note cites it', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
@@ -230,7 +230,7 @@ test.fail('LAY-1 [P1]: At 1024x768 in 3D, land-use legend must stay visible when
   expect(visibleLegendRows, 'legend rows must remain visible at 1024x768').toBeGreaterThan(0);
 });
 
-test.fail('LAY-5 / VIZ-8 [P2]: Layer-controls notes must not clip behind hidden scrollbars at 1024x768', async ({ page }) => {
+test('LAY-5 / VIZ-8 [P2]: Layer-controls notes must not clip behind hidden scrollbars at 1024x768', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
@@ -254,7 +254,7 @@ test.fail('USER-4 [P2]: Clicking the already-active building use must not overwr
   await expect(floorHeight).toHaveValue('3.7', { timeout: 500 });
 });
 
-test.fail('VIZ-1 [P1]: Street mode .map-location must have a readable background scrim over sky', async ({ page }) => {
+test('VIZ-1 [P1]: Street mode .map-location must have a readable background scrim over sky', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
@@ -270,7 +270,7 @@ test.fail('VIZ-1 [P1]: Street mode .map-location must have a readable background
   expect(bgAlpha, '.map-location needs a contrast-preserving scrim in Street mode').toBeGreaterThanOrEqual(0.4);
 });
 
-test.fail('VIZ-4 [P2]: Expanded MiniMap at 320x568 must fit inside viewport height', async ({ page }) => {
+test('VIZ-4 [P2]: Expanded MiniMap at 320x568 must fit inside viewport height', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
@@ -278,4 +278,54 @@ test.fail('VIZ-4 [P2]: Expanded MiniMap at 320x568 must fit inside viewport heig
   await page.getByRole('button', { name: 'Enlarge the area map to pick a region' }).click();
   const rect = await page.locator('.mini-map.is-expanded').evaluate(el => el.getBoundingClientRect());
   expect(rect.bottom).toBeLessThanOrEqual(568);
+});
+
+test('Track A visual mapping contracts: MiniMap legend fit, single scroll dialog, hit targets, and Plan classification', async ({ page }) => {
+  // LAY-2: Desktop MiniMap at 1366x850 fits all 7 land-use classes + unmapped note with zero clipping.
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  const mini = page.locator('.mini-map');
+  await expect(mini).toContainText('Unmapped land is blank, not empty');
+  const miniMetrics = await mini.evaluate(el => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    rows: el.querySelectorAll('.mini-map-legend li').length,
+  }));
+  expect(miniMetrics.rows).toBe(7);
+  expect(miniMetrics.scrollHeight).toBeLessThanOrEqual(miniMetrics.clientHeight + 2);
+
+  // VIZ-12: .text-button and .vertex-editor summary hit heights >= 24px.
+  const hitHeights = await page.evaluate(() => {
+    const textButtons = [...document.querySelectorAll<HTMLElement>('.text-button')]
+      .map(el => el.getBoundingClientRect().height)
+      .filter(h => h > 0);
+    const vertexSummary = document.querySelector<HTMLElement>('.vertex-editor summary')?.getBoundingClientRect().height ?? 0;
+    return { minTextButton: Math.min(...textButtons), vertexSummary };
+  });
+  expect(hitHeights.minTextButton).toBeGreaterThanOrEqual(24);
+  expect(hitHeights.vertexSummary).toBeGreaterThanOrEqual(24);
+
+  // VIZ-5: Expanded MiniMap has no nested scroll trap on .mini-map-regions.
+  await page.getByRole('button', { name: 'Enlarge the area map to pick a region' }).click();
+  const regionsOverflow = await page.locator('.mini-map-regions').evaluate(el => getComputedStyle(el).overflowY);
+  expect(regionsOverflow).toBe('visible');
+  await page.keyboard.press('Escape');
+
+  // LAY-5 / VIZ-8 across all narrow/mid viewports: zero clipping in .layer-controls.
+  for (const [width, height] of [[1150, 780], [1024, 768], [768, 1024], [390, 844], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    const lc = await page.locator('.layer-controls').evaluate(el => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }));
+    expect(lc.scrollHeight, `.layer-controls clipped at ${width}x${height}`).toBeLessThanOrEqual(lc.clientHeight + 2);
+  }
+
+  // ARCH-4: PlanView classifies overlapping context buildings as replaced/conflicting matching 3D.
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const treatedCount = await page.locator('.plan-view svg path[data-treatment]').count();
+  expect(treatedCount).toBeGreaterThan(0);
 });

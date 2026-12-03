@@ -201,14 +201,14 @@ export function MiniMap({ context, plot, walker, expanded, onToggleExpand, onTel
             </button></li>
           ))}
         </ul>}
-        <ul>
+        <ul className="mini-map-legend">
           {present.map(([name]) => (
             <li key={name}><span style={{ background: CLASS_COLOR[name] }} />{CLASS_LABEL[name]}</li>
           ))}
         </ul>
         <small>{expanded
-          ? 'Click the map or a region to move the plan there. Placing a plot starts automatically.'
-          : 'Mapped land use. Click to enlarge and pick a region.'}</small>
+          ? 'Unmapped land is blank, not empty. Click the map or a region to move the plan and place a plot.'
+          : 'Mapped land use. Unmapped land is blank, not empty. Click to enlarge.'}</small>
       </figcaption>
     </figure>
   </>;

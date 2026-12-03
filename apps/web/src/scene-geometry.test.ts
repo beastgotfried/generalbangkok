@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { FloorPlate, LandUseArea, LonLat, Point2 } from '@sitelens/domain';
 import { polygonsArea, unproject } from '@sitelens/engine';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, classifyFootprint, polygonsOverlap } from './scene-geometry';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, classifyFootprint, floorPlateOutlineKey, polygonsOverlap } from './scene-geometry';
 import { LAND_USE_COLOR } from './land-use-style';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
@@ -72,6 +72,67 @@ describe('mapped land use in 3D', () => {
       expect(geometry.getAttribute('position')?.count ?? 0).toBe(0);
       geometry.dispose();
     }
+  });
+
+  it('clips overlapping land-use polygons so every ground point belongs to at most one class with exact legend colors', () => {
+    // Source order: residential (base) < commercial (partial overlap) < green (nested pocket).
+    const geometry = buildLandUseGeometry([
+      area('residential', [box(0, 0, 30, 20)]),
+      area('commercial', [box(15, 0, 40, 20)]),
+      area('green', [box(5, 5, 10, 15)]),
+    ], origin);
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geometry, material);
+    const colors = geometry.getAttribute('color');
+
+    const sampleAt = (east: number, north: number) => {
+      const hits = new THREE.Raycaster(
+        new THREE.Vector3(east, 10, -north), new THREE.Vector3(0, -1, 0),
+      ).intersectObject(mesh);
+      const faceColors = hits.map(hit => {
+        const a = hit.face!.a;
+        return `#${new THREE.Color().fromBufferAttribute(colors, a).getHexString()}`;
+      });
+      return { count: hits.length, faceColors };
+    };
+
+    // Unclipped residential part (interior points off triangle diagonals)
+    expect(sampleAt(2.3, 10.7)).toEqual({ count: 1, faceColors: [LAND_USE_COLOR.residential] });
+    // Nested green pocket inside residential: must produce 1 hit (green), never residential
+    expect(sampleAt(7.1, 10.7)).toEqual({ count: 1, faceColors: [LAND_USE_COLOR.green] });
+    // Partial overlap zone: higher-order commercial wins with 1 hit, never residential
+    expect(sampleAt(20.3, 10.7)).toEqual({ count: 1, faceColors: [LAND_USE_COLOR.commercial] });
+    // Pure commercial zone
+    expect(sampleAt(35.3, 10.7)).toEqual({ count: 1, faceColors: [LAND_USE_COLOR.commercial] });
+    // Unmapped ground stays empty
+    expect(sampleAt(50.3, 10.7)).toEqual({ count: 0, faceColors: [] });
+
+    // Every vertex retains an exact legend palette color
+    const allowed = new Set([LAND_USE_COLOR.residential, LAND_USE_COLOR.commercial, LAND_USE_COLOR.green]);
+    for (let vertex = 0; vertex < colors.count; vertex += 1) {
+      const hex = `#${new THREE.Color().fromBufferAttribute(colors, vertex).getHexString()}`;
+      expect(allowed.has(hex)).toBe(true);
+    }
+
+    material.dispose();
+    geometry.dispose();
+  });
+
+  it('includes polygon holes in floorPlateOutlineKey so courtyard changes are not collapsed', () => {
+    const withCourt: FloorPlate = {
+      level: 1, elevationM: 0, heightM: 3.2, areaM2: 300,
+      polygons: [{ outer: box(0, 0, 20, 20), holes: [box(5, 5, 15, 15)] }],
+    };
+    const withoutCourt: FloorPlate = {
+      level: 2, elevationM: 3.2, heightM: 3.2, areaM2: 400,
+      polygons: [{ outer: box(0, 0, 20, 20), holes: [] }],
+    };
+    const smallerCourt: FloorPlate = {
+      level: 3, elevationM: 6.4, heightM: 3.2, areaM2: 364,
+      polygons: [{ outer: box(0, 0, 20, 20), holes: [box(7, 7, 13, 13)] }],
+    };
+    expect(floorPlateOutlineKey(withCourt)).not.toBe(floorPlateOutlineKey(withoutCourt));
+    expect(floorPlateOutlineKey(withCourt)).not.toBe(floorPlateOutlineKey(smallerCourt));
   });
 
   it('emits envelope loops for every disjoint island on multi-polygon plates', () => {

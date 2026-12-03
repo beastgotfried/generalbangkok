@@ -79,7 +79,7 @@ svg { flex-shrink: 0; }
 .outline-button:hover { border-color: var(--accent); background: #27382f; }
 .outline-button svg { font-size: 15px; color: var(--accent); }
 .full-width { width: 100%; }
-.text-button { display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 0; padding: 0; color: var(--accent); font-size: 10.5px; line-height: 1.6; text-align: left; }
+.text-button { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; background: transparent; border: 0; padding: 3px 0; color: var(--accent); font-size: 10.5px; line-height: 1.5; text-align: left; }
 .text-button:hover { color: #e2f5d0; }
 .reset-study { margin: 18px 23px 25px; color: #bccccc; }
 .type-options { display: flex; padding: 3px; gap: 3px; background: #111a1d; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 21px; }
@@ -97,7 +97,7 @@ svg { flex-shrink: 0; }
 .rule-pair strong { color: #e0e9df; font-family: var(--mono); font-size: 20px; font-weight: 400; }
 .rule-pair + .slider-field { margin-bottom: 16px; }
 .vertex-editor { margin-top: 15px; }
-.vertex-editor summary { font-size: 10px; color: #c0cecc; }
+.vertex-editor summary { font-size: 10px; color: #c0cecc; min-height: 24px; line-height: 24px; padding: 2px 0; }
 .vertex-editor summary span { color: var(--muted); float: right; }
 .vertex-editor > p { font-size: 10px; line-height: 1.7; color: var(--muted); }
 .vertex-row { display: grid; grid-template-columns: 12px 1fr 1fr; gap: 4px; align-items: center; margin: 5px 0; }
@@ -122,18 +122,25 @@ svg { flex-shrink: 0; }
 .icon-button { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid #44575b; border-radius: 5px; background: #18262b; color: #d2e0dc; font-size: 17px; }
 .icon-button:hover:not(:disabled) { background: #334940; border-color: var(--accent); }
 .icon-button.floating { height: 41px; width: 41px; }
-.map-location { flex: none; position: relative; z-index: 4; margin-top: 8px; display: flex; align-items: center; gap: 7px; color: #b2c5c8; pointer-events: none; font-size: 11px; font-family: var(--mono); }
+.map-location { flex: none; align-self: flex-start; position: relative; z-index: 4; margin-top: 8px; display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; background: rgba(18, 29, 33, 0.90); border: 1px solid #425457; border-radius: 6px; color: #d2e0de; pointer-events: none; font-size: 11px; font-family: var(--mono); }
 .map-location > svg { font-size: 14px; }
-.north-indicator { margin-left: auto; color: #d3e2dd; font-size: 12px; }
-.map-middle { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, clamp(160px, 28%, 242px)) minmax(0, 1fr) auto; gap: 10px; align-items: stretch; margin: 10px 0 8px; pointer-events: none; }
-.map-hud-left { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; min-height: 0; min-width: 0; pointer-events: none; }
+.north-indicator { margin-left: 8px; color: #e2f0eb; font-size: 12px; }
+.map-middle { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, clamp(178px, 31%, 260px)) minmax(0, 1fr) auto; gap: 10px; align-items: stretch; margin: 10px 0 8px; pointer-events: none; }
+.map-hud-left { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 0; min-width: 0; pointer-events: none; }
 .map-hud-center { display: flex; align-items: flex-end; justify-content: center; min-width: 0; min-height: 0; pointer-events: none; }
 .map-hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; min-height: 0; pointer-events: none; }
-.layer-controls { position: relative; z-index: 4; flex: 0 1 auto; min-height: 0; max-height: 50%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4b50 transparent; max-width: 100%; display: flex; flex-direction: column; gap: 7px; background: #142126db; padding: 9px 11px; border: 1px solid #34484c; border-radius: 6px; pointer-events: auto; }
-.layer-controls label { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #c0d0ce; cursor: pointer; }
+.layer-controls { position: relative; z-index: 4; flex: 0 0 auto; max-width: 100%; display: flex; flex-direction: column; gap: 5px; background: #142126e6; padding: 7px 9px; border: 1px solid #34484c; border-radius: 6px; pointer-events: auto; }
+.layer-toggles { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.layer-controls label { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #c0d0ce; cursor: pointer; }
 .layer-controls label svg { font-size: 14px; }
-.layer-controls small { color: #b7c8c0; font-size: 10px; line-height: 1.45; }
-.legend-line { width: 14px; height: 11px; border: 1px dashed #c3dbc7; }
+.layer-swatches { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 0; padding: 0; list-style: none; }
+.layer-swatches li { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; line-height: 1.3; color: #b7c8c0; }
+.layer-swatches li.is-muted { opacity: 0.45; }
+.layer-swatches .swatch-fill { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.layer-swatches .swatch-outline { width: 8px; height: 8px; border-radius: 2px; border: 1px dashed #9a8f7a; flex: none; }
+.layer-land-use-legend { display: none; margin: 0; padding: 0; list-style: none; }
+.layer-controls small { color: #b7c8c0; font-size: 9.5px; line-height: 1.35; }
+.legend-line { width: 14px; height: 11px; border: 1px dashed #aee0f7; }
 .map-status { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 6px; color: #b1c8b7; font-size: 11px; padding: 7px 9px; border-radius: 4px; background: #16272be6; white-space: nowrap; pointer-events: auto; }
 .map-status svg { font-size: 13px; }
 .working-indicator { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: pulse 1s ease-in-out infinite alternate; }
@@ -268,6 +275,7 @@ svg { flex-shrink: 0; }
   .save-state:not(.is-alert) { display: none; }
   .map-hud { padding: 14px 14px 0; }
   .map-bottom { margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+  .mini-map:not(.is-expanded) > svg { max-height: 88px; }
   .scheme-strip { gap: 7px; }
   .scheme-choice { padding: 11px; }
   .scheme-heading { font-size: 10px; gap: 5px; }
@@ -302,14 +310,25 @@ svg { flex-shrink: 0; }
   .field-hint { font-size: 12px; }
   .select-field select { font-size: 13px; min-height: 42px; }
   .plot-metrics strong { font-size: 27px; }
-  .map-hud { padding: 12px 12px 0; }
-  .map-middle { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; }
+  .map-hud { padding: 8px 10px 0; }
+  .icon-button.floating { height: 34px; width: 34px; }
+  .map-location { margin-top: 4px; padding: 3px 7px; font-size: 10px; }
+  .map-middle { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; margin: 5px 0 5px; gap: 5px; }
+  .map-hud-left { gap: 4px; }
   .map-hud-center { grid-column: 1 / -1; grid-row: 2; }
-  .map-bottom { margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
-  .scheme-choice { min-height: 100px; padding: 11px; }
-  .scheme-area { font-size: 24px; }
-  .map-caption { font-size: 10px; }
-  .layer-controls { max-height: 130px; }
+  .map-bottom { margin: 0 -10px; padding: 8px 10px 8px; }
+  .scheme-choice { min-height: 82px; padding: 8px 9px; }
+  .scheme-area { font-size: 20px; margin-top: 5px; }
+  .scheme-meta { margin-top: 4px; line-height: 1.35; }
+  .map-caption { font-size: 9.5px; padding-top: 6px; gap: 4px; }
+  .layer-controls { padding: 4px 6px; gap: 3px; }
+  .layer-toggles { gap: 2px 8px; }
+  .layer-swatches { gap: 2px 6px; }
+  .layer-swatches li { font-size: 9px; }
+  .layer-controls small { font-size: 8.5px; line-height: 1.25; }
+  .street-hud { padding: 4px 8px; gap: 1px; }
+  .street-hud strong { font-size: 11px; }
+  .street-hud span { font-size: 9px; line-height: 1.25; }
   .scheme-heading { font-size: 10px; }
   .assessment-heading h2 { font-size: 25px; }
   .assessment-heading p, .metrics-ledger dl > div, .metrics-ledger dd, .finding summary strong, .finding-detail p { font-size: 12px; }
@@ -324,29 +343,26 @@ svg { flex-shrink: 0; }
 
 /* Land-use overview. Participates in the left HUD column so it never collides
    with layer controls above, street HUD beside it, or the scheme strip below. */
-.mini-map-backdrop { position: absolute; inset: 0; z-index: 9; background: #040a0c88; pointer-events: auto; }
-.mini-map { position: relative; z-index: 4; flex: 0 1 auto; min-height: 0; max-height: 48%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4b50 transparent; margin: 0; width: clamp(144px, 100%, 168px); background: #142126e8; border: 1px solid #34484c; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.mini-map-backdrop { position: fixed; inset: 0; z-index: 20; background: #040a0c99; pointer-events: auto; }
+.mini-map { position: relative; z-index: 4; flex: 0 0 auto; margin: 0; width: clamp(176px, 100%, 202px); background: #142126e8; border: 1px solid #34484c; border-radius: 6px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; pointer-events: auto; }
 .mini-map svg { width: 100%; height: auto; display: block; border-radius: 3px; border: 1px solid #2a3c41; cursor: pointer; }
+.mini-map:not(.is-expanded) > svg { max-height: 108px; width: auto; max-width: 100%; aspect-ratio: 1; margin: 0 auto; }
 .mini-map.is-expanded svg { cursor: crosshair; }
 .mini-map-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
-.mini-map.is-expanded .mini-map-head { cursor: default; }
+.mini-map.is-expanded .mini-map-head { cursor: default; position: sticky; top: -14px; z-index: 1; margin: -14px -14px 0; padding: 12px 14px 8px; background: #142126; border-bottom: 1px solid #26373c; }
 .mini-map-head strong { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #9fb4b1; }
-.mini-map-head .icon-button { width: 28px; height: 28px; flex: none; }
+.mini-map-head .icon-button { width: 24px; height: 24px; flex: none; }
 /*
  * Enlarged, the area map stops being a locator and becomes the way into a
- * part of the city: at 164 px a reader cannot aim at a block, so picking a
- * region to work in was not something the small map could honestly offer.
+ * part of the city: fixed to the viewport and bounded by calc(100dvh - 32px)
+ * so it never overflows 320x568 and scrolls as one single dialog body.
  */
-/* Opaque, unlike the collapsed locator: at this size it covers the concept
-   cards, and a translucent panel let their numbers read through the legend. */
-.mini-map.is-expanded { position: absolute; left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(520px, 88%); max-height: 86%; overflow: auto; z-index: 10; padding: 14px; gap: 11px; background: #142126; box-shadow: 0 24px 60px #040a0cc4; border-color: #46606a; }
-/* The drawing must leave room for the region list beneath it, or the panel
-   grows past the viewport and the list it exists for is the part cut off. */
-.mini-map.is-expanded > svg { border-color: #3c545c; max-height: 38vh; width: auto; margin: 0 auto; }
+.mini-map.is-expanded { position: fixed; left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4b50 transparent; z-index: 21; padding: 14px; gap: 10px; background: #142126; box-shadow: 0 24px 60px #040a0cc4; border-color: #46606a; }
+.mini-map.is-expanded > svg { flex: none; border-color: #3c545c; max-height: min(34dvh, 260px); width: auto; max-width: 100%; aspect-ratio: 1; margin: 0 auto; }
 /* The legend rules below are written for 8 px swatches in a two-column grid.
    Region rows are neither, so each one is overridden by element and class
-   rather than left to lose on specificity. */
-.mini-map ul.mini-map-regions { display: flex; flex-direction: column; gap: 3px; max-height: 132px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+   rather than left to lose on specificity. No nested scroll trap. */
+.mini-map ul.mini-map-regions { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .mini-map ul.mini-map-regions li { display: block; font-size: inherit; }
 .mini-map .mini-map-region { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 8px; background: #19292ec0; border: 1px solid #2d4147; border-radius: 4px; color: #d4e2e0; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .mini-map .mini-map-region:hover, .mini-map .mini-map-region:focus-visible { background: #22383e; border-color: #4d6b74; }
@@ -354,16 +370,19 @@ svg { flex-shrink: 0; }
 .mini-map .mini-map-region span.mini-map-region-name { width: auto; height: auto; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-map .mini-map-region svg { width: 13px; height: 13px; flex: none; border: 0; opacity: 0.55; cursor: pointer; }
 .mini-map-plot { fill: #dbf0c2; fill-opacity: 0.85; stroke: #f2ffe6; stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
-.mini-map figcaption { display: flex; flex-direction: column; gap: 5px; }
-.mini-map ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; margin: 0; padding: 0; list-style: none; }
-.mini-map li { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #c0d0ce; }
+.mini-map figcaption { display: flex; flex-direction: column; gap: 4px; }
+.mini-map ul.mini-map-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; margin: 0; padding: 0; list-style: none; }
+.mini-map li { display: flex; align-items: center; gap: 4px; font-size: 9.5px; line-height: 1.3; color: #c0d0ce; }
 .mini-map li span { width: 8px; height: 8px; border-radius: 2px; flex: none; }
-.mini-map small { color: #93a8a4; font-size: 10px; line-height: 1.5; }
+.mini-map small { color: #93a8a4; font-size: 9.5px; line-height: 1.35; }
 /* On narrow viewports, collapse the inline preview into a compact launcher pill
-   so the land-use legend and region picker stay reachable with zero collisions. */
+   while exposing the compact inline land-use legend inside .layer-controls. */
 @media (max-width: 1100px) {
-  .mini-map:not(.is-expanded) { width: auto; max-height: none; overflow: visible; padding: 6px 8px; }
+  .mini-map:not(.is-expanded) { width: auto; max-height: none; overflow: visible; padding: 5px 8px; }
   .mini-map:not(.is-expanded) > svg, .mini-map:not(.is-expanded) > figcaption { display: none; }
+  .layer-land-use-legend { display: flex; flex-wrap: wrap; gap: 2px 7px; }
+  .layer-land-use-legend li { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; line-height: 1.3; color: #c6d6d4; }
+  .layer-land-use-legend li span { width: 7px; height: 7px; border-radius: 2px; flex: none; }
 }
 .mini-map-locator { fill: none; stroke: #f2ffe6; stroke-width: 1; stroke-opacity: 0.75; stroke-dasharray: 3 2.5; }
 

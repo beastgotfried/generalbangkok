@@ -7,12 +7,13 @@ import {
 } from '@phosphor-icons/react';
 import { siteContext as silomContext, referenceRules } from '@sitelens/data';
 import { project, ringCentroid } from '@sitelens/engine';
-import type { Assessment, Finding, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
+import type { Assessment, Finding, LandUseClass, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
 import { PLAN_MAX_ZOOM, PLAN_MIN_ZOOM, PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy, storedSavedAt, studyStorageKeys } from './storage';
 import { number, plural, PROVENANCE_LABEL, quantity } from './format';
 import { allocateRounded } from './ledger';
+import { LAND_USE_COLOR, LAND_USE_LABEL } from './land-use-style';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { NeighbourhoodPanel } from './Neighbourhood';
@@ -184,6 +185,11 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const scheme = assessment?.schemes[schemeIndex] ?? assessment?.schemes[0];
   const sources = useMemo(() => [...scenario.rules.sources, ...siteContext.sources], [scenario.rules.sources, siteContext.sources]);
   const sourceById = useMemo(() => new Map(sources.map(item => [item.id, item])), [sources]);
+  const presentLandUse = useMemo(() => {
+    const counts = new Map<LandUseClass, number>();
+    for (const area of siteContext.landUse ?? []) counts.set(area.class, (counts.get(area.class) ?? 0) + 1);
+    return [...counts.entries()].sort((left, right) => right[1] - left[1]).map(([klass]) => klass);
+  }, [siteContext.landUse]);
   /*
    * A reader who keeps working after the conflict notice has chosen this
    * tab's version, so any further edit ends the notice and saving may
@@ -429,7 +435,24 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
           <div className="map-middle">
             <div className="map-hud-left">
-              {view !== 'plan' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Ground colours follow the map's land-use legend. Unmapped land stays uncoloured; these are mapped uses, not legal zones.</small><small>Outlined on the ground: buildings the study would replace. Tan: buildings it only clips, on land the study does not hold.</small></div>}
+              {view !== 'plan' && <div className="layer-controls">
+                <div className="layer-toggles">
+                  <label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label>
+                  <label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label>
+                </div>
+                <ul className="layer-swatches" aria-label="Scene symbol key">
+                  <li className={!showContext ? 'is-muted' : undefined}><span className="swatch-fill" style={{ background: '#5a6a72' }} />Existing (est.)</li>
+                  <li><span className="swatch-fill" style={{ background: '#e8b779' }} />Facing road</li>
+                  <li className={!showContext ? 'is-muted' : undefined}><span className="swatch-fill" style={{ background: '#8a7a63' }} />Clipped</li>
+                  <li className={!showContext ? 'is-muted' : undefined}><span className="swatch-outline" />Replaced</li>
+                </ul>
+                {!!presentLandUse.length && <ul className="mini-map-legend layer-land-use-legend" aria-label="Mapped land-use legend">
+                  {presentLandUse.map(klass => (
+                    <li key={klass}><span style={{ background: LAND_USE_COLOR[klass] }} />{LAND_USE_LABEL[klass]}</li>
+                  ))}
+                </ul>}
+                <small>Ground colours follow the map's land-use legend (mapped uses, not legal zones); unmapped land is blank.</small>
+              </div>}
               <MiniMap context={siteContext} plot={scenario.plot} walker={view === 'street' ? walker : null}
                 expanded={miniExpanded} onToggleExpand={() => setMiniExpanded(value => !value)} onTeleport={teleport} />
             </div>

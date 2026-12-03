@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { referenceRules, siteContext } from '@sitelens/data';
+import type { Program, Scenario } from '@sitelens/domain';
 import { evaluateScenario } from './evaluate';
 import { makeScenario, rectangle } from './test-fixtures';
 
@@ -13,6 +15,34 @@ const findingById = (id: string, overrides: Parameters<typeof makeScenario>[0] =
     .find(finding => finding.id === id);
 };
 
+/**
+ * The app's real study scenario: the Silom context snapshot with the Y.9
+ * reference profile. The figures in the review report come from this input,
+ * so the regression tests bind to it.
+ */
+const silomScenario = (program: Partial<Program> = {}): Scenario => {
+  const preset = siteContext.presets[0];
+  if (!preset) throw new Error('No study preset in the context snapshot.');
+  return {
+    schemaVersion: 1,
+    id: 'silom-study',
+    siteId: siteContext.id,
+    origin: siteContext.origin,
+    plot: preset.ring,
+    plotEvidence: 'assumed',
+    zoneEvidence: 'unknown',
+    road: preset.road,
+    program: {
+      use: 'condominium',
+      floorHeightM: 3.2,
+      targetFloors: 7,
+      coverageRatio: 0.6,
+      ...program,
+    },
+    rules: { ...referenceRules },
+  };
+};
+
 describe('no finding claims a test it does not perform', () => {
   it('states the high-rise all-round setback rather than testing it', () => {
     // The engine applies max(side, highRise), so comparing that against
@@ -22,20 +52,60 @@ describe('no finding claims a test it does not perform', () => {
       rules: { sideSetbackM: 1 },
     });
     expect(finding?.relation).toBe('informational');
+    // A stated quantity carries no limit: a limit makes the row render as a
+    // comparison and dresses a statement up as a test the model never ran.
+    expect(finding?.limit).toBeNull();
   });
 
   it('states the road height plane rather than testing it', () => {
     expect(findingById('height-plane')?.relation).toBe('informational');
   });
 
-  it('actually evaluates the coupled gross floor area budget', () => {
-    const finding = findingById('max-gfa');
-    expect(finding?.relation).toBe('at-most');
-    expect(finding?.measured).not.toBeNull();
-    expect(finding?.limit).not.toBeNull();
-    // The declared comparison must agree with the reported status.
-    const within = (finding!.measured as number) <= (finding!.limit as number) + 1e-6;
-    expect(finding?.status).toBe(within ? 'pass' : 'fail');
+  it('states the coupled gross floor area budget rather than testing it', () => {
+    // budgetMaxGfa clamps the coupled budget to farMax x plot area, so
+    // "coupled <= FAR budget" is true for every input and the two numbers
+    // coincide whenever FAR binds; the Silom study showed 18,901.3 <= 18,901.3.
+    const finding = findingById('max-gfa', {
+      program: { targetFloors: 30 },
+      rules: { farMax: 8 },
+    });
+    expect(finding?.relation).toBe('informational');
+    expect(finding?.limit).toBeNull();
+    // The two budgets being conflated must both be named in the explanation.
+    expect(finding?.explanation).toMatch(/FAR allowance/i);
+    expect(finding?.explanation).toMatch(/coupled budget/i);
+  });
+
+  it('states the ground coverage cap rather than testing it', () => {
+    // The candidate search erodes the footprint until the program cap holds,
+    // so the rendered ratio and the cap are the same number on screen:
+    // 0.6x <= 0.6x. A check that cannot fail must not read as a pass.
+    const finding = findingById('coverage');
+    expect(finding?.relation).toBe('informational');
+    expect(finding?.limit).toBeNull();
+    // Both quantities stay visible in words: the rendered coverage and the cap.
+    expect(finding?.explanation).toMatch(/coverage cap/i);
+    expect(finding?.explanation).toMatch(/rendered/i);
+  });
+
+  it('states the high-rise road-side setback rather than testing it', () => {
+    // The road-band front setback never exceeds width/2 + highRise setback,
+    // so the max of the two equals the limit for every input: 12 >= 12 on the
+    // fixture, 11.3 >= 11.3 on the Silom study.
+    const finding = findingById('high-rise-road-edge-setback', {
+      program: { targetFloors: 12, floorHeightM: 3 },
+      rules: { sideSetbackM: 1 },
+    });
+    expect(finding?.relation).toBe('informational');
+    expect(finding?.limit).toBeNull();
+    expect(finding?.explanation).toMatch(/larger of/i);
+  });
+
+  it('states the permeability requirement rather than comparing open space with half of itself', () => {
+    // limit = 0.5 x measured, so "measured >= limit" is true for every input.
+    const finding = findingById('permeability-coverage', { plotLocal: rectangle(90, 70) });
+    expect(finding?.relation).toBe('informational');
+    expect(finding?.limit).toBeNull();
   });
 
   it('never reports a limit that is not a finite number', () => {
@@ -100,6 +170,38 @@ describe('no finding claims a test it does not perform', () => {
     const all = [...assessment.findings, ...assessment.schemes.flatMap(s => s.findings)];
     const informational = all.filter(finding => finding.relation === 'informational');
     expect(informational.length).toBeGreaterThan(0);
+    for (const finding of informational) {
+      expect(finding.limit, `${finding.id} limit`).toBeNull();
+    }
+  });
+});
+
+describe('the envelope ledger and the GFA ledger each state what they sum', () => {
+  it('shows the 3,402 m² envelope-to-scheme gap as the program cut, not an error', () => {
+    const assessment = evaluateScenario(silomScenario());
+    const envelope = assessment.findings.find(finding => finding.id === 'envelope-gfa');
+    const broad = assessment.schemes.find(scheme => scheme.metrics.floors <= 7);
+    expect(broad).toBeDefined();
+    const ledger = broad!.findings.find(finding => finding.id === 'gfa-ledger');
+    expect(envelope).toBeDefined();
+    expect(ledger).toBeDefined();
+    // The envelope row states a sum; it cannot carry a limit.
+    expect(envelope?.relation).toBe('informational');
+    expect(envelope?.limit).toBeNull();
+    // It says what it sums: the setback region cut only by the 2:1 plane,
+    // before any program budget.
+    expect(envelope?.explanation).toMatch(/2:1 road-height plane/i);
+    expect(envelope?.explanation).toMatch(/coverage, FAR, and OSR/i);
+    // The scheme row names the envelope it sits inside and the program budget
+    // that makes it smaller, so the two ledgers differ by design, not error.
+    expect(ledger?.explanation).toMatch(/envelope/i);
+    expect(ledger?.explanation).toMatch(/coverage/i);
+    // Both rows carry their own exact totals, and they reconcile:
+    // 14,742.7 - 11,340.7 = 3,402.0.
+    const envelopeSum = assessment.envelope.reduce((sum, plate) => sum + plate.areaM2, 0);
+    expect(envelope?.explanation).toContain(envelopeSum.toFixed(1));
+    expect(ledger?.explanation).toContain(broad!.metrics.grossFloorAreaM2.toFixed(1));
+    expect(envelopeSum - broad!.metrics.grossFloorAreaM2).toBeCloseTo(3402.0, 1);
   });
 });
 

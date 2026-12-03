@@ -261,3 +261,125 @@ test('a newer study saved in another tab is announced, not silently replaced', a
   expect(Number(await aStoreys.inputValue())).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('placing mode leaves vertex drag, click-to-add, and pan doing their own jobs', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Place a plot here' }).click();
+  await expect(page.locator('.plan-view.is-placing')).toBeVisible();
+  const svg = page.locator('.plan-view > svg');
+
+  // Two-finger slide still rides the wheel channel while placing.
+  const before = await svg.getAttribute('viewBox');
+  await svg.hover();
+  await page.mouse.wheel(120, 90);
+  await expect.poll(async () => await svg.getAttribute('viewBox')).not.toBe(before);
+
+  // A one-finger drag on a vertex still reshapes the study and must not
+  // place a new plot under the hand; the click that ends the drag is
+  // swallowed by the moved guard while the handle keeps its own channel.
+  const handle = page.locator('.plot-handle').first();
+  const handleBox = (await handle.boundingBox())!;
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + 30, handleBox.y + handleBox.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('.plot-handle')).toHaveCount(4);
+  await expect(page.locator('.plan-view.is-placing')).toBeVisible();
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+
+  // Escape is the way out; the mode ends with the study intact.
+  await svg.press('Escape');
+  await expect(page.locator('.plan-view')).not.toHaveClass(/is-placing/);
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+});
+
+test('a map click places road-oriented study-sized plot, or a visible refusal at a road', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const svg = page.locator('.plan-view > svg');
+  const handlesBefore = await page.locator('.plot-handle').count();
+
+  // A point on the facing road polyline, in screen coordinates. Points on
+  // other geometry are found through the polyline's own segments, so the
+  // click is a real carriageway point, not a guess.
+  const facingPoint = async (offsetM: number, side: number) => page.evaluate(({ offsetM, side }) => {
+    const svg = document.querySelector('.plan-view > svg') as SVGSVGElement | null;
+    const road = svg?.querySelector('polyline[stroke="#e8b779"]') as SVGPolylineElement | null;
+    if (!svg || !road || road.points.length < 2) return null;
+    const matrix = svg.getScreenCTM();
+    const rect = svg.getBoundingClientRect();
+    for (let index = 0; index + 1 < road.points.length; index++) {
+      const a = road.points[index]!;
+      const b = road.points[index + 1]!;
+      const dx = b.x - a.x; const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 1) continue;
+      const midX = (a.x + b.x) / 2; const midY = (a.y + b.y) / 2;
+      const nx = -dy / length * offsetM * side; const ny = dx / length * offsetM * side;
+      const qx = midX + nx; const qy = midY + ny;
+      if (!matrix) return null;
+      const sx = matrix.a * qx + matrix.c * qy + matrix.e;
+      const sy = matrix.b * qx + matrix.d * qy + matrix.f;
+      const x = sx - rect.left; const y = sy - rect.top;
+      // Keep away from the map overlays and the edge; the central band of the
+      // plan is what the mode is for.
+      if (x > rect.width * 0.2 && x < rect.width * 0.8 && y > rect.height * 0.25 && y < rect.height * 0.75) return { x, y };
+    }
+    return null;
+  }, { offsetM, side });
+
+  // Entering the mode deliberately, then a carriageway click: the refusal is
+  // spoken in the toolbar and nothing is placed.
+  await page.getByRole('button', { name: 'Place a plot here' }).click();
+  await expect(page.locator('.plan-view.is-placing')).toBeVisible();
+  const onRoad = await facingPoint(0, 1);
+  expect(onRoad, 'a facing-road point inside the plan viewport').not.toBeNull();
+  await svg.click({ position: onRoad! });
+  await expect(page.locator('.placing-warning')).toContainText('carriageway');
+  await expect(page.locator('.plot-handle')).toHaveCount(handlesBefore);
+  await expect(page.locator('.plan-view.is-placing')).toBeVisible();
+  await page.screenshot({ path: '.artifacts/30-place-plot-refusal.png' });
+  await svg.press('Escape');
+  await expect(page.locator('.plan-view')).not.toHaveClass(/is-placing/);
+
+  // A fresh entry, then a click clear of the carriageway. Offsets sweep both
+  // sides of the road so a refusal at one candidate spot cannot end the flow.
+  await page.getByRole('button', { name: 'Place a plot here' }).click();
+  let placed = false;
+  for (const offsetM of [60, -60, 90, -90, 120, -120, 150, -150]) {
+    const point = await facingPoint(offsetM, offsetM > 0 ? 1 : -1);
+    if (!point) continue;
+    await svg.click({ position: point });
+    await page.waitForTimeout(150);
+    if (!(await page.locator('.plan-view').evaluate(el => el.classList.contains('is-placing')))) { placed = true; break; }
+  }
+  expect(placed, 'one of the swept points carried a plot into the plan').toBe(true);
+  await page.screenshot({ path: '.artifacts/31-place-plot-placed.png' });
+
+  // The placed plot is a fresh 4-vertex study boundary of example-plot size,
+  // it evaluates, and its vertices drag exactly like a drawn boundary's.
+  await expect(page.locator('.plot-handle')).toHaveCount(4);
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const areaText = await page.locator('.plot-metrics strong').first().textContent();
+  const areaM2 = Number(areaText!.replace(/[^\d.]/g, ''));
+  expect(areaM2).toBeGreaterThan(1500);
+  expect(areaM2).toBeLessThan(3500);
+  await expect(page.locator('.vertex-editor summary')).toContainText('4 points');
+  const handle = page.locator('.plot-handle').first();
+  const handleBox = (await handle.boundingBox())!;
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + 20, handleBox.y + handleBox.height / 2 + 10, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await expect(page.locator('.save-state')).toContainText('Saved on this device');
+  const resizedArea = Number((await page.locator('.plot-metrics strong').first().textContent())!.replace(/[^\d.]/g, ''));
+  expect(resizedArea).not.toBe(areaM2);
+  await page.screenshot({ path: '.artifacts/32-place-plot-dragged.png' });
+  expect(errors).toEqual([]);
+});

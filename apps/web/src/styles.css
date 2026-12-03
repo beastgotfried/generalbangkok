@@ -422,3 +422,13 @@ svg { flex-shrink: 0; }
 .foundation-note .constraint-name { color: #f0d9bc; }
 .foundation-note .constraint-statement { color: #e8d7bc; }
 .foundation-note .constraint-consequence { color: #c4ab88; }
+/* Place-a-plot mode. The same sticky rule that keeps a drawing on screen at
+   phone widths: entering the mode from the inputs pane scrolls the map up,
+   and the plan must come with it instead of sitting above the viewport. */
+@media (max-width: 679px) {
+  .map-pane:has(.plan-view.is-placing) { position: sticky; top: 0; z-index: 6; }
+}
+.plan-view.is-placing > svg { cursor: crosshair; }
+/* A refusal reads a sentence, not a badge: unlike the vertex counter it must wrap. */
+.placing-toolbar > span { max-width: 340px; white-space: normal; line-height: 1.5; }
+.placing-toolbar .placing-warning { color: var(--amber); }

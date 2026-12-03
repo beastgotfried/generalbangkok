@@ -56507,8 +56507,11 @@
           13.7246686
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Phiphat 2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56545,8 +56548,11 @@
           13.732747
         ]
       ],
+      "highway": "secondary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Phraya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56587,8 +56593,11 @@
           13.7324427
         ]
       ],
+      "highway": "secondary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Phraya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56625,8 +56634,11 @@
           13.7281311
         ]
       ],
+      "highway": "tertiary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naret Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56659,8 +56671,11 @@
           13.7317568
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56705,8 +56720,11 @@
           13.7310992
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56743,8 +56761,11 @@
           13.7317836
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56773,8 +56794,11 @@
           13.7315744
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56811,8 +56835,11 @@
           13.7321629
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56833,8 +56860,11 @@
           13.7316418
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56855,8 +56885,11 @@
           13.7317139
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56881,8 +56914,11 @@
           13.7310423
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56907,8 +56943,11 @@
           13.7324871
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56929,8 +56968,11 @@
           13.7326986
         ]
       ],
+      "highway": "primary",
       "widthM": 24,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Phaya Thai Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56955,8 +56997,11 @@
           13.7303621
         ]
       ],
+      "highway": "tertiary",
       "widthM": 16,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Thaniya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -56989,8 +57034,11 @@
           13.7281461
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 4",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57039,8 +57087,11 @@
           13.7278896
         ]
       ],
+      "highway": "service",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57093,8 +57144,11 @@
           13.7272573
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57143,8 +57197,11 @@
           13.7257519
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 3",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57177,8 +57234,11 @@
           13.7264018
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57203,8 +57263,11 @@
           13.733
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Khang Madarin Hotel",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57269,8 +57332,11 @@
           13.7329482
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Chinda Thawin",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57307,8 +57373,11 @@
           13.7316796
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Saphan Tia",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57357,8 +57426,11 @@
           13.7325717
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Chinda Thawin",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57419,8 +57491,11 @@
           13.7307896
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57529,8 +57604,11 @@
           13.7322309
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Na Wat Hua Lamphong",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57559,8 +57637,12 @@
           13.7266195
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57609,8 +57691,11 @@
           13.7310734
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Suk San",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57659,8 +57744,11 @@
           13.7287067
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Naradhiwas Rajanagarindra 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57729,8 +57817,11 @@
           13.7270206
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anuman Rajdhon 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57779,8 +57870,11 @@
           13.7322036
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57817,8 +57911,12 @@
           13.7282025
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anglo Plaza",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57863,14 +57961,17 @@
           13.7305852
         ]
       ],
+      "highway": "residential",
       "widthM": 2.5,
       "widthEvidence": "verified",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
         "method": "osm",
         "evidence": "verified",
-        "note": "OSM way/156241524 highway=residential; width from OSM width tag 2.5 m; treated as full reserve, not field-surveyed; not a surveyed road reserve"
+        "note": "OSM way/156241524 highway=residential; display width from OSM width tag 2.5 m; not evidence of a legal reserve, not field-surveyed; not a surveyed road reserve"
       }
     },
     {
@@ -57889,8 +57990,11 @@
           13.7327741
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57931,8 +58035,11 @@
           13.7308799
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -57993,8 +58100,11 @@
           13.7270206
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Naradhiwas Rajanagarindra 2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58035,8 +58145,11 @@
           13.7288925
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anuman Rajdhon",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58065,8 +58178,12 @@
           13.7300777
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58099,8 +58216,11 @@
           13.7272384
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 8",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58133,8 +58253,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 13",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58207,8 +58330,11 @@
           13.7319086
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Lang Wat Hua Lamphong",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58249,8 +58375,12 @@
           13.7288519
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58303,8 +58433,11 @@
           13.7294108
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Than Tawan",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58389,8 +58522,11 @@
           13.7295576
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58495,8 +58631,11 @@
           13.7288925
         ]
       ],
+      "highway": "tertiary",
       "widthM": 16,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Sap Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58589,8 +58728,11 @@
           13.7320497
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Saovabha Roundabout",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58615,8 +58757,11 @@
           13.7323762
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58637,8 +58782,11 @@
           13.73292
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Phaya Thai Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58667,8 +58815,11 @@
           13.732035
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58693,8 +58844,11 @@
           13.7325029
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58827,8 +58981,11 @@
           13.7324141
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Phraya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58909,8 +59066,12 @@
           13.7298643
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58939,8 +59100,11 @@
           13.7243716
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58969,8 +59133,11 @@
           13.724
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -58991,8 +59158,11 @@
           13.7324578
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59081,8 +59251,11 @@
           13.7324578
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59115,8 +59288,11 @@
           13.7253171
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 5",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59201,8 +59377,11 @@
           13.7264516
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 7",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59251,8 +59430,11 @@
           13.7285571
         ]
       ],
+      "highway": "residential",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Thanon Phat Phong 2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59277,8 +59459,11 @@
           13.7300962
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Wall Street Inn",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59307,8 +59492,11 @@
           13.7298127
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Thaniya Soi 2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59337,8 +59525,12 @@
           13.7262414
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59359,8 +59551,11 @@
           13.7290368
         ]
       ],
+      "highway": "service",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Phat Phong 1/2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59381,8 +59576,11 @@
           13.7284193
         ]
       ],
+      "highway": "service",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Phat Phong 1/1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59415,8 +59613,11 @@
           13.7259423
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Phi Phat 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59449,8 +59650,11 @@
           13.7270166
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59487,8 +59691,11 @@
           13.733
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59517,8 +59724,11 @@
           13.7323025
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59543,8 +59753,11 @@
           13.7296587
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59565,8 +59778,11 @@
           13.7287538
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Puttha Osot",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59603,14 +59819,17 @@
           13.7320595
         ]
       ],
+      "highway": "service",
       "widthM": 2,
       "widthEvidence": "verified",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Sombun Panya",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
         "method": "osm",
         "evidence": "verified",
-        "note": "OSM way/261501502 highway=service; width from OSM width tag 2 m; treated as full reserve, not field-surveyed; not a surveyed road reserve"
+        "note": "OSM way/261501502 highway=service; display width from OSM width tag 2 m; not evidence of a legal reserve, not field-surveyed; not a surveyed road reserve"
       }
     },
     {
@@ -59641,8 +59860,11 @@
           13.7304924
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59675,8 +59897,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 11",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59701,8 +59926,11 @@
           13.7323506
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59735,8 +59963,11 @@
           13.731364
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59785,8 +60016,11 @@
           13.733
         ]
       ],
+      "highway": "primary",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59831,8 +60065,11 @@
           13.7281692
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59853,8 +60090,11 @@
           13.7263013
         ]
       ],
+      "highway": "secondary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59875,8 +60115,11 @@
           13.7264018
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59913,8 +60156,11 @@
           13.7281421
         ]
       ],
+      "highway": "secondary",
       "widthM": 18,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59963,8 +60209,11 @@
           13.7252848
         ]
       ],
+      "highway": "residential",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 14",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -59989,8 +60238,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60027,8 +60279,12 @@
           13.7294767
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60061,8 +60317,12 @@
           13.7297817
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60135,8 +60395,12 @@
           13.7267511
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60165,8 +60429,11 @@
           13.724
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60187,8 +60454,11 @@
           13.7248169
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60333,8 +60603,11 @@
           13.7291189
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Suk San",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60383,8 +60656,11 @@
           13.7261932
         ]
       ],
+      "highway": "secondary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60441,8 +60717,11 @@
           13.724
         ]
       ],
+      "highway": "secondary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60463,8 +60742,11 @@
           13.7262931
         ]
       ],
+      "highway": "secondary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60485,8 +60767,11 @@
           13.732747
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60511,8 +60796,11 @@
           13.732721
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60533,8 +60821,11 @@
           13.7324453
         ]
       ],
+      "highway": "secondary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Phraya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60555,8 +60846,12 @@
           13.7288237
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60581,8 +60876,11 @@
           13.727757
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60607,8 +60905,11 @@
           13.7322094
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60661,8 +60962,12 @@
           13.7315918
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60719,8 +61024,11 @@
           13.7311301
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Khang Samnakngan Kheat",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60753,8 +61061,12 @@
           13.7313052
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60803,8 +61115,12 @@
           13.7326723
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60845,8 +61161,11 @@
           13.7313341
         ]
       ],
+      "highway": "residential",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Lang Wat Hua Lamphong Yaek 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60867,8 +61186,11 @@
           13.731278
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Lang Wat Hua Lamphong Yaek 3",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60889,8 +61211,11 @@
           13.7317106
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -60955,8 +61280,11 @@
           13.7322212
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61009,8 +61337,11 @@
           13.7278896
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61031,8 +61362,11 @@
           13.7284594
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61053,8 +61387,11 @@
           13.7306247
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Nomchit",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61119,8 +61456,11 @@
           13.729801
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Nomchit",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61165,8 +61505,11 @@
           13.7310171
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Trok Kluea",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61207,8 +61550,12 @@
           13.7317847
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61229,8 +61576,11 @@
           13.726575
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61251,8 +61601,11 @@
           13.725814
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61273,8 +61626,11 @@
           13.725913
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61339,8 +61695,11 @@
           13.725977
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Phraya Phiphatkosa Alley",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61365,8 +61724,11 @@
           13.7264494
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Yoo Lae Ruay",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61391,8 +61753,12 @@
           13.7268404
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61469,8 +61835,12 @@
           13.7262165
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61491,8 +61861,12 @@
           13.7262814
         ]
       ],
+      "highway": "residential",
+      "access": "destination",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61529,8 +61903,12 @@
           13.7261349
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61551,8 +61929,11 @@
           13.7280119
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61585,8 +61966,11 @@
           13.7303909
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61643,8 +62027,12 @@
           13.7301441
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61725,8 +62113,11 @@
           13.729916
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61751,8 +62142,12 @@
           13.7292811
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61837,8 +62232,12 @@
           13.729916
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61867,8 +62266,12 @@
           13.730295
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61909,8 +62312,11 @@
           13.7295757
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61963,8 +62369,11 @@
           13.7289865
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -61993,8 +62402,11 @@
           13.7301788
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62015,8 +62427,11 @@
           13.730165
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62037,8 +62452,11 @@
           13.7295747
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62091,8 +62509,11 @@
           13.7303504
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Toem Sap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62113,8 +62534,11 @@
           13.7303684
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62147,8 +62571,12 @@
           13.7303256
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62177,8 +62605,11 @@
           13.7291881
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Trok Kluea",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62215,8 +62646,12 @@
           13.7280801
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62265,8 +62700,12 @@
           13.7270888
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Angtrakul",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62291,8 +62730,12 @@
           13.7302159
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62329,8 +62772,11 @@
           13.7269861
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62359,8 +62805,12 @@
           13.7268977
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62385,8 +62835,11 @@
           13.7266343
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anuman Rajdhon 1/1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62415,8 +62868,12 @@
           13.7265044
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anuman Rajdhon 1/2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62473,8 +62930,12 @@
           13.7264201
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62503,8 +62964,11 @@
           13.72735
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62537,8 +63001,12 @@
           13.7294664
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62599,8 +63067,12 @@
           13.7296955
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62625,8 +63097,11 @@
           13.7256083
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62671,8 +63146,11 @@
           13.7244151
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62713,8 +63191,11 @@
           13.724015
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Kwong Chow School",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62743,8 +63224,12 @@
           13.724
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62765,8 +63250,11 @@
           13.724
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62803,8 +63291,11 @@
           13.7241539
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62829,8 +63320,11 @@
           13.7247445
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62859,8 +63353,11 @@
           13.7244566
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62881,8 +63378,11 @@
           13.7242338
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62903,8 +63403,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62925,8 +63428,12 @@
           13.7249127
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62947,8 +63454,11 @@
           13.7244657
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62969,8 +63479,11 @@
           13.7248657
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -62995,8 +63508,12 @@
           13.724
         ]
       ],
+      "highway": "residential",
+      "access": "private",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63017,8 +63534,11 @@
           13.7248232
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63043,8 +63563,11 @@
           13.7254855
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63085,8 +63608,12 @@
           13.724359
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63111,8 +63638,12 @@
           13.7250172
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63133,8 +63664,11 @@
           13.7251255
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Phi Phat 3",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63155,8 +63689,11 @@
           13.7250364
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63181,8 +63718,11 @@
           13.7268947
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63207,8 +63747,11 @@
           13.7267479
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63237,8 +63780,12 @@
           13.732277
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63311,8 +63858,11 @@
           13.732134
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63337,8 +63887,11 @@
           13.7292213
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Center Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63371,8 +63924,11 @@
           13.731981
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63397,8 +63953,11 @@
           13.72668
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 10",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63427,8 +63986,12 @@
           13.7283267
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63457,8 +64020,12 @@
           13.7279142
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63487,8 +64054,11 @@
           13.7316985
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63577,8 +64147,12 @@
           13.7312373
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63607,8 +64181,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Sathon 6",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63637,8 +64214,11 @@
           13.7329089
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "The second church Samyan Backstreet",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63659,8 +64239,12 @@
           13.7289781
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63693,14 +64277,17 @@
           13.7248553
         ]
       ],
+      "highway": "residential",
       "widthM": 3,
       "widthEvidence": "verified",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 9",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
         "method": "osm",
         "evidence": "verified",
-        "note": "OSM way/693834994 highway=residential; width from OSM width tag 3 m; treated as full reserve, not field-surveyed; not a surveyed road reserve"
+        "note": "OSM way/693834994 highway=residential; display width from OSM width tag 3 m; not evidence of a legal reserve, not field-surveyed; not a surveyed road reserve"
       }
     },
     {
@@ -63735,8 +64322,11 @@
           13.7249377
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 5",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63757,8 +64347,12 @@
           13.724359
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63787,8 +64381,11 @@
           13.7314741
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63809,8 +64406,11 @@
           13.7319086
         ]
       ],
+      "highway": "residential",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Lang Wat Hua Lamphong Yaek 2",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63855,8 +64455,12 @@
           13.7298643
         ]
       ],
+      "highway": "residential",
+      "access": "permissive",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Patpong 1 Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63905,8 +64509,11 @@
           13.7254775
         ]
       ],
+      "highway": "tertiary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Decho Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63955,8 +64562,11 @@
           13.724
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Naradhiwas Rajanagarindra 3",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -63981,8 +64591,11 @@
           13.7329391
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64023,8 +64636,11 @@
           13.7317941
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64069,8 +64685,11 @@
           13.7317941
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64107,8 +64726,11 @@
           13.7322402
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64129,8 +64751,12 @@
           13.7301152
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64183,8 +64809,12 @@
           13.7305055
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64209,8 +64839,11 @@
           13.7296987
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64247,8 +64880,11 @@
           13.7297709
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64309,8 +64945,11 @@
           13.7297189
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64331,8 +64970,11 @@
           13.7297763
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64357,8 +64999,11 @@
           13.7295537
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64383,8 +65028,11 @@
           13.729334
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64409,8 +65057,11 @@
           13.7297952
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64435,8 +65086,11 @@
           13.7283216
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64461,8 +65115,11 @@
           13.7282777
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64511,8 +65168,11 @@
           13.7277856
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64533,8 +65193,12 @@
           13.7241767
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64559,8 +65223,12 @@
           13.7240729
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64637,8 +65305,12 @@
           13.7286387
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64667,8 +65339,12 @@
           13.7243092
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64713,8 +65389,11 @@
           13.7276574
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Naradhiwas Rajanagarindra 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64735,8 +65414,11 @@
           13.7311661
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64761,8 +65443,11 @@
           13.7326326
         ]
       ],
+      "highway": "primary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64787,8 +65472,11 @@
           13.7325288
         ]
       ],
+      "highway": "primary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64817,8 +65505,11 @@
           13.7324453
         ]
       ],
+      "highway": "secondary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Phraya Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64843,8 +65534,11 @@
           13.733
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64865,8 +65559,11 @@
           13.7309873
         ]
       ],
+      "highway": "primary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -64891,8 +65588,11 @@
           13.7312142
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65017,8 +65717,11 @@
           13.7288925
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65039,8 +65742,11 @@
           13.7326986
         ]
       ],
+      "highway": "primary",
       "widthM": 17.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65061,8 +65767,11 @@
           13.7329646
         ]
       ],
+      "highway": "primary",
       "widthM": 24,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65083,8 +65792,11 @@
           13.7329646
         ]
       ],
+      "highway": "primary",
       "widthM": 24,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Phaya Thai Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65109,8 +65821,11 @@
           13.7306684
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Suk San",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65131,8 +65846,11 @@
           13.7241945
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65173,8 +65891,11 @@
           13.7312156
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65223,8 +65944,11 @@
           13.7320595
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Khang Madarin Hotel",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65317,8 +66041,11 @@
           13.7296216
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65359,8 +66086,11 @@
           13.7257879
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 5",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65389,8 +66119,12 @@
           13.7267923
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65419,8 +66153,12 @@
           13.7311669
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65441,8 +66179,11 @@
           13.7321629
         ]
       ],
+      "highway": "primary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65463,8 +66204,11 @@
           13.7322212
         ]
       ],
+      "highway": "primary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65485,8 +66229,11 @@
           13.73292
         ]
       ],
+      "highway": "primary",
       "widthM": 24,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Rama IV Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65507,8 +66254,11 @@
           13.733
         ]
       ],
+      "highway": "primary",
       "widthM": 24,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Phaya Thai Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65537,8 +66287,11 @@
           13.7312102
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Nomchit",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65571,8 +66324,11 @@
           13.7318356
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65597,8 +66353,11 @@
           13.7322393
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65619,8 +66378,11 @@
           13.7323577
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65649,8 +66411,11 @@
           13.7326961
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65671,8 +66436,11 @@
           13.7325558
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65701,8 +66469,11 @@
           13.7326118
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65727,8 +66498,11 @@
           13.733
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65749,8 +66523,11 @@
           13.7319748
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65771,8 +66548,11 @@
           13.7315505
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65793,8 +66573,11 @@
           13.7327658
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Samyan Businesstown Driveway",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65815,8 +66598,11 @@
           13.7328498
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Samyan Businesstown Driveway",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65857,8 +66643,11 @@
           13.7254514
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65895,8 +66684,11 @@
           13.7254775
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65921,8 +66713,12 @@
           13.733
         ]
       ],
+      "highway": "service",
+      "access": "permissive",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65943,8 +66739,12 @@
           13.7329713
         ]
       ],
+      "highway": "service",
+      "access": "permissive",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -65977,8 +66777,12 @@
           13.7329089
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66007,8 +66811,11 @@
           13.7325248
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed residential road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66029,8 +66836,11 @@
           13.7327966
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66055,8 +66865,11 @@
           13.7284594
         ]
       ],
+      "highway": "secondary",
       "widthM": 18,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66081,8 +66894,11 @@
           13.7283005
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naradhiwas Rajanagarindra Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66135,8 +66951,11 @@
           13.7273426
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66165,8 +66984,11 @@
           13.7271656
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66211,8 +67033,12 @@
           13.724121
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66257,8 +67083,12 @@
           13.7316942
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66299,8 +67129,12 @@
           13.7325685
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66329,8 +67163,12 @@
           13.7278667
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66355,8 +67193,12 @@
           13.728162
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66389,8 +67231,12 @@
           13.7326034
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66423,8 +67269,11 @@
           13.7319859
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66449,8 +67298,12 @@
           13.7327147
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66471,8 +67324,12 @@
           13.7279143
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66493,8 +67350,12 @@
           13.7283836
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Sunflower Place",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66543,8 +67404,11 @@
           13.7281288
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 6",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66565,8 +67429,11 @@
           13.7279763
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Sunflower Place",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66591,8 +67458,11 @@
           13.7281288
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 6",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66621,8 +67491,12 @@
           13.7284188
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66687,8 +67561,12 @@
           13.7282218
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66721,8 +67599,12 @@
           13.7286224
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66751,8 +67633,12 @@
           13.7284839
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66781,8 +67667,12 @@
           13.7283043
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66811,8 +67701,12 @@
           13.728826
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66833,8 +67727,12 @@
           13.7287639
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66855,8 +67753,12 @@
           13.7289637
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66877,8 +67779,11 @@
           13.7276795
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 8",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66919,8 +67824,12 @@
           13.7289847
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anglo Plaza",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66945,8 +67854,12 @@
           13.7281316
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66971,8 +67884,11 @@
           13.7275136
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -66997,8 +67913,12 @@
           13.7273659
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67051,8 +67971,12 @@
           13.7272866
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67081,8 +68005,12 @@
           13.7272646
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67115,8 +68043,12 @@
           13.7272751
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67157,8 +68089,12 @@
           13.7273267
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67187,8 +68123,12 @@
           13.7275759
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67217,8 +68157,11 @@
           13.7278245
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67243,8 +68186,11 @@
           13.727941
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67269,8 +68215,12 @@
           13.7280219
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67291,8 +68241,11 @@
           13.7268968
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67313,8 +68266,11 @@
           13.7266852
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67339,8 +68295,12 @@
           13.7286131
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67365,8 +68325,11 @@
           13.7292812
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67387,8 +68350,11 @@
           13.7293842
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67417,8 +68383,12 @@
           13.7301846
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67459,8 +68429,11 @@
           13.7306247
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Nomchit",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67485,8 +68458,11 @@
           13.7307068
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67507,8 +68483,11 @@
           13.7298634
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67537,8 +68516,12 @@
           13.7302739
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67563,8 +68546,12 @@
           13.731104
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67605,8 +68592,12 @@
           13.7314525
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67635,8 +68626,12 @@
           13.7317163
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67673,8 +68668,12 @@
           13.7315722
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67699,8 +68698,12 @@
           13.7318009
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67729,8 +68732,12 @@
           13.7315323
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67755,8 +68762,12 @@
           13.7317511
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67777,8 +68788,12 @@
           13.7315229
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67811,8 +68826,12 @@
           13.7310461
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67841,8 +68860,12 @@
           13.7306143
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67871,8 +68894,11 @@
           13.7309038
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67897,8 +68923,12 @@
           13.7307373
         ]
       ],
+      "highway": "residential",
+      "access": "private",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Theva Banjha Driveway",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67919,8 +68949,12 @@
           13.7309791
         ]
       ],
+      "highway": "residential",
+      "access": "private",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Theva Banjha Driveway",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67941,8 +68975,12 @@
           13.7300371
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -67975,8 +69013,12 @@
           13.730174
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68009,8 +69051,12 @@
           13.7305797
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68039,8 +69085,12 @@
           13.7289063
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68085,8 +69135,12 @@
           13.7290887
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68123,8 +69177,12 @@
           13.7291325
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68153,8 +69211,11 @@
           13.7291604
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68187,8 +69248,12 @@
           13.7283644
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68209,8 +69274,12 @@
           13.7306162
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68247,8 +69316,12 @@
           13.7270233
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68297,8 +69370,12 @@
           13.726543
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68335,8 +69412,12 @@
           13.7265319
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68369,8 +69450,12 @@
           13.7270107
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68391,8 +69476,12 @@
           13.7268993
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68425,8 +69514,12 @@
           13.7270695
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68451,8 +69544,12 @@
           13.7271781
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68481,8 +69578,12 @@
           13.7274316
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68507,8 +69608,12 @@
           13.7274213
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68549,8 +69654,11 @@
           13.7266674
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Anuman Rajdhon",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68583,8 +69691,12 @@
           13.7276393
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68609,8 +69721,12 @@
           13.727919
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68631,8 +69747,12 @@
           13.7278098
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68653,8 +69773,12 @@
           13.727547
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68675,8 +69799,12 @@
           13.727589
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68701,8 +69829,12 @@
           13.7275348
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68735,8 +69867,12 @@
           13.7300941
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68773,8 +69909,12 @@
           13.7301544
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68811,8 +69951,12 @@
           13.7303118
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68841,8 +69985,11 @@
           13.7304558
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Santiphap 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68863,8 +70010,12 @@
           13.7309654
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68921,8 +70072,12 @@
           13.730464
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68943,8 +70098,12 @@
           13.7305292
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -68969,8 +70128,11 @@
           13.7318302
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69015,8 +70177,12 @@
           13.7317409
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69045,8 +70211,11 @@
           13.7317145
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69071,8 +70240,11 @@
           13.7318323
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69093,8 +70265,12 @@
           13.7316316
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69139,8 +70315,12 @@
           13.7310285
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69169,8 +70349,11 @@
           13.7320661
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69203,8 +70386,11 @@
           13.7309185
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69249,8 +70435,11 @@
           13.7320817
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69275,8 +70464,12 @@
           13.7321676
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69333,8 +70526,12 @@
           13.7322001
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69367,8 +70564,12 @@
           13.7325576
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69417,8 +70618,12 @@
           13.7322129
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69443,8 +70648,12 @@
           13.7322306
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69469,8 +70678,12 @@
           13.7321773
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69495,8 +70708,12 @@
           13.7321583
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69529,8 +70746,12 @@
           13.7319202
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69559,8 +70780,12 @@
           13.7323104
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69585,8 +70810,12 @@
           13.7319755
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69611,8 +70840,12 @@
           13.7322039
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69633,8 +70866,12 @@
           13.7321217
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69655,8 +70892,12 @@
           13.7317993
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69677,8 +70918,12 @@
           13.7316915
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69699,8 +70944,12 @@
           13.7318878
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69729,8 +70978,12 @@
           13.7317068
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69751,8 +71004,12 @@
           13.7317961
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69793,8 +71050,12 @@
           13.7310842
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69819,8 +71080,12 @@
           13.7309554
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69841,8 +71106,12 @@
           13.7308985
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69875,8 +71144,12 @@
           13.7308537
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69901,8 +71174,12 @@
           13.7309147
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69939,8 +71216,12 @@
           13.7311401
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -69969,8 +71250,12 @@
           13.7312014
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70011,8 +71296,12 @@
           13.7311668
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70037,8 +71326,12 @@
           13.7309407
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70067,8 +71360,12 @@
           13.7303005
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70089,8 +71386,11 @@
           13.7298035
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70127,8 +71427,12 @@
           13.7297535
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70157,8 +71461,12 @@
           13.7296867
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70199,8 +71507,12 @@
           13.7296098
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70221,8 +71533,12 @@
           13.7297689
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70275,8 +71591,12 @@
           13.731151
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70297,8 +71617,12 @@
           13.7311838
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70323,8 +71647,12 @@
           13.7311271
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70345,8 +71673,12 @@
           13.7312215
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70403,8 +71735,12 @@
           13.7309855
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70429,8 +71765,12 @@
           13.7311973
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70451,8 +71791,12 @@
           13.7312387
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70489,8 +71833,12 @@
           13.7311523
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70527,8 +71875,12 @@
           13.7315594
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70553,8 +71905,11 @@
           13.732011
         ]
       ],
+      "highway": "service",
       "widthM": 3.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Lang Wet Hun Lamhong Yaek 1",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70579,8 +71934,12 @@
           13.7310319
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70605,8 +71964,12 @@
           13.7309853
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70631,8 +71994,12 @@
           13.7309645
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70657,8 +72024,12 @@
           13.7309131
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70683,8 +72054,12 @@
           13.730835
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70709,8 +72084,12 @@
           13.7307971
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70735,8 +72114,12 @@
           13.7308244
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70765,8 +72148,12 @@
           13.730543
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70791,8 +72178,12 @@
           13.7308656
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70821,8 +72212,12 @@
           13.7306978
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70863,8 +72258,11 @@
           13.7304345
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70897,8 +72295,12 @@
           13.7302586
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70939,8 +72341,12 @@
           13.7297192
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70973,8 +72379,12 @@
           13.7293434
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -70999,8 +72409,12 @@
           13.7290773
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71069,8 +72483,12 @@
           13.7288022
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71103,8 +72521,11 @@
           13.7292183
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71129,8 +72550,11 @@
           13.7286846
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71179,8 +72603,12 @@
           13.7284374
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71201,8 +72629,11 @@
           13.7287786
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71223,8 +72654,11 @@
           13.7285369
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71273,8 +72707,11 @@
           13.7285725
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71319,8 +72756,12 @@
           13.728645
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71345,8 +72786,12 @@
           13.7285427
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71375,8 +72820,12 @@
           13.728561
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71421,8 +72870,12 @@
           13.7285614
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71459,8 +72912,12 @@
           13.7286117
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71517,8 +72974,12 @@
           13.729012
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71539,8 +73000,12 @@
           13.729024
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71565,8 +73030,11 @@
           13.7277392
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71591,8 +73059,11 @@
           13.727833
         ]
       ],
+      "highway": "tertiary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Naret Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71613,8 +73084,11 @@
           13.7276268
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71639,8 +73113,12 @@
           13.7282924
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71665,8 +73143,11 @@
           13.7329482
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Chinda Thawin",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71695,8 +73176,12 @@
           13.7294031
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71721,8 +73206,12 @@
           13.7296255
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71759,8 +73248,12 @@
           13.7292099
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71797,8 +73290,12 @@
           13.7263241
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71823,8 +73320,11 @@
           13.7258496
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 12",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71869,8 +73369,12 @@
           13.7257113
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71895,8 +73399,12 @@
           13.7259068
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71921,8 +73429,11 @@
           13.7257019
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71943,8 +73454,12 @@
           13.7256508
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71973,8 +73488,12 @@
           13.7276014
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -71999,8 +73518,12 @@
           13.729563
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72021,8 +73544,12 @@
           13.7293621
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72047,8 +73574,12 @@
           13.7293035
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72085,8 +73616,12 @@
           13.7302775
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72111,8 +73646,12 @@
           13.7301987
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72137,8 +73676,11 @@
           13.7303077
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72159,8 +73701,12 @@
           13.7307825
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72185,8 +73731,11 @@
           13.7309281
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72275,8 +73824,12 @@
           13.727316
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72305,8 +73858,11 @@
           13.7276406
         ]
       ],
+      "highway": "secondary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72343,8 +73899,11 @@
           13.7277392
         ]
       ],
+      "highway": "tertiary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72381,8 +73940,11 @@
           13.7276406
         ]
       ],
+      "highway": "tertiary",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72403,8 +73965,11 @@
           13.7276014
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72425,8 +73990,11 @@
           13.7275771
         ]
       ],
+      "highway": "secondary",
       "widthM": 14,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Surawong Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72459,8 +74027,12 @@
           13.7273433
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72493,8 +74065,12 @@
           13.7273356
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72527,8 +74103,12 @@
           13.7272736
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72557,8 +74137,12 @@
           13.7265125
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72595,8 +74179,12 @@
           13.7269281
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72621,8 +74209,12 @@
           13.7271671
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72659,8 +74251,11 @@
           13.7271707
         ]
       ],
+      "highway": "tertiary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Decho Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72689,8 +74284,12 @@
           13.7269857
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72719,8 +74318,12 @@
           13.726818
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72749,8 +74352,12 @@
           13.7260552
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72779,8 +74386,12 @@
           13.7256327
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72805,8 +74416,12 @@
           13.7262363
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72835,8 +74450,11 @@
           13.7255365
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72893,8 +74511,11 @@
           13.7262931
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72927,8 +74548,11 @@
           13.7248579
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72953,8 +74577,11 @@
           13.725372
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -72975,8 +74602,11 @@
           13.7249728
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73029,8 +74659,11 @@
           13.7263013
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73051,8 +74684,11 @@
           13.7271604
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73077,8 +74713,12 @@
           13.7317484
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73103,8 +74743,12 @@
           13.7318137
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73125,8 +74769,11 @@
           13.7247709
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73219,8 +74866,12 @@
           13.7252511
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73245,8 +74896,12 @@
           13.725489
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73279,8 +74934,12 @@
           13.7252466
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73317,8 +74976,12 @@
           13.724164
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73343,8 +75006,12 @@
           13.7250313
         ]
       ],
+      "highway": "service",
+      "access": "permit",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73381,8 +75048,12 @@
           13.725363
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73447,8 +75118,12 @@
           13.724
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73505,8 +75180,12 @@
           13.7256713
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73539,8 +75218,12 @@
           13.7251218
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73569,8 +75252,12 @@
           13.7251914
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73603,14 +75290,17 @@
           13.7257983
         ]
       ],
+      "highway": "residential",
       "widthM": 3,
       "widthEvidence": "verified",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 9",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
         "method": "osm",
         "evidence": "verified",
-        "note": "OSM way/1214837650 highway=residential; width from OSM width tag 3 m; treated as full reserve, not field-surveyed; not a surveyed road reserve"
+        "note": "OSM way/1214837650 highway=residential; display width from OSM width tag 3 m; not evidence of a legal reserve, not field-surveyed; not a surveyed road reserve"
       }
     },
     {
@@ -73637,8 +75327,11 @@
           13.7242366
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73659,8 +75352,12 @@
           13.732149
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73685,8 +75382,12 @@
           13.7322551
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73707,8 +75408,11 @@
           13.7271114
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73729,8 +75433,12 @@
           13.7268044
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73751,8 +75459,12 @@
           13.7272883
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73781,8 +75493,12 @@
           13.7270581
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73811,8 +75527,12 @@
           13.7274024
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73837,8 +75557,12 @@
           13.7277129
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73863,8 +75587,12 @@
           13.7275812
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73889,8 +75617,11 @@
           13.7275537
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73951,8 +75682,11 @@
           13.7270166
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -73973,8 +75707,11 @@
           13.7257514
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 5",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74031,8 +75768,11 @@
           13.7271604
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 3",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74053,8 +75793,12 @@
           13.7251434
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74075,8 +75819,12 @@
           13.7252092
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74097,8 +75845,12 @@
           13.7249752
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74127,8 +75879,12 @@
           13.7265187
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74149,8 +75905,12 @@
           13.7264622
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74171,8 +75931,12 @@
           13.7267917
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74193,8 +75957,12 @@
           13.7261355
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74215,8 +75983,12 @@
           13.7259743
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74249,8 +76021,12 @@
           13.7255728
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74271,8 +76047,12 @@
           13.7256886
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74293,8 +76073,11 @@
           13.7264823
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Food Channel Silom",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74319,8 +76102,11 @@
           13.7266549
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Food Channel Silom",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74353,8 +76139,12 @@
           13.7264177
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74387,8 +76177,12 @@
           13.726264
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74413,8 +76207,12 @@
           13.7253457
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74435,8 +76233,12 @@
           13.7257452
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74457,8 +76259,12 @@
           13.7258283
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74479,8 +76285,12 @@
           13.7259242
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74501,8 +76311,12 @@
           13.7260167
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74523,8 +76337,12 @@
           13.7256601
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74545,8 +76363,12 @@
           13.7255463
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74567,8 +76389,12 @@
           13.7250306
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74593,8 +76419,12 @@
           13.7249879
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74615,8 +76445,12 @@
           13.7250746
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74681,8 +76515,12 @@
           13.7250172
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74703,8 +76541,11 @@
           13.725027
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74729,8 +76570,11 @@
           13.7244417
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74751,8 +76595,12 @@
           13.7251269
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74773,8 +76621,12 @@
           13.725516
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74795,8 +76647,12 @@
           13.7255701
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74817,8 +76673,12 @@
           13.7254352
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74839,8 +76699,12 @@
           13.7251006
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74893,8 +76757,12 @@
           13.7251453
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74915,8 +76783,12 @@
           13.7256397
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74937,8 +76809,11 @@
           13.7244345
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74963,8 +76838,11 @@
           13.7244345
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -74985,8 +76863,12 @@
           13.724238
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75007,8 +76889,12 @@
           13.7242865
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75033,8 +76919,12 @@
           13.7315043
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75071,8 +76961,12 @@
           13.72684
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75093,8 +76987,11 @@
           13.7271042
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75119,8 +77016,12 @@
           13.7320368
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75173,8 +77074,11 @@
           13.7272384
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75195,8 +77099,11 @@
           13.72737
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75217,8 +77124,11 @@
           13.7272738
         ]
       ],
+      "highway": "secondary",
       "widthM": 10.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Si Lom Road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75239,8 +77149,11 @@
           13.7272736
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75269,8 +77182,12 @@
           13.7305292
         ]
       ],
+      "highway": "service",
+      "access": "customers",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75291,8 +77208,12 @@
           13.7265831
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75317,8 +77238,12 @@
           13.7264841
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75343,8 +77268,12 @@
           13.7277064
         ]
       ],
+      "highway": "service",
+      "access": "private",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75373,8 +77302,11 @@
           13.7248423
         ]
       ],
+      "highway": "residential",
       "widthM": 7,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Si Lom 5",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75403,8 +77335,11 @@
           13.7291006
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75437,8 +77372,12 @@
           13.7305731
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Soi Pratuchai",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75463,8 +77402,11 @@
           13.7309336
         ]
       ],
+      "highway": "service",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75489,8 +77431,12 @@
           13.7242469
         ]
       ],
+      "highway": "service",
+      "access": "destination",
       "widthM": 4.5,
       "widthEvidence": "assumed",
+      "reserveWidthM": null,
+      "reserveEvidence": "unknown",
       "name": "Unnamed service road",
       "provenance": {
         "sourceId": "osm-overpass-bang-rak",
@@ -75539,7 +77485,7 @@
         "sourceId": "sitelens-synthetic-presets",
         "method": "synthetic",
         "evidence": "assumed",
-        "note": "Synthetic 60 m by 45 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It overlaps 9 mapped OSM building footprint(s); they are existing context, not part of the study boundary. Facing road width is a modeled 10.5 m reserve, not a surveyed reserve."
+        "note": "Synthetic 60 m by 45 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It overlaps 9 mapped OSM building footprint(s); they are existing context, not part of the study boundary. The 10.5 m study reserve is an explicit illustrative assumption initialized from display width. OSM does not verify the legal reserve."
       }
     },
     {
@@ -75596,7 +77542,7 @@
         "sourceId": "sitelens-synthetic-presets",
         "method": "synthetic",
         "evidence": "assumed",
-        "note": "Synthetic 60 m by 50 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It overlaps 12 mapped OSM building footprint(s); they are existing context, not part of the study boundary. Facing road width is a modeled 10.5 m reserve, not a surveyed reserve."
+        "note": "Synthetic 60 m by 50 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It overlaps 12 mapped OSM building footprint(s); they are existing context, not part of the study boundary. The 10.5 m study reserve is an explicit illustrative assumption initialized from display width. OSM does not verify the legal reserve."
       }
     },
     {
@@ -75637,7 +77583,7 @@
         "sourceId": "sitelens-synthetic-presets",
         "method": "synthetic",
         "evidence": "assumed",
-        "note": "Synthetic 36 m by 32 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It does not overlap any mapped OSM building footprint. Facing road width is a modeled 10.5 m reserve, not a surveyed reserve."
+        "note": "Synthetic 36 m by 32 m study boundary on the north side of Si Lom Road. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. It does not overlap any mapped OSM building footprint. The 10.5 m study reserve is an explicit illustrative assumption initialized from display width. OSM does not verify the legal reserve."
       }
     }
   ],
@@ -75649,7 +77595,7 @@
       "publisher": "OpenStreetMap contributors",
       "license": "ODbL 1.0",
       "retrievedAt": "2026-12-03T00:57:28.000Z",
-      "note": "OpenStreetMap extract through the Overpass API. Site Silom, Bang Rak, Bangkok. Endpoint https://maps.mail.ru/osm/tools/overpass/api/interpreter. Query SHA-256 ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f. OSM base timestamp 2026-12-03T00:56:25Z. Retrieved 2026-12-03T00:57:28.000Z. Normalized to an open-ring fixture, clipped to the declared bbox, sorted by OSM type and numeric ID. Building heights and road widths are source values or modeled estimates, never survey results. License ODbL 1.0; attribution is required. Fixture SHA-256 e1b998752bda517944d8842ce4a54b93bb9aca31dac278fe1ce039d5e58f8e48."
+      "note": "OpenStreetMap extract through the Overpass API. Site Silom, Bang Rak, Bangkok. Endpoint https://maps.mail.ru/osm/tools/overpass/api/interpreter. Query SHA-256 ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f. OSM base timestamp 2026-12-03T00:56:25Z. Retrieved 2026-12-03T00:57:28.000Z. Normalized to an open-ring fixture, clipped to the declared bbox, sorted by OSM type and numeric ID. Building heights and road widths are source values or modeled estimates, never survey results. License ODbL 1.0; attribution is required. Fixture SHA-256 ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536."
     },
     {
       "id": "sitelens-synthetic-presets",

@@ -1,6 +1,4 @@
 import type { SiteContext } from '@sitelens/domain';
-import contextJson from './context.json';
-import ariJson from './sites/ari.json';
 import bangRakJson from './sites/bang-rak.json';
 
 /**
@@ -10,16 +8,15 @@ import bangRakJson from './sites/bang-rak.json';
  * module load and never fetched at application startup. Run
  * `node scripts/data/refresh-context.mjs --site bang-rak|ari` to update one.
  *
- * `siteContext` is the default Silom, Bang Rak snapshot. `siteContexts` lists
- * Bang Rak first, then Ari. Ari stays available as a second real context.
+ * Product scope is Silom, Bang Rak. Archived fixtures are imported by tests
+ * directly and never enter the web application's dependency graph.
  */
 export const bangRakContext: SiteContext = bangRakJson as unknown as SiteContext;
-export const ariContext: SiteContext = ariJson as unknown as SiteContext;
 
 /** Default context snapshot. */
-export const siteContext: SiteContext = contextJson as unknown as SiteContext;
+export const siteContext: SiteContext = bangRakContext;
 
-/** All real contexts in selector order: Bang Rak first, then Ari. */
-export const siteContexts: SiteContext[] = [bangRakContext, ariContext];
+/** Supported product contexts. A neighborhood is not a legal zoning area. */
+export const siteContexts: readonly SiteContext[] = [bangRakContext];
 
 export default siteContext;

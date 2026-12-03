@@ -56,7 +56,9 @@ svg { flex-shrink: 0; }
 .eyebrow { font-size: 9px; letter-spacing: 1.7px; color: #9db1ad; font-weight: 700; }
 .study-heading h1 { font-size: 24px; line-height: 1.3; letter-spacing: -0.8px; margin: 9px 0 6px; }
 .study-heading p { color: var(--muted); margin: 0; line-height: 1.7; font-size: 11px; }
-.region-select { margin-top: 16px; }
+.scene-surface { width: 100%; height: 100%; position: relative; }
+.scene-loss { position: absolute; inset: 0; background: var(--surface, #152329); z-index: 4; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .control-section { border-top: 1px solid var(--border); padding: 19px 23px 22px; }
 .control-section h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 17px; font-size: 12px; font-weight: 700; }
 .control-section h2 svg { color: #b6c8c8; font-size: 17px; }

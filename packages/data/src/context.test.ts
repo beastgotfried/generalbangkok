@@ -11,11 +11,13 @@ import type {
   SiteContext,
 } from '@sitelens/domain';
 import {
-  ariContext,
   bangRakContext,
   siteContext,
   siteContexts,
 } from './context';
+import ariJson from './sites/ari.json';
+const archivedAri = ariJson as unknown as SiteContext;
+const testedContexts = [bangRakContext, archivedAri];
 
 const PRESET_SOURCE_ID = 'sitelens-synthetic-presets';
 const OSM_PUBLISHER = 'OpenStreetMap contributors';
@@ -363,18 +365,17 @@ function fixtureHash(context: SiteContext): string {
 }
 
 describe('SiteLens real contexts', () => {
-  it('keeps Bang Rak as the default and Ari as the second context', () => {
-    expect(siteContexts).toHaveLength(2);
+  it('ships only Silom while preserving the archived Ari fixture for geometry tests', () => {
+    expect(siteContexts).toHaveLength(1);
     expect(siteContexts[0]!.id).toBe(bangRakContext.id);
-    expect(siteContexts[1]!.id).toBe(ariContext.id);
     expect(siteContext.id).toBe(siteContexts[0]!.id);
     expect(fixtureHash(siteContext)).toBe(fixtureHash(bangRakContext));
-    expect(siteContexts[0]!.id).not.toBe(siteContexts[1]!.id);
-    expect(new Set(siteContexts.map((context) => context.name)).size).toBe(2);
+    expect(siteContext).toBe(bangRakContext);
+    expect(siteContexts).not.toContain(archivedAri);
     expect(siteContexts.every((context) => context.buildings.length > 0)).toBe(true);
   });
 
-  for (const context of siteContexts) {
+  for (const context of testedContexts) {
     describe(`${context.name} context`, () => {
       const metadata = metadataFor(context);
       const source = osmSource(context);
@@ -590,15 +591,15 @@ describe('SiteLens real contexts', () => {
   }
 
   it('uses a unique OSM dataset source ID and retained holes across contexts', () => {
-    const osmSourceIds = siteContexts.map((context) => osmSource(context).id);
-    expect(new Set(osmSourceIds).size).toBe(siteContexts.length);
-    const buildingHoles = siteContexts.reduce(
+    const osmSourceIds = testedContexts.map((context) => osmSource(context).id);
+    expect(new Set(osmSourceIds).size).toBe(testedContexts.length);
+    const buildingHoles = testedContexts.reduce(
       (sum, context) =>
         sum + context.buildings.reduce((inner, building) => inner + building.rings.length - 1, 0),
       0,
     );
     expect(buildingHoles).toBeGreaterThan(0);
-    for (const context of siteContexts) {
+    for (const context of testedContexts) {
       expect(metadataFor(context).counts.buildingHoles).toBe(
         context.buildings.reduce(
           (sum, building) => sum + building.rings.length - 1,

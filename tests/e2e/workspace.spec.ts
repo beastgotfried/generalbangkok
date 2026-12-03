@@ -76,15 +76,11 @@ test('malformed storage and a narrow viewport keep the workspace usable', async 
   await expect(page.getByText('Every input has a source.')).toBeVisible();
 });
 
-test('switching context datasets rebuilds the study around the selected region', async ({ page }) => {
+test('the product stays scoped to the Silom context', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Silom');
-
-  await page.getByLabel('Context dataset').selectOption('ari-phaya-thai');
-
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ari');
-  await expect(page.locator('.study-heading')).toContainText('Phaya Thai');
-  await expect(page.locator('.map-status')).toContainText('Model updated');
-  await expect(page.getByLabel('Context dataset')).toHaveValue('ari-phaya-thai');
+  await expect(page.locator('.study-heading')).toContainText('Bang Rak');
+  await expect(page.getByText('Silom study area · synthetic boundaries, unverified zoning')).toBeVisible();
+  await expect(page.getByLabel('Context dataset')).toHaveCount(0);
 });

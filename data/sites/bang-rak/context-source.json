@@ -61,8 +61,8 @@
   "fixture": {
     "path": "packages/data/src/sites/bang-rak.json",
     "defaultPath": "packages/data/src/context.json",
-    "sha256": "e1b998752bda517944d8842ce4a54b93bb9aca31dac278fe1ce039d5e58f8e48",
-    "bytes": 1759800,
+    "sha256": "ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536",
+    "bytes": 1819776,
     "canonicalization": "SHA-256 of the recursively key-sorted JSON fixture, with the Fixture SHA-256 sentence removed from source notes."
   },
   "roadGraph": {
@@ -73,6 +73,7 @@
     "largestComponentRoads": 510
   },
   "normalization": {
+    "version": "2-display-width-separate-reserve",
     "sourceElements": 2321,
     "sourceBuildingWays": 1753,
     "sourceBuildingRelations": 1,
@@ -110,7 +111,7 @@
     "winding": "outer counter-clockwise, holes clockwise, in EPSG:32647 local metres",
     "sorting": "OSM type and numeric ID, then suffix",
     "heights": "OSM height tag; else building:levels x 3.0 m; else category default",
-    "widths": "OSM width tag; else width:carriageway; else lanes x 3.5 m; else category default",
+    "widths": "Display width only: OSM width tag; else width:carriageway; else lanes x 3.5 m; else category default. Legal reserve width remains unknown.",
     "projection": "proj4 EPSG:4326 to EPSG:32647, origin-relative local metres",
     "targetRoad": {
       "configuredWayId": 1366520600,

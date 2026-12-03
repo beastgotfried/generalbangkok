@@ -30,8 +30,15 @@ export interface ContextBuilding {
 export interface ContextRoad {
   id: string;
   line: LonLat[];
+  /** Source highway/access tags, when retained by this dataset revision. */
+  highway?: string;
+  access?: string;
+  /** Cartographic display width. Never evidence of a legal road reserve. */
   widthM: number;
   widthEvidence: Evidence;
+  /** Independent legal reserve. OSM extraction always leaves this unknown. */
+  reserveWidthM?: number | null;
+  reserveEvidence?: Evidence;
   name: string;
   provenance: Provenance;
 }

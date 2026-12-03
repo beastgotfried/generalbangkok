@@ -505,7 +505,7 @@ function roadWidth(tags) {
     return {
       widthM: round1(width),
       evidence: 'verified',
-      note: `width from OSM width tag ${round1(width)} m; treated as full reserve, not field-surveyed`,
+      note: `display width from OSM width tag ${round1(width)} m; not evidence of a legal reserve, not field-surveyed`,
       method: 'width-tag',
     };
   }
@@ -918,8 +918,12 @@ function buildContext(source) {
       roads.push({
         id,
         line,
+        highway: way.tags.highway,
+        ...(typeof way.tags.access === 'string' ? { access: way.tags.access } : {}),
         widthM: width.widthM,
         widthEvidence: width.evidence,
+        reserveWidthM: null,
+        reserveEvidence: 'unknown',
         name: label.name,
         provenance: {
           sourceId: SITE.sourceId,
@@ -1266,14 +1270,14 @@ function buildPresets(ways, roads, buildings, warnings) {
         a: aLonLat,
         b: bLonLat,
         widthM,
-        evidence: widthEvidence,
+        evidence: 'assumed',
         name: roadName,
       },
       provenance: {
         sourceId: 'sitelens-synthetic-presets',
         method: 'synthetic',
         evidence: 'assumed',
-        note: `Synthetic ${placement.along} m by ${placement.depth} m study boundary on the ${sideLabel} side of ${roadName}. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. ${overlapText} Facing road width is a modeled ${widthM} m reserve, not a surveyed reserve.`,
+        note: `Synthetic ${placement.along} m by ${placement.depth} m study boundary on the ${sideLabel} side of ${roadName}. Not a cadastral parcel and not a zoning determination; it represents hypothetical redevelopment. ${overlapText} The ${widthM} m study reserve is an explicit illustrative assumption initialized from display width. OSM does not verify the legal reserve.`,
       },
     });
   }
@@ -1397,6 +1401,7 @@ function writeOutputs(result, source) {
     },
     roadGraph: roadGraphStats(context.roads),
     normalization: {
+      version: '2-display-width-separate-reserve',
       ...stats,
       presetBuildingOverlaps: context.presets.map((preset) => {
         const match = /overlaps (\d+) mapped/.exec(preset.provenance.note);
@@ -1406,7 +1411,7 @@ function writeOutputs(result, source) {
       winding: 'outer counter-clockwise, holes clockwise, in EPSG:32647 local metres',
       sorting: 'OSM type and numeric ID, then suffix',
       heights: 'OSM height tag; else building:levels x 3.0 m; else category default',
-      widths: 'OSM width tag; else width:carriageway; else lanes x 3.5 m; else category default',
+      widths: 'Display width only: OSM width tag; else width:carriageway; else lanes x 3.5 m; else category default. Legal reserve width remains unknown.',
       projection: 'proj4 EPSG:4326 to EPSG:32647, origin-relative local metres',
       targetRoad: {
         configuredWayId: SITE.targetRoadWayId,
@@ -1487,9 +1492,9 @@ is not distributed in the repository.
   declared origin. No area is calculated in degrees or Web Mercator.
 - Estimated building heights where an OSM height tag is absent. The method is
   \`building:levels x 3.0 m\` or a category default. These values are not surveyed.
-- Estimated road reserve widths where an OSM width tag is absent. The method is
+- Estimated road display widths where an OSM width tag is absent. The method is
   the \`width:carriageway\` tag, \`lanes x 3.5 m\`, or a highway class default.
-  These values are not surveyed.
+  These values are not surveyed and are not legal reserve widths. Reserve evidence remains unknown.
 - Generated three synthetic study boundaries near OSM way/${SITE.targetRoadWayId}. They are
   not cadastral parcels, not zoning determinations, and not survey records.
 

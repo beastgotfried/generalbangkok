@@ -1,42 +1,25 @@
-import { Component, useEffect, useMemo, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project } from '@sitelens/engine';
-import type { Assessment, FloorPlate, Point2, Polygon2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import type { Assessment, FloorPlate, Point2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { buildMassingGeometry, makeShape, mergeAndDispose } from './scene-geometry';
 
-const makeShape = (polygon: Polygon2) => {
-  const shape = new THREE.Shape(polygon.outer.map(p => new THREE.Vector2(p.x, p.y)));
-  for (const hole of polygon.holes) shape.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(p.x, p.y))));
-  return shape;
-};
-const insideRing = (point: Point2, ring: Point2[]) => {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i]!, b = ring[j]!;
-    if ((a.y > point.y) !== (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
-};
-
-function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+function ContextMesh({ context, origin }: { context: SiteContext; origin: Scenario['origin'] }) {
   const buildings = useMemo(() => {
     const parts: THREE.BufferGeometry[] = [];
     for (const building of context.buildings) {
       const outer = building.rings[0]?.map(p => project(p, origin));
       if (!outer || outer.length < 3) continue;
-      // Hide context footprints touching the redevelopment boundary. Their source data remains intact.
-      if (outer.some(p => insideRing(p, plot)) || plot.some(p => insideRing(p, outer))) continue;
+      // All mapped buildings remain visible, including those inside a study boundary.
       const shape = makeShape({ outer, holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))) });
       const geometry = new THREE.ExtrudeGeometry(shape, { depth: building.heightM, bevelEnabled: false, steps: 1, curveSegments: 1 });
       geometry.rotateX(-Math.PI / 2);
       parts.push(geometry);
     }
-    const geometry = parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry();
-    for (const part of parts) part.dispose();
-    return geometry ?? new THREE.BufferGeometry();
-  }, [context, origin, plot]);
+    return mergeAndDispose(parts);
+  }, [context, origin]);
   const roads = useMemo(() => {
     const positions: number[] = [];
     for (const road of context.roads) {
@@ -59,61 +42,100 @@ function ContextMesh({ context, origin, plot }: { context: SiteContext; origin: 
     geometry.computeVertexNormals();
     return geometry;
   }, [context, origin]);
-  useEffect(() => () => { buildings.dispose(); roads.dispose(); }, [buildings, roads]);
+  useEffect(() => () => buildings.dispose(), [buildings]);
+  useEffect(() => () => roads.dispose(), [roads]);
   return <>
-    <mesh geometry={buildings}><meshStandardMaterial color="#46535b" roughness={0.95} /></mesh>
+    <mesh geometry={buildings} renderOrder={2}><meshStandardMaterial color="#728087" transparent opacity={0.3} depthWrite={false} roughness={0.95} /></mesh>
     <mesh geometry={roads}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
   </>;
 }
 
-function Volume({ plate, envelope = false }: { plate: FloorPlate; envelope?: boolean }) {
-  const shapes = useMemo(() => plate.polygons.map(makeShape), [plate.polygons]);
-  const geometry = useMemo(() => new THREE.ExtrudeGeometry(shapes, { depth: plate.heightM, bevelEnabled: false, steps: 1, curveSegments: 1 }), [shapes, plate.heightM]);
-  const edges = useMemo(() => new THREE.EdgesGeometry(geometry), [geometry]);
-  useEffect(() => () => { geometry.dispose(); edges.dispose(); }, [geometry, edges]);
-  return <group position={[0, plate.elevationM, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-    <mesh geometry={geometry} renderOrder={envelope ? 2 : 1}>
-      {envelope
-        ? <meshBasicMaterial color="#e0eddf" transparent opacity={0.035} depthWrite={false} side={THREE.DoubleSide} />
-        : <meshStandardMaterial color="#c4e7a5" roughness={0.7} />}
-    </mesh>
-    <lineSegments geometry={edges}>
+const emptyPlates: FloorPlate[] = [];
+function Massing({ plates, envelope = false }: { plates: readonly FloorPlate[]; envelope?: boolean }) {
+  const geometry = useMemo(() => buildMassingGeometry(plates), [plates]);
+  useEffect(() => () => { geometry.solid.dispose(); geometry.edges.dispose(); }, [geometry]);
+  return <>
+    {!envelope && <mesh geometry={geometry.solid} renderOrder={1}>
+      <meshStandardMaterial color="#c4e7a5" roughness={0.7} />
+    </mesh>}
+    <lineSegments geometry={geometry.edges} renderOrder={envelope ? 3 : 1}>
       <lineBasicMaterial color={envelope ? '#cce0d4' : '#607652'} transparent opacity={envelope ? 0.22 : 0.55} depthWrite={!envelope} />
     </lineSegments>
-  </group>;
+  </>;
 }
 
 function Boundary({ points, valid }: { points: Point2[]; valid: boolean }) {
-  const geometry = useMemo(() => {
-    const coords = [...points, points[0]!].flatMap(p => [p.x, 0.025, -p.y]);
-    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
-  }, [points]);
+  const geometry = useMemo(() => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(p => [p.x, 0.15, -p.y]), 3)), [points]);
   const face = useMemo(() => valid ? new THREE.ShapeGeometry(makeShape({ outer: points, holes: [] })) : new THREE.BufferGeometry(), [points, valid]);
-  useEffect(() => () => { geometry.dispose(); face.dispose(); }, [geometry, face]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => face.dispose(), [face]);
   return <>
-    {valid && <mesh geometry={face} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
+    {valid && <mesh geometry={face} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, 0]}>
       <meshBasicMaterial color="#bddca4" transparent opacity={0.18} side={THREE.DoubleSide} depthWrite={false} />
     </mesh>}
     <lineLoop geometry={geometry}><lineBasicMaterial color="#ddf3c6" /></lineLoop>
   </>;
 }
 
-class SceneErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() {
-    return this.state.failed ? <div className="scene-fallback"><strong>3D is unavailable on this device.</strong><p>Switch to Plan to edit the boundary and continue the analysis.</p></div> : this.props.children;
-  }
+function FacingRoad({ road, origin }: { road: Scenario['road']; origin: Scenario['origin'] }) {
+  const geometry = useMemo(() => {
+    const points = [road.a, road.b].map(p => project(p, origin));
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(p => [p.x, 0.2, -p.y]), 3));
+  }, [road.a, road.b, origin]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <lineSegments geometry={geometry}><lineBasicMaterial color="#e8b779" /></lineSegments>;
 }
 
-export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset }: {
+function SceneLifecycle({ onLost }: { onLost: (lost: boolean) => void }) {
+  const { gl, invalidate } = useThree();
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (event: Event) => { event.preventDefault(); onLost(true); };
+    const restored = () => { onLost(false); invalidate(); };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
+    };
+  }, [gl, invalidate, onLost]);
+  return null;
+}
+
+function CameraControls({ reset }: { reset: number }) {
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const { camera, invalidate } = useThree();
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    camera.position.set(170, 155, 195);
+    controls.current?.target.set(0, 15, 0);
+    controls.current?.update();
+    invalidate();
+  }, [reset, camera, invalidate]);
+  return <OrbitControls ref={controls} makeDefault target={[0, 15, 0]} minDistance={35} maxDistance={900} maxPolarAngle={Math.PI / 2 - 0.03} enableDamping={!reducedMotion} dampingFactor={0.08} />;
+}
+
+export interface SceneViewProps {
   context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme: Scheme | undefined;
-  showEnvelope: boolean; showContext: boolean; cameraReset: number;
-}) {
-  const plot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
+  showEnvelope: boolean; showContext: boolean; cameraReset: number; onPlan: () => void;
+}
+
+export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan }: SceneViewProps) {
+  const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
+  const plot = assessment?.plot.outer ?? inputPlot;
   const center = useMemo(() => ({ x: plot.reduce((sum, p) => sum + p.x, 0) / plot.length, y: plot.reduce((sum, p) => sum + p.y, 0) / plot.length }), [plot]);
-  return <SceneErrorBoundary>
-    <Canvas key={cameraReset} frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 0.5, far: 3000 }} gl={{ antialias: true, alpha: false }} fallback={<div className="scene-fallback">WebGL is unavailable. Switch to Plan to continue.</div>}>
+  const [contextLost, setContextLost] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [ready, setReady] = useState(false);
+  return <div className="scene-surface" data-scene-state={contextLost ? 'lost' : ready ? 'ready' : 'loading'}>
+    <Canvas key={attempt} frameloop="demand" dpr={[1, 1.5]} camera={{ position: [170, 155, 195], fov: 40, near: 1, far: 3000 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onCreated={({ gl }) => { gl.domElement.setAttribute('aria-hidden', 'true'); setReady(true); }}>
+      <SceneLifecycle onLost={setContextLost} />
       <color attach="background" args={['#131e23']} />
       <fog attach="fog" args={['#131e23', 450, 1250]} />
       <ambientLight intensity={1.6} />
@@ -122,12 +144,19 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]}>
           <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color="#19272c" roughness={1} />
         </mesh>
-        {showContext && <ContextMesh context={context} origin={scenario.origin} plot={plot} />}
+        {showContext && <ContextMesh context={context} origin={scenario.origin} />}
+        <FacingRoad road={scenario.road} origin={scenario.origin} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
-        {scheme?.floors.map(plate => <Volume key={plate.level} plate={plate} />)}
-        {showEnvelope && assessment?.envelope.map(plate => <Volume key={`envelope-${plate.level}`} plate={plate} envelope />)}
+        <Massing plates={scheme?.floors ?? emptyPlates} />
+        {showEnvelope && <Massing plates={assessment?.envelope ?? emptyPlates} envelope />}
       </group>
-      <OrbitControls makeDefault target={[0, 15, 0]} minDistance={35} maxDistance={900} maxPolarAngle={Math.PI / 2 - 0.03} enableDamping dampingFactor={0.08} />
+      <CameraControls reset={cameraReset} />
     </Canvas>
-  </SceneErrorBoundary>;
+    <p className="sr-only">Silom massing preview. {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
+    {contextLost && <div className="scene-fallback scene-loss" role="status">
+      <strong>3D rendering was interrupted.</strong><p>Your study is still available. You can continue in Plan or restart 3D.</p>
+      <button className="small-button primary" onClick={onPlan}>Use plan view</button>
+      <button className="text-button" onClick={() => { setContextLost(false); setReady(false); setAttempt(value => value + 1); }}>Restart 3D</button>
+    </div>}
+  </div>;
 }

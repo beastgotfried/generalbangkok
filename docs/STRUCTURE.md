@@ -33,9 +33,9 @@ The project is an npm workspace. The package boundary follows a responsibility, 
 │   │   └── *.test.ts                 Core correctness and geometry regressions
 │   └── data/src/
 │       ├── index.ts                  Public context and rule exports
-│       ├── context.ts                Typed context registry and default context
+│       ├── context.ts                Silom product context registry
 │       ├── context.json              Primary normalized OSM snapshot
-│       ├── sites/                    Additional normalized context snapshots
+│       ├── sites/                    Archived normalized context snapshots
 │       ├── rules.ts                  Versioned Y.9 reference profile and citations
 │       └── context.test.ts           Geometry, identity, attribution, evidence checks
 │
@@ -52,6 +52,7 @@ The project is an npm workspace. The package boundary follows a responsibility, 
 ├── docs/
 │   ├── BRIEF.md                      User problem, assignment requirements, scope
 │   ├── ARCHITECTURE.md               Runtime/data-flow map and design decisions
+│   ├── 3D-STACK.md                   Silom renderer/API decision and red-team register
 │   ├── STRUCTURE.md                  This map and ownership guide
 │   ├── ENGINE.md                     Geometry, constraints, limitations, test contract
 │   ├── DATA.md                       Actual snapshots, licensing, refresh commands

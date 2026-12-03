@@ -1,19 +1,19 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowClockwiseIcon, ArrowDownIcon, ArrowSquareOutIcon, BuildingsIcon,
   CheckCircleIcon, CubeIcon, DownloadSimpleIcon, EyeIcon, FileTextIcon,
   InfoIcon, MapPinIcon, PathIcon, PencilSimpleIcon, RulerIcon, StackIcon,
   WarningCircleIcon, XCircleIcon,
 } from '@phosphor-icons/react';
-import { siteContext as defaultContext, siteContexts, referenceRules } from '@sitelens/data';
+import { siteContext as silomContext, referenceRules } from '@sitelens/data';
 import { project } from '@sitelens/engine';
 import type { Assessment, Finding, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
 import { PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy } from './storage';
 import { number, quantity } from './format';
-
-const SceneView = lazy(() => import('./SceneView').then(module => ({ default: module.SceneView })));
+import { ScenePanel } from './ScenePanel';
+import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
   label: string; value: number; min: number; max: number; step?: number;
@@ -41,7 +41,7 @@ function FindingRow({ finding, sources }: { finding: Finding; sources: SourceRef
   const Icon = finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
   const measurement = finding.id === 'plot-validity' && finding.status === 'fail' ? 'Invalid boundary' : finding.status === 'unknown' ? 'Needs verification' : finding.limit === null ? quantity(finding.measured, finding.unit) : `${quantity(finding.measured, finding.unit)} ${finding.relation === 'at-least' ? '≥' : finding.relation === 'at-most' ? '≤' : '·'} ${quantity(finding.limit, finding.unit)}`;
   return <details className={`finding ${finding.status}`}>
-    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{finding.status}</span></summary>
+    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
       {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? id}</span>; })}
     </div>
@@ -50,10 +50,11 @@ function FindingRow({ finding, sources }: { finding: Finding; sources: SourceRef
 
 function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; index: number; active: boolean; onClick: () => void }) {
   const failed = scheme.findings.filter(f => f.status === 'fail').length;
+  const status = scheme.verdict === 'indeterminate' ? 'Evidence incomplete' : scheme.verdict === 'infeasible' ? 'No candidate fits' : scheme.verdict === 'noncompliant' ? `${failed} failed checks` : 'Screening pass';
   return <button className={`scheme-choice ${active ? 'active' : ''}`} onClick={onClick} aria-pressed={active}>
     <span className="scheme-heading"><span className="scheme-number">0{index + 1}</span><span>{scheme.name}</span><span className="selection-mark" /></span>
     <span className="scheme-area">{number(scheme.metrics.grossFloorAreaM2)} <small>m² GFA</small></span>
-    <span className="scheme-meta">{scheme.metrics.floors} floors <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {failed ? `${failed} failed checks` : 'Modeled checks pass'}</span>
+    <span className="scheme-meta">{scheme.metrics.floors} floors <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
   </button>;
 }
 
@@ -62,6 +63,10 @@ function exportAssessment(scenario: Scenario, assessment: Assessment, siteContex
     format: 'sitelens-assessment', schemaVersion: 1,
     note: 'Feasibility screening under stated assumptions. This is not a planning approval.',
     scenario, assessment,
+    coordinates: {
+      input: { crs: 'EPSG:4326', axisOrder: ['longitude', 'latitude'] },
+      assessment: { crs: 'EPSG:32647', originLonLat: scenario.origin, originOperation: 'Subtract projected origin easting and northing', axisOrder: ['east', 'north'], units: 'metres' },
+    },
     context: { id: siteContext.id, dataTimestamp: siteContext.dataTimestamp, sources: siteContext.sources, attribution: siteContext.attribution },
   };
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
@@ -71,19 +76,10 @@ function exportAssessment(scenario: Scenario, assessment: Assessment, siteContex
 }
 
 export function App() {
-  const [context, setContext] = useState(() => {
-    try { return siteContexts.find(site => site.id === localStorage.getItem('sitelens.context.v1')) ?? defaultContext; }
-    catch { return defaultContext; }
-  });
-  return <StudyWorkspace key={context.id} siteContext={context} onRegionChange={id => {
-    const next = siteContexts.find(site => site.id === id);
-    if (!next) return;
-    setContext(next);
-    try { localStorage.setItem('sitelens.context.v1', next.id); } catch { /* The study remains usable without local storage. */ }
-  }} />;
+  return <StudyWorkspace siteContext={silomContext} />;
 }
 
-function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteContext; onRegionChange: (id: string) => void }) {
+function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const baseScenario = useMemo(() => initialScenario(siteContext, referenceRules), [siteContext]);
   const [restored] = useState(() => restoreStudy(baseScenario, siteContext));
   const [scenario, setScenario] = useState(restored.scenario);
@@ -115,7 +111,7 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
   const roadChoices = useMemo(() => {
     const points = scenario.plot.map(p => project(p, scenario.origin));
     const center = { x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length };
-    return siteContext.roads.flatMap(item => {
+    return siteContext.roads.filter(isFrontageCandidate).flatMap(item => {
       let nearest: { distance: number; a: LonLat; b: LonLat } | null = null;
       for (let i = 1; i < item.line.length; i++) {
         const a = project(item.line[i - 1]!, scenario.origin), b = project(item.line[i]!, scenario.origin);
@@ -127,9 +123,10 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
       }
       return nearest ? [{ ...item, ...nearest }] : [];
     }).sort((a, b) => a.distance - b.distance).slice(0, 30);
-  }, [scenario.plot, scenario.origin]);
+  }, [scenario.plot, scenario.origin, siteContext]);
 
-  const findings = scheme ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])] : assessment?.findings ?? [];
+  const unsortedFindings = scheme ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])] : assessment?.findings ?? [];
+  const findings = [...unsortedFindings].sort((a, b) => Number(a.status === 'pass') - Number(b.status === 'pass'));
   const passCount = findings.filter(f => f.status === 'pass').length;
   const failCount = findings.filter(f => f.status === 'fail').length;
 
@@ -144,7 +141,7 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
     <main className="workspace" id="workspace">
       <aside className="inputs-pane" aria-label="Study inputs">
         <div className="study-heading"><div className="eyebrow">BANGKOK STUDY</div><h1>{siteContext.name}</h1><p>{siteContext.district} · Editable study boundary</p>
-          <label className="region-select select-field"><span className="field-label">Context dataset</span><select aria-label="Context dataset" value={siteContext.id} onChange={event => { saveStudy(scenario); onRegionChange(event.target.value); }}>{siteContexts.map(site => <option key={site.id} value={site.id}>{site.name} · {site.district}</option>)}</select></label>
+          <p className="field-hint">Silom study area · synthetic boundaries, unverified zoning</p>
         </div>
         <Section title="Site boundary" icon={<PathIcon />}>
           <label className="select-field"><span className="field-label">Example geometry</span><select aria-label="Example geometry" value={siteContext.presets.some(p => p.id === scenario.id && JSON.stringify(p.ring) === JSON.stringify(scenario.plot)) ? scenario.id : ''} onChange={event => {
@@ -180,9 +177,9 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
         <Section title="Facing road" icon={<RulerIcon />}>
           <label className="select-field"><span className="field-label">Road segment</span><select aria-label="Facing road segment" value="current" onChange={event => {
             const road = roadChoices.find(r => r.id === event.target.value); if (!road) return;
-            setScenario(current => ({ ...current, road: { a: road.a, b: road.b, name: road.name, widthM: Math.max(4, Math.min(40, road.widthM)), evidence: 'assumed' } }));
+            setScenario(current => ({ ...current, road: chooseFacingRoad(current.road, road, road.a, road.b) }));
           }}><option value="current">{scenario.road.name}</option>{roadChoices.map(road => <option key={road.id} value={road.id}>{road.name} · {number(road.distance)} m away</option>)}</select></label>
-          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => setScenario(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="A scenario assumption. Confirm the full public road reserve before relying on the result." />
+          <Slider label="Road reserve width" value={scenario.road.widthM} min={4} max={40} step={0.5} suffix="m" onChange={widthM => setScenario(current => ({ ...current, road: { ...current.road, widthM, evidence: 'assumed' } }))} hint="Assumed reserve, independent of mapped road width. Selecting a road keeps this value; confirm its legal reserve and public access." />
         </Section>
 
         <Section title="Reference constraints" icon={<StackIcon />}>
@@ -197,12 +194,12 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
       <section className="map-pane" aria-label="Site visualization">
         <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => { setView('3d'); setDrawing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}><PathIcon />Plan</button></div>
           <button className="icon-button floating" aria-label="Reset view" onClick={() => { setCameraReset(value => value + 1); setPlanReset(value => value + 1); }}><ArrowClockwiseIcon /></button></div>
-        <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span><span className="north-indicator">N ↑</span></div>
+        <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
         <div className="canvas-container">
-          {view === '3d' ? <Suspense fallback={<div className="scene-fallback">Loading the 3D workspace…</div>}><SceneView context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} /></Suspense>
+          {view === '3d' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} />
             : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} drawing={drawing} onFinishDrawing={() => setDrawing(false)} onPlotChange={updatePlot} />}
         </div>
-        {view === '3d' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Context heights mostly estimated</small></div>}
+        {view === '3d' && <div className="layer-controls"><label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label><label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label><small>Gray: existing, estimated heights · amber: facing road</small><small>Existing buildings remain inside study boundaries.</small></div>}
         <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
         {analysisError && <div className="map-error" role="alert"><WarningCircleIcon /><div><strong>Unable to evaluate this study</strong><p>{analysisError}</p><button className="text-button" onClick={() => setView('plan')}>Inspect the plan <ArrowDownIcon /></button></div></div>}
         <div className="map-bottom">
@@ -211,7 +208,7 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
               : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
               : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
           </div>}
-          <div className="map-caption"><span>{view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></div>
+          <div className="map-caption"><span>{view === '3d' ? 'Drag to orbit · scroll to zoom' : drawing ? 'Enter to finish · Escape to cancel' : 'Drag vertices to reshape the study'}</span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href={`${import.meta.env.BASE_URL}data/NOTICE.md`}>ODbL / data</a></span></div>
         </div>
       </section>
 
@@ -223,12 +220,12 @@ function StudyWorkspace({ siteContext, onRegionChange }: { siteContext: SiteCont
           {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong></div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
           </div>}
-          <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} pass{failCount > 0 ? ` · ${failCount} fail` : ''}</span></div>
+          <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{failCount > 0 ? ` · ${failCount} fail` : ''}</span></div>
           <div className="findings">{findings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
           {scheme && <details className="floor-ledger"><summary>Floor area ledger <span>{scheme.floors.length} floors</span></summary><table><thead><tr><th>Floor</th><th>Elevation</th><th>Area</th></tr></thead><tbody>{scheme.floors.map(floor => <tr key={floor.level}><td>{floor.level}</td><td>{number(floor.elevationM, 1)} m</td><td>{number(floor.areaM2, 1)} m²</td></tr>)}</tbody><tfoot><tr><th colSpan={2}>Total GFA</th><td>{number(scheme.metrics.grossFloorAreaM2, 1)} m²</td></tr></tfoot></table></details>}
           {!!assessment?.warnings.length && <details className="assessment-warnings"><summary><InfoIcon />Assumptions and limitations</summary><ul>{assessment.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
         </> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>The model separates mapped context, study assumptions, and the reference rules.</p></div>
-          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · context snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Missing heights and widths use labeled estimates. Buildings inside the study may be hidden in 3D for redevelopment.</p></div></div>
+          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · context snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Most heights and display widths are estimated. Existing buildings remain visible in both views; the study does not imply demolition. Mapped widths do not establish legal road reserves.</p></div></div>
           <h3 className="source-section-title">Context data</h3>{siteContext.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>

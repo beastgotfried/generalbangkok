@@ -29,7 +29,7 @@ This statement is not legal advice.
 - Retrieved: 2026-12-03T00:57:28.000Z
 - Query SHA-256: ccf263bbf279e10717a3d0674d3c08c50f87a6c0d03bc182f477c66f7221029f
 - Raw response SHA-256: 19d4877d74c80b5f58da214f190349d35e6d01754fd016435bd8f95bbf198092
-- Fixture SHA-256: e1b998752bda517944d8842ce4a54b93bb9aca31dac278fe1ce039d5e58f8e48
+- Fixture SHA-256: ae25387fdbb692dd526eca28f1277e2e28e9aa7c1b2b0852eeef2c06fdefa536
 - Buildings: 1642
 - Building holes: 0
 - Roads: 556
@@ -52,9 +52,9 @@ is not distributed in the repository.
   declared origin. No area is calculated in degrees or Web Mercator.
 - Estimated building heights where an OSM height tag is absent. The method is
   `building:levels x 3.0 m` or a category default. These values are not surveyed.
-- Estimated road reserve widths where an OSM width tag is absent. The method is
+- Estimated road display widths where an OSM width tag is absent. The method is
   the `width:carriageway` tag, `lanes x 3.5 m`, or a highway class default.
-  These values are not surveyed.
+  These values are not surveyed and are not legal reserve widths. Reserve evidence remains unknown.
 - Generated three synthetic study boundaries near OSM way/1366520600. They are
   not cadastral parcels, not zoning determinations, and not survey records.
 

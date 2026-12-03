@@ -18,7 +18,7 @@ import type { RuleProfile } from '@sitelens/domain';
  */
 export const referenceRules = {
   id: 'bkk-y9-reference',
-  version: '2013-as-amended-2026.ref.1',
+  version: '2013-as-amended-2026.ref.2',
   zoneCode: 'Y.9',
   title: 'Bangkok comprehensive plan Y.9 (high-density residential) reference profile',
   status: 'reference',
@@ -128,7 +128,7 @@ export const referenceRules = {
 
   scopeNotes: [
     'This is a reference profile for screening only. It is not a legal opinion, a permit, or a planning approval.',
-    'The parcel zone is not verified. Ari and Thong Lo are study areas, not zone evidence. Do not claim that either district is Y.9.',
+    'The product study area is Silom, Bang Rak. Its parcel zone is not verified. A neighborhood name is not zoning evidence; do not claim Silom is Y.9.',
     'Y.9 values are transcribed from the 2013 plan, clause 16, printed page 35. The plan remains in force under the 2019 Act, section 111, as amended by the BMA ordinance of 13 March 2026.',
     'The 2026 BMA amendment changes factory exceptions and adds clause 33/1. It does not change Y.9 clause 16. The amendment body was read with OCR; verify it against the gazette.',
     'A draft revision of the Bangkok plan is in process. The profile does not use draft rules or draft numbers.',

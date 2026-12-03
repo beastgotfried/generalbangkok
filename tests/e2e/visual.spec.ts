@@ -260,3 +260,32 @@ test('street mode takes the keys from a focused slider', async ({ page }) => {
   expect(await storeys.inputValue()).toBe(before);
   expect(await walker.getAttribute('transform')).not.toBe(parked);
 });
+
+test('the shortfall note does not contradict the concept card beside it', async ({ page }) => {
+  // The architect persona read "above 22.4 m no floor plate is left to build"
+  // next to a card offering "29 floors · 92.8 m".
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const storeys = page.locator('input[type=range][aria-label="Target storeys"]');
+  await storeys.focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  const shortfall = page.locator('.shortfall');
+  await expect(shortfall).toBeVisible();
+  // It must speak for the selected concept, not for the whole site.
+  await expect(shortfall).not.toContainText('this site allows');
+  await expect(shortfall).toContainText('this concept delivers');
+
+  // If any card offers more floors, the note must name it.
+  const cards = page.locator('.scheme-choice');
+  const counts: number[] = [];
+  for (let i = 0; i < await cards.count(); i += 1) {
+    const text = await cards.nth(i).textContent();
+    counts.push(Number(text?.match(/(\d+)\s+floors?/)?.[1] ?? 0));
+  }
+  if (Math.max(...counts) > Math.min(...counts)) {
+    await expect(shortfall).toContainText(/reaches \d+ floors? at/);
+  }
+  await page.locator('.audit-pane').screenshot({ path: '.artifacts/22-shortfall-agrees.png' });
+});

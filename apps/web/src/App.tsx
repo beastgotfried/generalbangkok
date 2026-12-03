@@ -225,6 +225,15 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   // The engine writes this sentence in the reader's words, naming the rule
   // that bound the height. Re-deriving it here would let the two drift.
   const shortfall = floorCount?.status === 'fail' ? floorCount.explanation : null;
+  /*
+   * A different massing meets a different part of the envelope, so one concept
+   * can stop at 7 floors while the card beside it reaches 29. Leaving that
+   * unsaid read as the panel contradicting the card. Name the concept that
+   * goes higher, so the two numbers explain each other.
+   */
+  const tallerScheme = shortfall && scheme
+    ? assessment?.schemes.find(other => other.metrics.floors > scheme.metrics.floors)
+    : undefined;
 
   return <div className="app-shell">
     <header className="app-header">
@@ -327,7 +336,9 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
                 thing on this screen and must not be left to a checklist row.
               */}
               {shortfall && <p className="shortfall" role="status">
-                <WarningCircleIcon weight="duotone" /><span>{shortfall}</span>
+                <WarningCircleIcon weight="duotone" /><span>{shortfall}{tallerScheme
+                  ? ` The ${tallerScheme.name.toLowerCase()} concept reaches ${tallerScheme.metrics.floors} ${plural(tallerScheme.metrics.floors, 'floor')} at ${number(tallerScheme.metrics.heightM, 1)} m.`
+                  : ''}</span>
               </p>}
             </div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>

@@ -839,7 +839,13 @@ function schemeFindings(
       'at-least',
       metrics.floors >= config.targetFloors
         ? `The scheme renders ${countOf(metrics.floors, 'floor plate')}, meeting the program target of ${config.targetFloors}.`
-        : `You asked for ${countOf(config.targetFloors, 'storey', 'storeys')}; this site allows ${
+        /*
+         * Scoped to this candidate, never to the site. Saying "this site
+         * allows 7 storeys" put the panel in direct contradiction with the
+         * card beside it, which reached 29 floors on a slender footprint:
+         * a different massing meets a different part of the envelope.
+         */
+        : `You asked for ${countOf(config.targetFloors, 'storey', 'storeys')}; this concept delivers ${
             metrics.floors === 0 ? 'none' : countOf(metrics.floors, 'storey', 'storeys')
           }. ${
             config.floorLimitReason
@@ -851,9 +857,9 @@ function schemeFindings(
                */
               ?? `Upper floors are cut back by the road-height plane, which allows ${
                 format(config.roadHeightSlope, 1)
-              }× the ${format(config.roadWidthM, 1)} m road width measured from the frontage; above ${
+              }× the ${format(config.roadWidthM, 1)} m road width measured from the frontage; this footprint runs out of plate above ${
                 format(metrics.heightM, 1)
-              } m no floor plate is left to build.`
+              } m.`
           }`,
       [SOURCE_PROGRAM, SOURCE_BUDGET],
     ),

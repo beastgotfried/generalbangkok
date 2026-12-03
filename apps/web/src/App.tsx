@@ -16,6 +16,7 @@ import { allocateRounded } from './ledger';
 import { ScenePanel } from './ScenePanel';
 import { MiniMap } from './MiniMap';
 import { chooseFacingRoad, isFrontageCandidate } from './road-choice';
+import { ConstraintPanel } from './ConstraintPanel';
 
 function Slider({ label, value, min, max, step = 1, suffix, onChange, hint }: {
   label: string; value: number; min: number; max: number; step?: number;
@@ -404,6 +405,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
           <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
         </div>}
+        <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
         <div className="audit-footer"><InfoIcon /><p>Early feasibility under stated assumptions. Confirm the site and applicable rules before a development decision.</p></div>
       </aside>
     </main>

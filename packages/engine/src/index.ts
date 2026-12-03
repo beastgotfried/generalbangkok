@@ -11,6 +11,7 @@ export {
   boundsOverlap,
   boundsMinDistance,
   intersectPolygons,
+  stripCollinearVertices,
 } from './geometry';
 export { evaluateScenario, ENGINE_VERSION, ASSESSMENT_SCHEMA_VERSION, PROGRAM_CHECK_IDS } from './evaluate';
 export {

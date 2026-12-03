@@ -6,15 +6,16 @@ import {
   PersonSimpleWalkIcon, WarningCircleIcon, XCircleIcon,
 } from '@phosphor-icons/react';
 import { siteContext as silomContext, referenceRules } from '@sitelens/data';
-import { project, ringCentroid } from '@sitelens/engine';
+import { breakdownUsableArea, project, ringCentroid } from '@sitelens/engine';
 import type { Assessment, Finding, LandUseClass, LonLat, Program, Scenario, Scheme, SiteContext, SourceReference } from '@sitelens/domain';
 import { PLAN_MAX_ZOOM, PLAN_MIN_ZOOM, PlanView } from './PlanView';
 import { useAnalysis } from './use-analysis';
 import { initialScenario, restoreStudy, saveStudy, storedSavedAt, studyStorageKeys } from './storage';
-import { number, plural, PROVENANCE_LABEL, quantity } from './format';
+import { number, plural, PROVENANCE_LABEL, comparisonQuantity, quantity } from './format';
 import { allocateRounded } from './ledger';
 import { LAND_USE_COLOR, LAND_USE_LABEL } from './land-use-style';
 import { ScenePanel } from './ScenePanel';
+import type { OrbitPose } from './SceneView';
 import { MiniMap } from './MiniMap';
 import { NeighbourhoodPanel } from './Neighbourhood';
 import { AreaCharacter } from './AreaCharacter';
@@ -48,16 +49,37 @@ function SourceLink({ source }: { source: SourceReference }) {
 
 function FindingRow({ finding, sourceById }: { finding: Finding; sourceById: ReadonlyMap<string, SourceReference> }) {
   const Icon = finding.relation === 'informational' && finding.status === 'pass' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
-  // An informational row states what the model applied; it is not a test, so it
-  // must not be dressed as a comparison or labelled a pass.
+  /*
+   * An informational row states what the model applied; it is not a test, so
+   * it must not be dressed as a comparison or labelled a pass.
+   *
+   * "Applied" also has to mean an applied value. An evidence row carries no
+   * measured number, so it can never be applied no matter how strongly its
+   * evidence is read: the first screen said "Zoning evidence · Unconfirmed"
+   * and badged it APPLIED in the same line. An evidence row now reads info
+   * when the source supports it and unconfirmed when it does not.
+   */
   const informational = finding.relation === 'informational';
-  const measurement = finding.id === 'plot-validity' && finding.status === 'fail' ? 'Invalid boundary' : finding.status === 'unknown' ? 'Needs verification' : informational || finding.limit === null ? quantity(finding.measured, finding.unit) : `${quantity(finding.measured, finding.unit)} ${finding.relation === 'at-least' ? '≥' : '≤'} ${quantity(finding.limit, finding.unit)}`;
-  // "Applied" describes a value the model used. A row that is unknown or failing
-  // is not applied, and labelling it so put "Needs verification" beside
-  // "APPLIED" on the first screen.
-  const applied = informational && finding.status === 'pass';
-  return <details className={`finding ${applied ? 'informational' : finding.status}`}>
-    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{applied ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
+  const badge = !informational
+    ? finding.status === 'pass' ? 'model pass' : finding.status
+    : finding.status === 'fail'
+      ? 'fail'
+      : finding.measured === null
+        ? finding.status === 'pass' ? 'info' : 'unconfirmed'
+        : finding.status === 'pass' ? 'applied' : 'unconfirmed';
+  const measurement = finding.id === 'plot-validity' && finding.status === 'fail'
+    ? 'Invalid boundary'
+    : finding.status === 'unknown'
+      // A row with nothing measured says so; a row with a number states the
+      // number and that the model could not verify it, so the count in a
+      // separation finding is visible without opening the row.
+      ? finding.measured === null
+        ? 'Needs verification'
+        : `${quantity(finding.measured, finding.unit)} · needs verification`
+      : comparisonQuantity(finding.measured, finding.limit, finding.unit, finding.relation);
+  const style = informational && finding.status === 'pass' ? 'informational' : finding.status;
+  return <details className={`finding ${style}`}>
+    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{badge}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
       {finding.sourceIds.map(id => { const source = sourceById.get(id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>; })}
     </div>
@@ -80,16 +102,34 @@ const MODEL_CHECK_IDS = new Set([
   'buildable-area', 'candidate-count', 'candidate-feasibility', 'config-validity',
   'envelope-gfa', 'gfa-ledger', 'max-gfa', 'plot-area', 'plot-validity',
   'rule-source-coverage', 'rule-status', 'coverage', 'floor-count',
-  'plot-evidence', 'road-width-evidence',
+  'plot-evidence', 'road-width-evidence', 'plate-separated',
 ]);
 
-function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; index: number; active: boolean; onClick: () => void }) {
+/**
+ * One concept's decision numbers, side by side on the card.
+ *
+ * The card used to lead with GFA and a floor count, so comparing two concepts
+ * meant opening each one and reading its checklist. The four numbers a
+ * feasibility decision turns on are the ones this row prints, and a concept
+ * that cannot reach the requested storeys says so on its own card instead of
+ * only in the selected concept's notes.
+ */
+function SchemeChoice({ scheme, index, active, targetFloors, onClick }: { scheme: Scheme; index: number; active: boolean; targetFloors: number; onClick: () => void }) {
   const failed = scheme.findings.filter(f => f.status === 'fail').length;
   const status = scheme.verdict === 'indeterminate' ? 'Evidence incomplete' : scheme.verdict === 'infeasible' ? 'No candidate fits' : scheme.verdict === 'noncompliant' ? `${failed} failed checks` : 'Screening pass';
+  const coveragePercent = scheme.metrics.plotAreaM2 > 0 ? (100 * scheme.metrics.footprintAreaM2) / scheme.metrics.plotAreaM2 : 0;
+  const capped = scheme.findings.some(finding => finding.id === 'floor-count' && finding.status === 'fail');
   return <button className={`scheme-choice ${active ? 'active' : ''}`} onClick={onClick} aria-pressed={active}>
     <span className="scheme-heading"><span className="scheme-number">0{index + 1}</span><span>{scheme.name}</span><span className="selection-mark" /></span>
     <span className="scheme-area">{number(scheme.metrics.grossFloorAreaM2)} <small>m² GFA</small></span>
     <span className="scheme-meta">{scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')} <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
+    <span className="scheme-decisions">
+      <span><b>{number(scheme.metrics.grossFloorAreaM2)}</b><small>m² GFA</small></span>
+      <span><b>{number(scheme.metrics.far, 2)}×</b><small>FAR</small></span>
+      <span><b>{number(coveragePercent)}%</b><small>coverage</small></span>
+      <span><b>{number(scheme.metrics.osrPercent, 1)}%</b><small>OSR</small></span>
+    </span>
+    {capped && <span className="scheme-shortfall">Capped at {scheme.metrics.floors} of {targetFloors} floors</span>}
   </button>;
 }
 
@@ -114,7 +154,15 @@ function FloorLedger({ scheme }: { scheme: Scheme }) {
   </details>;
 }
 
+/**
+ * Export is the artefact an adviser forwards, so it has to carry the same
+ * accounting the screen shows. The plot-area ledger and the zone determination
+ * used to live only in the rendered panels: the JSON could not explain where
+ * the land went, or where the zone numbers came from.
+ */
 function exportAssessment(scenario: Scenario, assessment: Assessment, siteContext: SiteContext) {
+  const usableArea = breakdownUsableArea(scenario);
+  const zoneResolution = assessment.findings.find(finding => finding.id === 'zone-plan-resolution');
   const report = {
     format: 'sitelens-assessment', schemaVersion: 1,
     note: 'Feasibility screening under stated assumptions. This is not a planning approval.',
@@ -122,6 +170,27 @@ function exportAssessment(scenario: Scenario, assessment: Assessment, siteContex
     coordinates: {
       input: { crs: 'EPSG:4326', axisOrder: ['longitude', 'latitude'] },
       assessment: { crs: 'EPSG:32647', originLonLat: scenario.origin, originOperation: 'Subtract projected origin easting and northing', axisOrder: ['east', 'north'], units: 'metres' },
+    },
+    // The regions each rule takes from the study boundary, in local metres.
+    usableArea: usableArea.ok
+      ? { ok: true, plotAreaM2: usableArea.breakdown.plotAreaM2, regions: usableArea.breakdown.regions }
+      : { ok: false, reason: usableArea.reason },
+    // Where the zone numbers came from, and what the resolution actually said.
+    zoneDetermination: {
+      method: scenario.rules.zoneDetermination?.method ?? 'reference-profile',
+      sourceIds: scenario.rules.zoneDetermination?.sourceIds ?? [],
+      fallback: scenario.rules.zoneDetermination?.fallback ?? null,
+      appliedProfile: {
+        zoneCode: scenario.rules.zoneCode,
+        status: scenario.rules.status,
+        farMax: scenario.rules.farMax,
+        osrMinPercent: scenario.rules.osrMinPercent,
+        absoluteHeightM: scenario.rules.absoluteHeightM,
+      },
+      scenarioZoneEvidence: scenario.zoneEvidence,
+      resolution: zoneResolution
+        ? { status: zoneResolution.status, explanation: zoneResolution.explanation, sourceIds: zoneResolution.sourceIds }
+        : null,
     },
     context: { id: siteContext.id, dataTimestamp: siteContext.dataTimestamp, sources: siteContext.sources, attribution: siteContext.attribution },
   };
@@ -173,6 +242,13 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
+  /*
+   * The orbit camera is the reader's frame, so it is kept above the canvas and
+   * survives the unmount that a switch to Plan causes. Only Reset clears it.
+   */
+  const orbitPose = useRef<OrbitPose | null>(null);
+  /* WebGL failure removes the scene, and with it the meaning of its layers. */
+  const [sceneFallback, setSceneFallback] = useState(false);
   const [planReset, setPlanReset] = useState(0);
   const [planZoom, setPlanZoom] = useState(1);
   const [walker, setWalker] = useState<WalkerPose | null>(null);
@@ -183,6 +259,13 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const analysis = useAnalysis(scenario);
   const assessment = analysis.assessment;
   const scheme = assessment?.schemes[schemeIndex] ?? assessment?.schemes[0];
+  /*
+   * A recalculation keeps the last settled assessment on screen marked stale.
+   * The massing, the envelope, and the concept cards therefore do not blink
+   * empty on every slider step, and nothing that treats a result as an answer
+   * (the export, the verdict, the save state) may ignore the flag.
+   */
+  const stale = analysis.stale;
   const sources = useMemo(() => [...scenario.rules.sources, ...siteContext.sources], [scenario.rules.sources, siteContext.sources]);
   const sourceById = useMemo(() => new Map(sources.map(item => [item.id, item])), [sources]);
   const presentLandUse = useMemo(() => {
@@ -255,8 +338,14 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const updateProgram = (patch: Partial<Program>) => edit(current => ({ ...current, program: { ...current.program, ...patch } }));
   const updatePlot = (plot: LonLat[]) => edit(current => ({ ...current, plot, plotEvidence: 'assumed' }));
   const inputFailure = assessment?.findings.find(finding => finding.status === 'fail' && ['plot-validity', 'config-validity', 'road-frontage'].includes(finding.id));
-  const analysisError = analysis.error ?? inputFailure?.explanation ?? null;
-  const ready = analysis.status === 'ready' && !inputFailure;
+  /*
+   * The status of the retained assessment is not a statement about the inputs
+   * on screen while the worker is still evaluating them: a stale plot-validity
+   * failure must not flash an error panel mid-drag.
+   */
+  const analysisError = analysis.error
+    ?? (analysis.status === 'pending' ? null : inputFailure?.explanation ?? null);
+  const ready = analysis.status === 'ready' && !stale && !inputFailure;
   const evidenceUnknown = assessment?.verdict === 'indeterminate';
   /*
    * Nothing is written until the reader changes something. Saving on mount
@@ -342,6 +431,32 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const tallerScheme = shortfall && scheme
     ? assessment?.schemes.find(other => other.metrics.floors > scheme.metrics.floors)
     : undefined;
+  /*
+   * A program the site cannot carry is the first thing the map should say.
+   * The selected concept's floor count is the delivered number, and the target
+   * is what the reader asked for, so both are named rather than implied.
+   */
+  const floorCap = scheme && shortfall
+    ? { delivered: scheme.metrics.floors, target: scenario.program.targetFloors }
+    : null;
+  /*
+   * FAR alone reads as headroom that does not exist: 4.2x against a 10x cap
+   * looks like 58% left to build, but the coupled coverage and open-space
+   * budget caps GFA far below the FAR allowance. The binding budget is stated
+   * beside the ratio so the two numbers cannot be read apart.
+   */
+  const gfaBudget = assessment && scheme && assessment.maxGfaM2 > 0
+    ? (() => {
+        const farAllowanceM2 = scenario.rules.farMax * assessment.plotAreaM2;
+        const usedPercent = (100 * scheme.metrics.grossFloorAreaM2) / assessment.maxGfaM2;
+        const farBinds = farAllowanceM2 > 0
+          && assessment.maxGfaM2 >= farAllowanceM2 - Math.max(1e-6, farAllowanceM2 * 1e-9);
+        return { maxGfaM2: assessment.maxGfaM2, farAllowanceM2, usedPercent, farBinds };
+      })()
+    : null;
+  const coveragePercent = scheme && scheme.metrics.plotAreaM2 > 0
+    ? (100 * scheme.metrics.footprintAreaM2) / scheme.metrics.plotAreaM2
+    : null;
   const saveAlert = conflict || /unavailable|could not be restored|needs attention/i.test(saveMessage);
 
   return <div className="app-shell">
@@ -363,7 +478,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
     <main className="workspace" id="workspace">
       <aside className="inputs-pane" aria-label="Study inputs">
-        <div className="study-heading"><div className="eyebrow">BANGKOK STUDY</div><h1>{siteContext.name}</h1><p>{siteContext.district} · Synthetic boundary · unverified zoning</p></div>
+        <div className="study-heading"><div className="eyebrow">BANGKOK STUDY</div><h1>{siteContext.name}</h1><p>{siteContext.district} · Editable study boundary</p><p className="field-hint">Silom study area · synthetic boundaries, unverified zoning</p></div>
         <Section title="Site boundary" icon={<PathIcon />}>
           <label className="select-field"><span className="field-label">Example geometry</span><select aria-label="Example geometry" value={siteContext.presets.some(p => p.id === scenario.id && JSON.stringify(p.ring) === JSON.stringify(scenario.plot)) ? scenario.id : ''} onChange={event => {
             const preset = siteContext.presets.find(p => p.id === event.target.value); if (!preset) return;
@@ -381,14 +496,21 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
                 if (!Number.isFinite(value) || value < min || value > max) { event.currentTarget.value = p[axis].toFixed(6); return; }
                 const next = [...scenario.plot]; const coordinate: [number, number] = [p[0], p[1]]; coordinate[axis] = value; next[index] = coordinate; updatePlot(next);
               }} />)}
+              {/* A drawn shape is not final: a wrong corner has to be removable, and the ring needs three points to stay a ring. */}
+              <button className="icon-button vertex-delete" aria-label={`Delete vertex ${index + 1}`} title="Delete this vertex" disabled={scenario.plot.length <= 3} onClick={() => updatePlot(scenario.plot.filter((_, keep) => keep !== index))}><XCircleIcon /></button>
             </div>)}
           </details>
         </Section>
 
         <Section title="Development program" icon={<BuildingsIcon />}>
           <div className="type-options" role="group" aria-label="Building type">
-            <button aria-pressed={scenario.program.use === 'condominium'} className={scenario.program.use === 'condominium' ? 'active' : ''} onClick={() => updateProgram({ use: 'condominium', floorHeightM: 3.2 })}>Condominium</button>
-            <button aria-pressed={scenario.program.use === 'office'} className={scenario.program.use === 'office' ? 'active' : ''} onClick={() => updateProgram({ use: 'office', floorHeightM: 3.6 })}>Office</button>
+            {/*
+              Choosing the use already in force is not an edit. The old handler
+              wrote the use's default floor-to-floor height on every click, so
+              a reader who had set 3.7 m and tapped the pressed button lost it.
+            */}
+            <button aria-pressed={scenario.program.use === 'condominium'} className={scenario.program.use === 'condominium' ? 'active' : ''} onClick={() => { if (scenario.program.use === 'condominium') return; updateProgram({ use: 'condominium', floorHeightM: 3.2 }); }}>Condominium</button>
+            <button aria-pressed={scenario.program.use === 'office'} className={scenario.program.use === 'office' ? 'active' : ''} onClick={() => { if (scenario.program.use === 'office') return; updateProgram({ use: 'office', floorHeightM: 3.6 }); }}>Office</button>
           </div>
           <Slider label="Target storeys" value={scenario.program.targetFloors} min={1} max={30} suffix={plural(scenario.program.targetFloors, ' floor')} onChange={targetFloors => updateProgram({ targetFloors })} />
           <Slider label="Floor-to-floor" value={scenario.program.floorHeightM} min={2.8} max={4.5} step={0.1} suffix="m" onChange={floorHeightM => updateProgram({ floorHeightM })} />
@@ -414,7 +536,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               ? 'Published BMA comprehensive plan layer'
               : 'Reference profile · unverified zone'
           }</small></div></div>
-          <div className="rule-pair"><span>FAR maximum<strong>{number(scenario.rules.farMax, 1)}×</strong></span><span>OSR minimum<strong>{number(scenario.rules.osrMinPercent, 1)}%</strong></span></div>
+          <div className="rule-pair"><span title="Floor area ratio maximum">FAR maximum<strong>{number(scenario.rules.farMax, 1)}×</strong></span><span title="Open space ratio minimum: open space divided by gross floor area">OSR minimum<strong>{number(scenario.rules.osrMinPercent, 1)}%</strong></span></div>
           <Slider label="Boundary setback" value={scenario.rules.sideSetbackM} min={1} max={10} step={0.5} suffix="m" onChange={sideSetbackM => edit(current => ({ ...current, rules: { ...current.rules, sideSetbackM, status: 'reference' } }))} hint="Screening assumption; confirm openings." />
           <button className="text-button" onClick={() => setRightTab('sources')}>Inspect sources and scope <ArrowSquareOutIcon /></button>
         </Section>
@@ -423,8 +545,8 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
       <section className="map-pane" aria-label="Site visualization">
         <div className="canvas-container">
-          {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
-            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} focus={focus} zoom={planZoom} onZoomChange={setPlanZoom} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => setPlacing(false)} onPlotChange={updatePlot} onPlace={(plot, road) => { setFocus(null); edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' })); }} />}
+          {view !== 'plan' ? <ScenePanel context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} showEnvelope={showEnvelope} showContext={showContext} cameraReset={cameraReset} orbitPose={orbitPose} onFallback={setSceneFallback} onPlan={() => setView('plan')} mode={view === 'street' ? 'street' : '3d'} onWalk={setWalker} />
+            : <PlanView key={`${scenario.id}-${planReset}`} context={siteContext} scenario={scenario} assessment={assessment} scheme={scheme} drawing={drawing} placing={placing} focus={focus} zoom={planZoom} onZoomChange={setPlanZoom} onFinishDrawing={() => setDrawing(false)} onFinishPlacing={() => { setPlacing(false); setFocus(null); }} onPlotChange={updatePlot} onPlace={(plot, road) => { setFocus(null); edit(current => ({ ...current, plot, road, plotEvidence: 'assumed' })); }} />}
         </div>
         <div className="map-hud">
           <div className="map-topbar"><div className="view-toggle" role="group" aria-label="Visualization mode"><button className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} title="3D orbit view (1)" onClick={() => { setView('3d'); setDrawing(false); setPlacing(false); }}><CubeIcon />3D</button><button className={view === 'plan' ? 'active' : ''} aria-pressed={view === 'plan'} title="2D plan editor (2)" onClick={() => setView('plan')}><PathIcon />Plan</button><button className={view === 'street' ? 'active' : ''} aria-pressed={view === 'street'} title="Street walk view (3)" onClick={() => { setView('street'); setDrawing(false); setPlacing(false); }}><PersonSimpleWalkIcon />Street</button></div>
@@ -432,7 +554,12 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <div className="map-location"><MapPinIcon /><span>{siteContext.origin[1].toFixed(4)}° N, {siteContext.origin[0].toFixed(4)}° E</span>{view === 'plan' && <span className="north-indicator">N ↑</span>}</div>
           <div className="map-middle">
             <div className="map-hud-left">
-              {view !== 'plan' && <div className="layer-controls">
+              {/*
+                Height envelope and existing context are 3D layers. With no
+                WebGL scene they act on nothing, so they stand down with it
+                instead of sitting on screen as switches that do nothing.
+              */}
+              {view !== 'plan' && !sceneFallback && <div className="layer-controls">
                 <div className="layer-toggles">
                   <label><input type="checkbox" checked={showEnvelope} onChange={event => setShowEnvelope(event.target.checked)} /><span className="legend-line" />Height envelope</label>
                   <label><input type="checkbox" checked={showContext} onChange={event => setShowContext(event.target.checked)} /><BuildingsIcon />Existing context</label>
@@ -460,7 +587,13 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
               </div>}
             </div>
             <div className="map-hud-right">
-              <div className="map-status" aria-live="polite">{analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</> : analysisError ? <><WarningCircleIcon />Study needs attention</> : <><CheckCircleIcon />Model updated</>}</div>
+              <div className={`map-status ${floorCap ? 'is-capped' : ''}`} aria-live="polite">
+                {analysis.status === 'pending' ? <><span className="working-indicator" />Recalculating</>
+                  : analysisError ? <><WarningCircleIcon />Study needs attention</>
+                  : floorCap
+                    ? <><InfoIcon />Model updated · Capped at {floorCap.delivered} of {floorCap.target} floors</>
+                    : <><CheckCircleIcon />Model updated</>}
+              </div>
               {view === 'plan' && <div className="plan-zoom">
                 <button className="icon-button" aria-label="Zoom in on plan" onClick={() => setPlanZoom(value => Math.min(PLAN_MAX_ZOOM, value * 1.25))}><PlusIcon /></button>
                 <button className="icon-button" aria-label="Zoom out on plan" onClick={() => setPlanZoom(value => Math.max(PLAN_MIN_ZOOM, value / 1.25))}><MinusIcon /></button>
@@ -468,8 +601,8 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             </div>
           </div>
           <div className="map-bottom">
-            {!drawing && !placing && <div className="scheme-strip" aria-label="Concept designs">
-              {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} onClick={() => selectScheme(index)} />)
+            {!drawing && !placing && <div className="scheme-strip" aria-label="Concept designs" data-stale={stale ? 'true' : undefined}>
+              {assessment?.schemes.length ? assessment.schemes.map((candidate, index) => <SchemeChoice key={candidate.id} scheme={candidate} index={index} active={scheme?.id === candidate.id} targetFloors={scenario.program.targetFloors} onClick={() => selectScheme(index)} />)
                 : analysis.status === 'pending' ? <><div className="scheme-skeleton" /><div className="scheme-skeleton" /></>
                 : !analysisError ? <div className="empty-designs"><WarningCircleIcon /><strong>No usable concept fits these inputs.</strong><p>Adjust the boundary, road, or building program and inspect the findings.</p></div> : null}
             </div>}
@@ -493,7 +626,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
             breaks no regulation and must not colour the screening result.
           */}
           <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Review the failed constraints below.' : 'Reference profile checks only. Confirm parcel, zone, and road access.'}</p></div></div>
-          {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
+          {scheme && <div className="metrics-ledger" data-stale={stale ? 'true' : undefined} aria-busy={analysis.status === 'pending'}><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
               <p className="plain-summary">{number(scheme.metrics.grossFloorAreaM2)} m² across {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')} ({number(scheme.metrics.heightM, 1)} m).</p>
               {/*
                 The storey slider is a request, not a result. When the site
@@ -506,14 +639,39 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
                   : ''}</span>
               </p>}
             </div>
-            <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
+            <dl>
+              {/*
+                The FAR ratio is printed with the budget that actually binds.
+                4.2x against a 10x cap reads as 58% headroom to build, while
+                the coupled coverage and open-space budget caps GFA at about
+                11,341 m², not the 27,002 m² the FAR allowance suggests.
+              */}
+              <div>
+                <dt>Floor area ratio (FAR)</dt>
+                <dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span>
+                  {gfaBudget && <small className="metric-budget" data-far-binding={gfaBudget.farBinds ? 'true' : 'false'}>
+                    {number(gfaBudget.usedPercent)}% of the {number(gfaBudget.maxGfaM2)} m² coupled budget
+                    {' · '}{gfaBudget.farBinds
+                      ? 'FAR is the binding cap'
+                      : `FAR not reached; coverage and open space cap GFA at ${number(gfaBudget.maxGfaM2)} m²`}
+                  </small>}
+                </dd>
+              </div>
+              <div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div>
+              <div>
+                <dt>Ground coverage</dt>
+                <dd>{number(scheme.metrics.footprintAreaM2)} m² <span>· {number(coveragePercent ?? 0)}% / {number(scenario.program.coverageRatio * 100)}% cap</span></dd>
+              </div>
+              <div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div>
+              <div><dt>Open space ratio (OSR)</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>open space ÷ floor area (GFA)</span></dd></div>
+            </dl>
             {assessment && <UsableArea assessment={assessment} scenario={scenario} sources={sources} />}
           </div>}
           <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{legalFailCount > 0 ? ` · ${legalFailCount} fail` : ''}</span></div>
           <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
           {!!modelFindings.length && <details className="model-checks" open={modelFindings.some(f => f.status === 'fail')}>
             <summary>Model and input checks <span>{modelFindings.length}</span></summary>
-            <p>Input and evidence checks only; excluded from the legal pass count above.</p>
+            <p>Input and evidence checks only; not legal clearances.</p>
             {modelFindings.map(finding => <FindingRow key={finding.id} finding={finding} sourceById={sourceById} />)}
           </details>}
           {scheme && <FloorLedger scheme={scheme} />}

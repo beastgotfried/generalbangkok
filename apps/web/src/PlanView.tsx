@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArrowUUpLeftIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
-import { boundsOverlap, intersectPolygons, polygonsArea, project, ringArea, ringBounds, ringCentroid, unproject } from '@sitelens/engine';
+import { boundsOverlap, intersectPolygons, polygonsArea, project, ringArea, ringBounds, ringCentroid, stripCollinearVertices, unproject } from '@sitelens/engine';
 import type { Assessment, Bounds2, LandUseClass, LonLat, Point2, RoadInput, Scenario, Scheme, SiteContext } from '@sitelens/domain';
 import { placePlot } from './place-plot';
 import { plural } from './format';
@@ -283,7 +283,19 @@ export function PlanView({
   };
   const finish = () => {
     if (draft.length < 3) return;
-    onPlotChange(draft.map(p => unproject(p, scenario.origin)));
+    /*
+     * A hand-drawn boundary is not a wireframe. A reader who clicks five
+     * points for a rectangle puts one on an edge, and that redundant vertex
+     * made an obviously correct boundary fail the collinearity check. The
+     * stripped ring encloses the same land: only points on the line between
+     * their neighbours are removed, inside the validator's own tolerance.
+     */
+    const ring = stripCollinearVertices(draft);
+    if (ring.length < 3) {
+      setDrawMessage('These points form a line, not a boundary. Add a point off the line.');
+      return;
+    }
+    onPlotChange(ring.map(p => unproject(p, scenario.origin)));
     setDraft([]);
     setCursor(null);
     setDrawMessage(null);

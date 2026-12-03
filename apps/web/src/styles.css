@@ -518,3 +518,60 @@ svg { flex-shrink: 0; }
 /* A refusal reads a sentence, not a badge: unlike the vertex counter it must wrap. */
 .placing-toolbar > span { max-width: 340px; white-space: normal; line-height: 1.5; }
 .placing-toolbar .placing-warning { color: var(--amber); }
+
+/* ------------------------------------------------------------------ *
+ * Track B: decision numbers, honest status, and editable vertices.
+ * ------------------------------------------------------------------ */
+
+/*
+ * A capped storey count is information, not an error: the model still
+ * updated, so the amber note sits beside that state rather than replacing it.
+ */
+.map-status.is-capped { color: var(--amber); }
+.map-status.is-capped svg { color: var(--amber); }
+
+/*
+ * The FAR row carries the budget that actually binds. 4.2x against a 10x
+ * cap reads as 58% headroom unless the coupled budget is printed with it.
+ */
+.metrics-ledger dd .metric-budget {
+  display: block;
+  max-width: 200px;
+  margin-top: 5px;
+  margin-left: auto;
+  font-family: 'Manrope Variable', sans-serif;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #9fb3ac;
+  text-align: right;
+  white-space: normal;
+}
+
+/*
+ * Decision numbers on a concept card. Two columns, so the four values still
+ * fit a card at 320 px where two cards share the strip.
+ */
+.scheme-decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin-top: 9px;
+  width: 100%;
+}
+.scheme-decisions > span { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.scheme-decisions b { font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: #dbe8d7; }
+.scheme-decisions small { font-size: 9.5px; color: #9bb2a7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scheme-shortfall {
+  margin-top: 8px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #2a2420;
+  border: 1px solid #98774c;
+  color: #f0d9bc;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* A wrong corner has to be removable; a ring needs three points to stay one. */
+.vertex-row { grid-template-columns: 12px 1fr 1fr 24px; }
+.vertex-row .vertex-delete { width: 24px; height: 24px; font-size: 13px; }

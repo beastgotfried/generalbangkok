@@ -249,6 +249,63 @@ export function normalizePolygons(polygons: readonly Polygon2[]): Polygon2[] {
   return polygons.map(normalizePolygon);
 }
 
+/**
+ * Remove vertices that sit on the straight line between their neighbours.
+ *
+ * A hand-drawn boundary is not a wireframe: a reader who clicks five points
+ * to draw a rectangle puts one of them on an edge, and the ring then carries a
+ * vertex that adds no land. Validation rejects such a ring as collinear, so the
+ * reader who drew the obvious rectangle was told their boundary was invalid.
+ * Stripping the redundant vertex is a representation change, not a repair of
+ * the shape: each removed point lies on the segment that replaces it, inside
+ * the same tolerance the validator uses, so the enclosed area cannot move by
+ * more than that tolerance per removed point. A ring needs three vertices to
+ * stay a ring, so stripping stops there and a genuinely degenerate ring is
+ * still reported by validation rather than silently reduced to a line.
+ */
+export function stripCollinearVertices(
+  ring: readonly Point2[],
+  toleranceM: number = COORD_EPS_M,
+): Point2[] {
+  let current: Point2[] = ring.map((point) => ({ x: point.x, y: point.y }));
+  if (current.length <= 3) return current;
+  const tolerance = Number.isFinite(toleranceM) && toleranceM > 0 ? toleranceM : COORD_EPS_M;
+  for (let pass = 0; pass < ring.length; pass += 1) {
+    if (current.length <= 3) break;
+    const next: Point2[] = [];
+    for (let index = 0; index < current.length; index += 1) {
+      const previous = current[(index + current.length - 1) % current.length]!;
+      const point = current[index]!;
+      const following = current[(index + 1) % current.length]!;
+      const base = distanceM(previous, following);
+      if (base <= COORD_EPS_M) {
+        // Two neighbours coincide: this point is a spike with no area.
+        continue;
+      }
+      const twiceArea = Math.abs(
+        (point.x - previous.x) * (following.y - previous.y) -
+        (point.y - previous.y) * (following.x - previous.x),
+      );
+      const perpendicular = twiceArea / base;
+      // Only a point strictly between its neighbours is redundant. A point
+      // that doubles back lies on the line but carries the ring's direction,
+      // and removing it would change the shape.
+      const between =
+        (point.x - previous.x) * (following.x - point.x) +
+        (point.y - previous.y) * (following.y - point.y) >=
+        0;
+      // Keep at least three vertices in the ring while scanning.
+      if (perpendicular <= tolerance && between && next.length + (current.length - index - 1) >= 3) {
+        continue;
+      }
+      next.push(point);
+    }
+    if (next.length === current.length) break;
+    current = next;
+  }
+  return current.length >= 3 ? current : ring.map((point) => ({ x: point.x, y: point.y }));
+}
+
 function pointOnSegment(point: Point2, a: Point2, b: Point2): boolean {
   const crossValue = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
   const scale = Math.max(1, distanceM(a, b));

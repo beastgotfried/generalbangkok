@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Bounds2, BuildingUse, LandUseArea, LandUseClass, LonLat, Point2 } from '@sitelens/domain';
 import { pointInRing, project, ringBounds, ringCentroid } from '@sitelens/engine';
 import { number } from './format';
+import { allocateRounded } from './ledger';
 import { LAND_USE_COLOR as CLASS_COLOR, LAND_USE_LABEL as CLASS_LABEL } from './land-use-style';
 import { SpatialGrid } from './spatial-index';
 
@@ -149,6 +150,30 @@ export function readCharacter(
   return { shares, unmappedShare, residentialShare, commercialShare, character, samples };
 }
 
+export interface CharacterLegendRow {
+  /** Class label the row prints; the unmapped band is its own row. */
+  key: string;
+  /** Balanced whole percentage, so the legend column sums to exactly 100. */
+  percent: number;
+}
+
+/**
+ * Legend shares as whole percentages that sum to exactly 100.
+ *
+ * Each share was rounded on its own, so the printed column could read
+ * 47% + 26% + 26% = 99% beside a bar that closes at 100: a reader checking
+ * the panel found arithmetic that does not add up. The rounding is balanced
+ * with the same largest-remainder allocation the floor and plot ledgers use.
+ */
+export function legendShares(reading: CharacterReading): CharacterLegendRow[] {
+  const rows = [
+    ...reading.shares.map(item => ({ key: item.klass as string, share: item.share })),
+    { key: 'unmapped', share: reading.unmappedShare },
+  ];
+  const percents = allocateRounded(rows.map(row => row.share * 100), 0);
+  return rows.map((row, index) => ({ key: row.key, percent: percents[index] ?? 0 }));
+}
+
 const CHARACTER_HEADLINE: Record<Character, string> = {
   residential: 'Mostly residential',
   commercial: 'Mostly commercial',
@@ -193,7 +218,13 @@ export function AreaCharacter({ plot, origin, landUse, use, radiusM = CHARACTER_
     [plot, origin, landUse, radiusM],
   );
   const fit = programFit(use, reading.character);
-  const percent = (share: number) => `${number(share * 100, share < 0.01 && share > 0 ? 1 : 0)}%`;
+  // One balanced allocation feeds the halves, the bar label, and the legend,
+  // so every printed share agrees with the column that sums to 100%.
+  const legend = legendShares(reading);
+  const percentOf = (key: string) => legend.find(row => row.key === key)?.percent ?? 0;
+  const residentialPercent = percentOf('residential');
+  const commercialPercent = percentOf('commercial') + percentOf('retail');
+  const percent = (whole: number) => `${number(whole)}%`;
   return <section className="area-character" aria-label="Surrounding land-use character" data-character={reading.character}>
     <div className="neighbourhood-heading"><span className="eyebrow">SURROUNDINGS</span><h2>{CHARACTER_HEADLINE[reading.character]}</h2></div>
     <p className="neighbourhood-intro">
@@ -202,12 +233,12 @@ export function AreaCharacter({ plot, origin, landUse, use, radiusM = CHARACTER_
     <div className="character-split">
       <div className="character-half" data-side="residential">
         <span className="character-swatch" style={{ background: CLASS_COLOR.residential }} />
-        <strong>{percent(reading.residentialShare)}</strong>
+        <strong>{percent(residentialPercent)}</strong>
         <span>Residential</span>
       </div>
       <div className="character-half" data-side="commercial">
         <span className="character-swatch" style={{ background: CLASS_COLOR.commercial }} />
-        <strong>{percent(reading.commercialShare)}</strong>
+        <strong>{percent(commercialPercent)}</strong>
         <span>Commercial &amp; retail</span>
       </div>
     </div>
@@ -217,16 +248,16 @@ export function AreaCharacter({ plot, origin, landUse, use, radiusM = CHARACTER_
       tagged blocks look like a whole neighbourhood.
     */}
     <div className="character-bar" role="img"
-      aria-label={`${reading.shares.map(item => `${CLASS_LABEL[item.klass]} ${percent(item.share)}`).join(', ')}${reading.shares.length ? ', ' : ''}unmapped ${percent(reading.unmappedShare)}`}>
+      aria-label={`${reading.shares.map((item, index) => `${CLASS_LABEL[item.klass]} ${percent(legend[index]?.percent ?? 0)}`).join(', ')}${reading.shares.length ? ', ' : ''}unmapped ${percent(percentOf('unmapped'))}`}>
       {reading.shares.map(item => <span key={item.klass}
         style={{ width: `${item.share * 100}%`, background: CLASS_COLOR[item.klass] }} />)}
       <span className="character-unmapped" style={{ width: `${reading.unmappedShare * 100}%` }} />
     </div>
     <ul className="character-legend">
-      {reading.shares.map(item => <li key={item.klass}>
-        <span style={{ background: CLASS_COLOR[item.klass] }} />{CLASS_LABEL[item.klass]}<strong>{percent(item.share)}</strong>
+      {reading.shares.map((item, index) => <li key={item.klass}>
+        <span style={{ background: CLASS_COLOR[item.klass] }} />{CLASS_LABEL[item.klass]}<strong>{percent(legend[index]?.percent ?? 0)}</strong>
       </li>)}
-      <li><span className="character-unmapped" />Unmapped<strong>{percent(reading.unmappedShare)}</strong></li>
+      <li><span className="character-unmapped" />Unmapped<strong>{percent(percentOf('unmapped'))}</strong></li>
     </ul>
     {fit && <p className="character-fit" data-fit={reading.character}>{fit}</p>}
     <p className="neighbourhood-note">

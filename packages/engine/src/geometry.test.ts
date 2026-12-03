@@ -8,6 +8,7 @@ import {
   polygonArea,
   polygonSetKey,
   polygonsArea,
+  stripCollinearVertices,
   unionPolygons,
   validatePolygon,
 } from './geometry';
@@ -122,6 +123,52 @@ describe('polygon area and validation', () => {
     expect(polygonSetKey([normalizePolygon(original)])).toBe(
       polygonSetKey([normalizePolygon(reversed)]),
     );
+  });
+});
+
+describe('collinear vertex stripping', () => {
+  /*
+   * A reader who draws a rectangle with five clicks puts one vertex on an
+   * edge. The validator rejected that ring as collinear, so the obvious
+   * rectangle was reported as invalid. Finalization strips the redundant
+   * point; the enclosed land must not move.
+   */
+  it('turns a five-click rectangle into a valid four-vertex ring', () => {
+    const clicked: Point2[] = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+      { x: 20, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    const stripped = stripCollinearVertices(clicked);
+    expect(stripped).toHaveLength(4);
+    expect(stripped).not.toContainEqual({ x: 10, y: 0 });
+    expect(validatePolygon({ outer: stripped, holes: [] }, strict).valid).toBe(true);
+    expect(polygonsArea([{ outer: stripped, holes: [] }])).toBeCloseTo(200, 9);
+  });
+
+  it('keeps a genuine corner and a concave vertex', () => {
+    const open: Point2[] = [
+      { x: 0, y: 0 },
+      { x: 30, y: 0 },
+      { x: 30, y: 30 },
+      { x: 15, y: 15 },
+      { x: 0, y: 30 },
+    ];
+    expect(stripCollinearVertices(open)).toHaveLength(5);
+  });
+
+  it('never reduces a ring below three vertices', () => {
+    const line: Point2[] = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+    ];
+    // Three collinear points are a line, not a ring. Stripping stops at the
+    // ring minimum and validation still reports the degeneracy.
+    expect(stripCollinearVertices(line)).toHaveLength(3);
+    expect(validatePolygon({ outer: stripCollinearVertices(line), holes: [] }, strict).valid).toBe(false);
   });
 });
 

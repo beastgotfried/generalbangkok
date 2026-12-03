@@ -22,10 +22,26 @@ describe('background response ordering', () => {
     const success = analysisReducer(requested, { type: 'response', response: { requestId: 3, ok: true, assessment } });
     expect(analysisReducer(success, { type: 'response', response: { requestId: 2, ok: false, error: 'Old request failed' } })).toBe(success);
   });
-  it('new input clears the prior result so a report cannot combine different scenarios', () => {
-    const previous = { requestId: 1, status: 'ready' as const, assessment, error: null };
+  it('new input keeps the settled result on screen but marks it stale', () => {
+    // The building used to vanish on every slider step. The last settled
+    // assessment stays for display only, and the stale flag is what stops a
+    // report pairing new inputs with an old result.
+    const previous = { requestId: 1, status: 'ready' as const, assessment, error: null, stale: false };
     const next = analysisReducer(previous, { type: 'request', requestId: 2 });
-    expect(next.assessment).toBeNull();
+    expect(next.assessment).toBe(assessment);
+    expect(next.stale).toBe(true);
     expect(next.status).toBe('pending');
+    const settled = analysisReducer(next, { type: 'response', response: { requestId: 2, ok: true, assessment } });
+    expect(settled.stale).toBe(false);
+    expect(settled.status).toBe('ready');
+  });
+
+  it('a failed current request does not keep presenting the old result', () => {
+    const previous = { requestId: 1, status: 'ready' as const, assessment, error: null, stale: false };
+    const pending = analysisReducer(previous, { type: 'request', requestId: 2 });
+    const failed = analysisReducer(pending, { type: 'response', response: { requestId: 2, ok: false, error: 'Plot projection failed' } });
+    expect(failed.assessment).toBeNull();
+    expect(failed.status).toBe('error');
+    expect(failed.stale).toBe(false);
   });
 });

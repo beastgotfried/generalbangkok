@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { LandUseArea, LandUseClass, LonLat } from '@sitelens/domain';
 import { siteContext } from '@sitelens/data';
 import {
-  CHARACTER_RADIUS_M, MIN_MAPPED_SHARE, programFit, readCharacter,
+  CHARACTER_RADIUS_M, MIN_MAPPED_SHARE, legendShares, programFit, readCharacter,
+  type CharacterReading,
 } from './AreaCharacter';
 
 /*
@@ -164,5 +165,50 @@ describe('programFit', () => {
   it('says nothing at all when the surroundings are unreadable', () => {
     expect(programFit('condominium', 'unmapped')).toBeNull();
     expect(programFit('office', 'unmapped')).toBeNull();
+  });
+});
+
+describe('legend shares', () => {
+  /*
+   * Each share was rounded on its own, so the printed column could read
+   * 47% + 26% + 26% = 99% beside a bar that closes at 100. A reader who adds
+   * the panel up must reach the same total the bar shows.
+   */
+  it('prints whole percentages that sum to exactly 100', () => {
+    const reading: CharacterReading = {
+      shares: [
+        { klass: 'residential', share: 0.474 },
+        { klass: 'commercial', share: 0.263 },
+        { klass: 'civic', share: 0.263 },
+      ],
+      unmappedShare: 0,
+      residentialShare: 0.474,
+      commercialShare: 0.263,
+      character: 'mixed',
+      samples: 1000,
+    };
+    // Plain rounding loses a point: 47 + 26 + 26 = 99.
+    expect(reading.shares.reduce((sum, item) => sum + Math.round(item.share * 100), 0)).toBe(99);
+    const legend = legendShares(reading);
+    expect(legend.reduce((sum, row) => sum + row.percent, 0)).toBe(100);
+    for (const row of legend) expect(row.percent).toBeGreaterThanOrEqual(0);
+  });
+
+  it('balances the unmapped band with the mapped classes, not against them', () => {
+    const reading = readCharacter(plot, origin, [
+      band('homes', 'residential', -400, -140),
+      band('shops', 'commercial', -140, 60),
+      band('civic', 'civic', 60, 400),
+    ]);
+    const legend = legendShares(reading);
+    expect(legend).toHaveLength(reading.shares.length + 1);
+    expect(legend[legend.length - 1]!.key).toBe('unmapped');
+    expect(legend.reduce((sum, row) => sum + row.percent, 0)).toBe(100);
+  });
+
+  it('prints a full unmapped disc as 100%', () => {
+    const reading = readCharacter(plot, origin, []);
+    const legend = legendShares(reading);
+    expect(legend).toEqual([{ key: 'unmapped', percent: 100 }]);
   });
 });

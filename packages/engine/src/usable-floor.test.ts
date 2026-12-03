@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { y9ReferenceProfile, siteContext } from '@sitelens/data';
+import { referenceRules, y9ReferenceProfile, siteContext } from '@sitelens/data';
 import type { Program, Scenario } from '@sitelens/domain';
 import { MIN_USABLE_PLATE_AREA_M2, evaluateScenario } from './evaluate';
+import { polygonArea } from './geometry';
 
 // The spike regression was calibrated on the Y.9 reference budget. The
 // published พ.5 zone now permits the taller result, so the historical
@@ -73,5 +74,66 @@ describe('sub-minimum plates are not booked as storeys', () => {
     for (const plate of assessment.envelope) {
       expect(plate.areaM2).toBeGreaterThanOrEqual(MIN_USABLE_PLATE_AREA_M2);
     }
+  });
+});
+
+/**
+ * The courtyard preset is the case the per-island gate exists for: at 30
+ * storeys the road-height plane cuts the slender massing into two pieces on
+ * the upper floors, and the smaller piece shrank below 25 m². Summing both
+ * pieces let the storey through as a whole, so the floor count and the GFA
+ * were padded with an island no unit could stand on.
+ */
+const courtyardScenario = (targetFloors: number): Scenario => {
+  const preset = siteContext.presets[1];
+  if (!preset) throw new Error('No courtyard preset in the context snapshot.');
+  return {
+    schemaVersion: 1,
+    id: preset.id,
+    siteId: siteContext.id,
+    origin: siteContext.origin,
+    plot: preset.ring,
+    plotEvidence: 'assumed',
+    zoneEvidence: 'unknown',
+    road: preset.road,
+    program: {
+      use: 'condominium',
+      floorHeightM: 3.2,
+      targetFloors,
+      coverageRatio: 0.6,
+    } satisfies Program,
+    rules: { ...referenceRules },
+  };
+};
+
+describe('a split storey is counted island by island', () => {
+  it('counts only Courtyard islands of at least 25 m² on Scheme 02 at 30 storeys', () => {
+    const assessment = evaluateScenario(courtyardScenario(30));
+    const scheme = assessment.schemes[1];
+    expect(scheme).toBeDefined();
+    let islands = 0;
+    for (const floor of scheme!.floors) {
+      // The plate area is exactly the sum of the islands it kept, so no
+      // filtered sliver can hide inside the ledger.
+      const kept = floor.polygons.reduce((sum, polygon) => sum + polygonArea(polygon), 0);
+      expect(floor.areaM2).toBeCloseTo(kept, 6);
+      expect(floor.areaM2).toBeGreaterThanOrEqual(MIN_USABLE_PLATE_AREA_M2);
+      for (const polygon of floor.polygons) {
+        islands += 1;
+        expect(
+          polygonArea(polygon),
+          `floor ${floor.level} island`,
+        ).toBeGreaterThanOrEqual(MIN_USABLE_PLATE_AREA_M2);
+      }
+    }
+    // The regression needs split floors to exist, or it proves nothing.
+    expect(islands).toBeGreaterThan(scheme!.floors.length);
+    // The split is reported, not left for the reader to find in the plan.
+    const separated = scheme!.findings.find(finding => finding.id === 'plate-separated');
+    expect(separated).toBeDefined();
+    expect(separated!.status).toBe('unknown');
+    expect(separated!.measured).toBe(2);
+    expect(separated!.explanation).toContain('From level');
+    expect(separated!.explanation).toContain(`${MIN_USABLE_PLATE_AREA_M2} m²`);
   });
 });

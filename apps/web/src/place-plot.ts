@@ -20,8 +20,34 @@ export interface PlacementRequest {
 }
 
 export const NO_MAPPED_ROAD = 'No mapped road faces this spot. Move nearer a street and click again.';
-export const ON_CARRIAGEWAY = 'This point is on the mapped carriageway. A plot must sit on one side of the street; click beside it.';
+export const ON_CARRIAGEWAY = 'This point is inside a mapped carriageway. The study reserve width is an assumed input; the mapped street is not. A plot must stand clear of the carriageway, so click beside the street.';
 export const NO_ROOM_IN_CONTEXT = 'A plot of this size does not fit inside the mapped coverage here. Click nearer the middle of the study area.';
+
+/**
+ * A plot that would reach another mapped road's carriageway is refused, and
+ * the refusal says which street it reached. The old check only measured the
+ * front edge against the facing road, so a plot dropped beside a wide street
+ * could be laid across the carriageway behind it: the plan drew a parcel on
+ * top of a road and the assessment then modelled frontage on the wrong one.
+ * The assumed study reserve and the mapped carriageway are different inputs,
+ * so the refusal names both rather than implying the input was surveyed.
+ */
+export function crossesMappedCarriageway(name: string): string {
+  return `A plot here would cross the mapped carriageway of ${name}. The reserve width is an assumed input; the mapped street is not, so move away from that street and click again.`;
+}
+
+/**
+ * Only mapped reserves at least this wide are checked. Narrow service lanes
+ * carry a display width, not a surveyed reserve, and refusing every candidate
+ * beside one would make placement unusable in this district.
+ */
+export const MIN_MAPPED_CARRIAGEWAY_M = 10;
+/**
+ * Margin added around a candidate when collecting nearby road segments. The
+ * distance test is exact; this only has to reach the widest mapped reserve the
+ * context can carry, so 40 m covers a reserve up to 80 m wide.
+ */
+const MAX_MAPPED_RESERVE_HALF_M = 40;
 
 /** Beyond this the plan is inventing frontage the map does not show. */
 const MAX_ROAD_SEARCH_M = 150;
@@ -175,6 +201,67 @@ function rectangleRing(base: Point2, along: Point2, normal: Point2, half: number
   return polygonArea({ outer: corners, holes: [] }) < 0 ? corners.reverse() : corners;
 }
 
+function orientation(a: Point2, b: Point2, c: Point2): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function segmentsCross(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
+  const o1 = orientation(a, b, c);
+  const o2 = orientation(a, b, d);
+  const o3 = orientation(c, d, a);
+  const o4 = orientation(c, d, b);
+  return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+}
+
+/** Shortest distance between two segments; zero when they meet or cross. */
+function segmentSeparationM(a: Point2, b: Point2, c: Point2, d: Point2): number {
+  if (segmentsCross(a, b, c, d)) return 0;
+  return Math.min(
+    pointToSegmentDistance(a, c, d),
+    pointToSegmentDistance(b, c, d),
+    pointToSegmentDistance(c, a, b),
+    pointToSegmentDistance(d, a, b),
+  );
+}
+
+/**
+ * The first mapped carriageway the candidate ring would stand on, if any.
+ * Every nearby segment of every road is tested, not only the facing road; a
+ * plot's other three edges face whatever is next door.
+ */
+function encroachedCarriageway(corners: readonly Point2[], context: SiteContext): { name: string } | null {
+  if (corners.length < 3) return null;
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const corner of corners) {
+    if (corner.x < minX) minX = corner.x;
+    if (corner.y < minY) minY = corner.y;
+    if (corner.x > maxX) maxX = corner.x;
+    if (corner.y > maxY) maxY = corner.y;
+  }
+  const { grid } = getRoadSpatialCache(context, context.origin);
+  const nearby = grid.queryBounds({
+    minX: minX - MAX_MAPPED_RESERVE_HALF_M,
+    minY: minY - MAX_MAPPED_RESERVE_HALF_M,
+    maxX: maxX + MAX_MAPPED_RESERVE_HALF_M,
+    maxY: maxY + MAX_MAPPED_RESERVE_HALF_M,
+  });
+  for (const segment of nearby) {
+    if (segment.road.widthM < MIN_MAPPED_CARRIAGEWAY_M) continue;
+    const halfReserveM = segment.road.widthM / 2;
+    for (let index = 0; index < corners.length; index += 1) {
+      const a = corners[index]!;
+      const b = corners[(index + 1) % corners.length]!;
+      if (segmentSeparationM(a, b, segment.a, segment.b) < halfReserveM) {
+        return { name: segment.road.name };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * A starting boundary for one clicked point: a square of the median example
  * plot area, with its front edge parallel to the nearest mapped road, so the
@@ -217,17 +304,26 @@ export function placePlot(request: PlacementRequest): PlacementResult {
 
   const withinCoverage = (corner: LonLat) =>
     corner[0] >= context.bbox[0] && corner[0] <= context.bbox[2] && corner[1] >= context.bbox[1] && corner[1] <= context.bbox[3];
+  let carriagewayRefusal: PlacementResult | null = null;
   for (const frontM of fronts) {
-    const ring = rectangleRing(base, along, normal, half, frontM).map(corner => unproject(corner, origin));
-    if (ring.every(withinCoverage)) {
-      return {
-        ok: true,
-        ring,
-        areaM2: targetAreaM2,
-        road: chooseFacingRoad(previousRoad, nearest.road, nearest.from, nearest.to),
-      };
+    const corners = rectangleRing(base, along, normal, half, frontM);
+    const ring = corners.map(corner => unproject(corner, origin));
+    if (!ring.every(withinCoverage)) continue;
+    // The front edge clears the facing street by construction; the other
+    // three edges still have to clear every other mapped carriageway.
+    const encroached = encroachedCarriageway(corners, context);
+    if (encroached) {
+      carriagewayRefusal = { ok: false, reason: crossesMappedCarriageway(encroached.name) };
+      continue;
     }
+    return {
+      ok: true,
+      ring,
+      areaM2: targetAreaM2,
+      road: chooseFacingRoad(previousRoad, nearest.road, nearest.from, nearest.to),
+    };
   }
+  if (carriagewayRefusal) return carriagewayRefusal;
   if (fronts.length === 0) return { ok: false, reason: ON_CARRIAGEWAY };
   return { ok: false, reason: NO_ROOM_IN_CONTEXT };
 }

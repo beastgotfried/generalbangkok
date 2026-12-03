@@ -568,6 +568,22 @@ function footprintDepthSpan(footprint: readonly Polygon2[], road: RoadFrame): Fo
   return { minDepth, maxDepth, areaM2: polygonsArea(footprint) };
 }
 
+/**
+ * The islands of a plate that may be booked as a storey.
+ *
+ * The 25 m² gate is per island, never on the sum of the islands. Summing let
+ * a plate that the road-height plane had cut into slivers pass the gate as a
+ * whole: three 9 m² scraps added up to 27 m² and were booked as one storey
+ * that no one could let, occupy, or even reach. A counted storey is a set of
+ * usable islands; each one has to be able to hold a unit and its circulation
+ * on its own, because nothing connects them above the ground.
+ */
+function usablePlateIslands(polygons: readonly Polygon2[]): Polygon2[] {
+  return polygons.filter(
+    (polygon) => polygonArea(polygon) >= MIN_USABLE_PLATE_AREA_M2 - numericTolerance(MIN_USABLE_PLATE_AREA_M2),
+  );
+}
+
 function buildPlate(
   footprint: readonly Polygon2[],
   level: number,
@@ -582,13 +598,15 @@ function buildPlate(
   if (span) {
     if (span.maxDepth <= distanceFromOppositeBoundaryM - 1e-6) return null;
     if (span.minDepth >= distanceFromOppositeBoundaryM + 1e-3) {
-      if (span.areaM2 <= MIN_AREA_M2 || span.areaM2 < MIN_USABLE_PLATE_AREA_M2) return null;
+      const islands = usablePlateIslands(footprint);
+      const areaM2 = polygonsArea(islands);
+      if (islands.length === 0 || areaM2 <= MIN_AREA_M2 || areaM2 < MIN_USABLE_PLATE_AREA_M2) return null;
       return {
         level,
         elevationM: (level - 1) * config.floorHeightM,
         heightM: config.floorHeightM,
-        polygons: footprint as Polygon2[],
-        areaM2: span.areaM2,
+        polygons: islands,
+        areaM2,
       };
     }
   }
@@ -598,17 +616,21 @@ function buildPlate(
     minDistanceM: distanceFromOppositeBoundaryM,
   });
   if (clipped.length === 0) return null;
-  const areaM2 = polygonsArea(clipped);
+  /*
+   * Each island is gated on its own before the plate is summed. A plate too
+   * small for one usable unit is not a storey, and neither is a plate made
+   * only of such islands: booking the spike the height plane leaves near the
+   * top would pad the floor count and the GFA with space no one can occupy.
+   */
+  const islands = usablePlateIslands(clipped);
+  if (islands.length === 0) return null;
+  const areaM2 = polygonsArea(islands);
   if (areaM2 <= MIN_AREA_M2) return null;
-  // A plate too small for one usable unit is not a storey. Booking the spike
-  // the height plane leaves near the top would pad the floor count and the
-  // GFA with space no one can occupy, so the plate chain ends here.
-  if (areaM2 < MIN_USABLE_PLATE_AREA_M2) return null;
   return {
     level,
     elevationM: (level - 1) * config.floorHeightM,
     heightM: config.floorHeightM,
-    polygons: clipped,
+    polygons: islands,
     areaM2,
   };
 }
@@ -1210,6 +1232,29 @@ function makeScheme(
   config: ScreeningConfig,
 ): Scheme {
   const findings = schemeFindings(scenario, candidate.metrics, config, candidate.highRiseBase);
+  /*
+   * A storey cut into separate pieces is still counted, but the reader has to
+   * be told: the floor plate ledger sums islands that no stair or corridor on
+   * this model connects. The row names the first level where the split starts
+   * and how many islands that storey has, so the count can be checked against
+   * the plan instead of being a silent property of the geometry.
+   */
+  const split = candidate.plates.find((plate) => plate.polygons.length >= 2);
+  if (split) {
+    findings.push(
+      makeFinding(
+        'plate-separated',
+        'Floor plate separation',
+        'unknown',
+        split.polygons.length,
+        null,
+        'count',
+        'informational',
+        `From level ${split.level} this concept's floor plate is not one piece: the road-height plane cuts that storey into ${countOf(split.polygons.length, 'island')}. Each island is gated on its own at ${MIN_USABLE_PLATE_AREA_M2} m² before the plate is summed, so no group of slivers is booked as a storey. Circulation between islands above ground is not modelled, and a lease or a fire strategy has to treat each island separately.`,
+        [SOURCE_GEOMETRY],
+      ),
+    );
+  }
   const hasFailure = findings.some(
     (finding) => finding.status === 'fail' && !PROGRAM_CHECK_IDS.has(finding.id),
   );

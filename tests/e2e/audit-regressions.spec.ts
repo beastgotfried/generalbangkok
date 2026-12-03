@@ -5,10 +5,14 @@ import { readFile } from 'node:fs/promises';
  * Audit regression suite covering:
  * 1. Verified traversal, zero-collision HUD, 3D land-use color layer,
  *    accessibility, and multi-tab guards from the 2026-12-04 multi-agent audit.
- * 2. Executable `test.fail(...)` contracts for open P1/P2 audit bugs recorded
- *    in `docs/review/audit-2026-12-04.md` and `docs/review/implementation-plan-2026-12-04.md`.
- *    When a milestone fixes one of these bugs, Playwright flags an unexpected
- *    pass so the test is promoted from `test.fail` to `test`.
+ * 2. Executable contracts for audit bugs recorded in
+ *    `docs/review/audit-2026-12-04.md` and
+ *    `docs/review/implementation-plan-2026-12-04.md`.
+ *
+ * Track B (use-case and domain) fixed ARCH-1, INV-2, INV-5, and USER-4, so
+ * those four now run as active tests. The remaining `test.fail(...)` rows are
+ * Track A visual-mapping contracts and stay with Track A: when that milestone
+ * fixes one, Playwright flags the unexpected pass and the row is promoted.
  */
 
 test('3D land-use color legend, view shortcuts, and Street pointer/blur guards hold cleanly', async ({ page }) => {
@@ -163,7 +167,7 @@ test('multi-tab storage conflict renders an inline Reload button', async ({ cont
 // Open P1/P2 audit bug contracts (`docs/review/audit-2026-12-04.md`)
 // ---------------------------------------------------------------------------
 
-test.fail('ARCH-1 [P1]: Courtyard 30-storey Scheme 02 must not count disjoint floor islands below 25 m²', async ({ page }) => {
+test('ARCH-1 [P1]: Courtyard 30-storey Scheme 02 must not count disjoint floor islands below 25 m²', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
 
@@ -196,7 +200,7 @@ test.fail('ARCH-1 [P1]: Courtyard 30-storey Scheme 02 must not count disjoint fl
   expect(minIslandArea, 'every counted floor island must be >= 25 m²').toBeGreaterThanOrEqual(25);
 });
 
-test.fail('INV-2 [P1]: Unconfirmed zoning evidence must never display the APPLIED badge', async ({ page }) => {
+test('INV-2 [P1]: Unconfirmed zoning evidence must never display the APPLIED badge', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
 
@@ -206,7 +210,7 @@ test.fail('INV-2 [P1]: Unconfirmed zoning evidence must never display the APPLIE
   expect(text.toLowerCase()).not.toContain('applied');
 });
 
-test.fail('INV-5 [P2]: AreaCharacter land-use legend percentages must sum to 100%', async ({ page }) => {
+test('INV-5 [P2]: AreaCharacter land-use legend percentages must sum to 100%', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
 
@@ -242,7 +246,7 @@ test.fail('LAY-5 / VIZ-8 [P2]: Layer-controls notes must not clip behind hidden 
   expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 2);
 });
 
-test.fail('USER-4 [P2]: Clicking the already-active building use must not overwrite custom floor-to-floor height', async ({ page }) => {
+test('USER-4 [P2]: Clicking the already-active building use must not overwrite custom floor-to-floor height', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
 

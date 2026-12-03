@@ -150,14 +150,51 @@ describe('placePlot', () => {
   });
 
   it('faces the nearest of two candidate roads, not merely the first', () => {
+    // 60 m and 0 m from the origin: the click is 10 m from the nearer road,
+    // and the plot depth reaches 47.5 m, so it clears the road behind it.
+    // The neighbouring carriageway check is held separately below.
     const context = testContext([], [
       testRoad('way/a', 'primary', [at(-15, 0), at(15, 0)]),
       testRoad('way/b', 'primary', [at(-15, 6), at(15, 6)]),
     ]);
-    const result = placePlot({ at: at(5, 4), context, previousRoad });
+    const result = placePlot({ at: at(5, 5), context, previousRoad });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.road.name).toBe('primary way/b');
+  });
+
+  /*
+   * A plot is four edges, and the three that face away from the clicked street
+   * face whatever is next door. Checking only the front edge let the plan put a
+   * parcel across the carriageway behind it and then model frontage on a road
+   * the plot stood on top of.
+   */
+  it('refuses a plot that would cross another mapped carriageway, and names it', () => {
+    // The facing road is at the origin and the next mapped road is 40 m
+    // behind it, inside the 40 m plot depth: the plot would stand on it.
+    const context = testContext([], [
+      testRoad('way/a', 'primary', [at(-15, 0), at(15, 0)]),
+      testRoad('way/adj', 'primary', [at(-15, 4), at(15, 4)]),
+    ]);
+    const result = placePlot({ at: at(5, 1), context, previousRoad });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    // The refusal names the street it reached, and separates the assumed
+    // reserve from the mapped carriageway instead of blaming a survey.
+    expect(result.reason).toContain('carriageway');
+    expect(result.reason).toContain('primary way/adj');
+    expect(result.reason).toMatch(/assumed/i);
+  });
+
+  it('ignores a narrow mapped lane that cannot be called a carriageway reserve', () => {
+    // A 7 m display width is cartographic, not a surveyed reserve. Refusing a
+    // placement beside every lane this district has would make placing useless.
+    const context = testContext([], [
+      testRoad('way/facing', 'primary', [at(-15, 0), at(15, 0)]),
+      testRoad('way/lane', 'residential', [at(-15, 4), at(15, 4)], { widthM: 7 }),
+    ]);
+    const result = placePlot({ at: at(5, 1), context, previousRoad });
+    expect(result.ok).toBe(true);
   });
 
   it('sizes the placed plot from the example medians when the context ships them', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
@@ -351,7 +351,19 @@ function SceneLifecycle({ onLost }: { onLost: (lost: boolean) => void }) {
   useEffect(() => {
     const canvas = gl.domElement;
     const lost = (event: Event) => { event.preventDefault(); onLost(true); };
-    const restored = () => { onLost(false); invalidate(); };
+    const restored = () => {
+      onLost(false);
+      /*
+       * A restored context comes back with its GPU-side state gone, and this
+       * scene renders on demand with a shadow map that is only refreshed when
+       * the study changes. The map stayed cleared after a restore, so every
+       * surface rendered unlit by the sun: the scene read as permanently
+       * darkened until the massing changed. Marking the map dirty makes the
+       * next frame rebuild it from the current lights.
+       */
+      gl.shadowMap.needsUpdate = true;
+      invalidate();
+    };
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
     return () => {
@@ -401,10 +413,18 @@ function StreetCamera({ point, yaw, pitch, centre }: { point: Point2; yaw: numbe
   return null;
 }
 
-function CameraControls({ reset }: { reset: number }) {
+function CameraControls({ reset, pose }: { reset: number; pose?: RefObject<OrbitPose | null> }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  /*
+   * The controls instance is kept separately because a ref is detached before
+   * a passive effect cleanup runs, so reading controls.current there would
+   * find null and silently lose the reader's orbit.
+   */
+  const instance = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const { camera, invalidate } = useThree();
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const firstRun = useRef(true);
+  const appliedReset = useRef(reset);
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReducedMotion(query.matches);
@@ -412,16 +432,42 @@ function CameraControls({ reset }: { reset: number }) {
     return () => query.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    camera.position.set(170, 155, 195);
+    /*
+     * The reader's orbit is theirs. Leaving 3D for Street or Plan unmounted
+     * this control and the next mount snapped the camera back to the opening
+     * view, so a reader who had framed their site lost the frame every time
+     * they checked the plan. The pose is kept in a ref that outlives the
+     * control, and only an explicit camera reset discards it.
+     */
+    const resetChanged = !firstRun.current && appliedReset.current !== reset;
+    firstRun.current = false;
+    appliedReset.current = reset;
+    instance.current = controls.current;
+    if (resetChanged && pose) pose.current = null;
+    const saved = resetChanged ? null : pose?.current ?? null;
+    if (saved && controls.current) {
+      camera.position.set(saved.position[0], saved.position[1], saved.position[2]);
+      controls.current.target.set(saved.target[0], saved.target[1], saved.target[2]);
+    } else {
+      camera.position.set(170, 155, 195);
+      controls.current?.target.set(0, 15, 0);
+    }
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.fov = ORBIT_FOV;
       camera.near = ORBIT_NEAR;
       camera.updateProjectionMatrix();
     }
-    controls.current?.target.set(0, 15, 0);
     controls.current?.update();
     invalidate();
-  }, [reset, camera, invalidate]);
+  }, [reset, camera, invalidate, pose]);
+  useEffect(() => () => {
+    const current = instance.current;
+    if (!pose || !current) return;
+    pose.current = {
+      position: [camera.position.x, camera.position.y, camera.position.z],
+      target: [current.target.x, current.target.y, current.target.z],
+    };
+  }, [camera, pose]);
   return <OrbitControls ref={controls} makeDefault target={[0, 15, 0]} minDistance={35} maxDistance={900} maxPolarAngle={Math.PI / 2 - 0.03} enableDamping={!reducedMotion} dampingFactor={0.08} />;
 }
 
@@ -514,12 +560,22 @@ function SiteMarker({ plot, center }: { plot: Point2[]; center: Point2 }) {
   </mesh>;
 }
 
+/** A camera pose that outlives the scene, so 3D -> Street -> 3D keeps the frame. */
+export interface OrbitPose {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
 export interface SceneViewProps {
   context: SiteContext; scenario: Scenario; assessment: Assessment | null; scheme: Scheme | undefined;
   showEnvelope: boolean; showContext: boolean; cameraReset: number; onPlan: () => void;
   mode?: '3d' | 'street';
   /** Reports the walker so the minimap can show where the view is standing. */
   onWalk?: (walk: WalkerPose | null) => void;
+  /** Kept above the canvas so a remount can restore the reader's orbit. */
+  orbitPose?: RefObject<OrbitPose | null>;
+  /** Reports the WebGL boundary fallback so 3D-only controls can stand down. */
+  onFallback?: (failed: boolean) => void;
 }
 
 /** Standing eye height, metres. */
@@ -569,7 +625,7 @@ function insideGroundMassing(point: Point2, groundPlate: FloorPlate | undefined)
   );
 }
 
-export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk }: SceneViewProps) {
+export function SceneView({ context, scenario, assessment, scheme, showEnvelope, showContext, cameraReset, onPlan, mode = '3d', onWalk, orbitPose }: SceneViewProps) {
   const inputPlot = useMemo(() => scenario.plot.map(p => project(p, scenario.origin)), [scenario.plot, scenario.origin]);
   const plot = assessment?.plot.outer.length ? assessment.plot.outer : inputPlot;
   const center = useMemo(() => ringCentroid(plot), [plot]);
@@ -886,7 +942,7 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
       </group>
       {mode === 'street' && walkPoint
         ? <StreetCamera point={walkPoint} yaw={walk!.yaw} pitch={walk!.pitch} centre={center} />
-        : <CameraControls reset={cameraReset} />}
+        : <CameraControls reset={cameraReset} pose={orbitPose} />}
     </Canvas>
     <p className="sr-only">Silom massing preview.{mode === 'street' && walkStreet ? ` Standing on ${walkStreet} at eye height.` : ''} {scheme ? `${scheme.metrics.floors} floors, ${scheme.metrics.heightM.toFixed(1)} metres high.` : 'No candidate displayed.'} Exact areas and evidence are in Assessment. Edit the study in Plan.</p>
     {contextLost && <div className="scene-fallback scene-loss" role="status">

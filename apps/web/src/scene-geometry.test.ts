@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { FloorPlate, LandUseArea, LonLat, Point2 } from '@sitelens/domain';
 import { polygonsArea, unproject } from '@sitelens/engine';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, classifyFootprint, polygonsOverlap } from './scene-geometry';
+import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, buildPlateGeometry, classifyFootprint, polygonsOverlap } from './scene-geometry';
 import { LAND_USE_COLOR } from './land-use-style';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
@@ -292,5 +292,37 @@ describe('classifyFootprint', () => {
   it('treats a degenerate footprint as a conflict rather than dropping it', () => {
     const line: Point2[] = [{ x: -5, y: 0 }, { x: 5, y: 0 }, { x: -5, y: 0 }];
     expect(classify(line, 0)).toBe('conflicting');
+  });
+});
+
+describe('buildPlateGeometry', () => {
+  /*
+   * A plate with no ring used to reach ExtrudeGeometry as an empty shape
+   * list, which throws inside the renderer: one malformed plate blanked the
+   * whole canvas. An empty plate must stay an empty drawable, not an error.
+   */
+  it('returns an empty geometry for a plate with no usable ring', () => {
+    const plate: FloorPlate = {
+      level: 1, elevationM: 0, heightM: 3.2, areaM2: 0,
+      polygons: [
+        { outer: [], holes: [] },
+        { outer: [{ x: 0, y: 0 }, { x: 10, y: 0 }], holes: [] },
+      ],
+    };
+    const geometry = buildPlateGeometry(plate);
+    expect(geometry.getAttribute('position')).toBeUndefined();
+    geometry.dispose();
+  });
+
+  it('extrudes a real plate at its own elevation', () => {
+    const plate: FloorPlate = {
+      level: 3, elevationM: 6.4, heightM: 3.2, areaM2: 400,
+      polygons: [{ outer: box(0, 0, 20, 20), holes: [] }],
+    };
+    const geometry = buildPlateGeometry(plate);
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBeCloseTo(6.4, 6);
+    expect(geometry.boundingBox!.max.y).toBeCloseTo(9.6, 6);
+    geometry.dispose();
   });
 });

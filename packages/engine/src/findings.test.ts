@@ -232,3 +232,32 @@ describe('every figure says which design it came from', () => {
     expect(finding?.explanation).toMatch(/among the candidates shown/i);
   });
 });
+
+describe('an evidence row states evidence, it is not an applied value', () => {
+  /*
+   * The zoning row printed "Unconfirmed" as its measurement and APPLIED as
+   * its badge on the same line: the panel called an unverified zone applied.
+   * The row carries no measured value, so no consumer may present it as a
+   * value the model applied, however strong the published-plan read is.
+   */
+  it('reports zoning evidence with no measured value beside the plan resolution', () => {
+    const assessment = evaluateScenario(silomScenario());
+    const evidence = assessment.findings.find(finding => finding.id === 'zone-evidence');
+    expect(evidence).toBeDefined();
+    expect(evidence!.relation).toBe('informational');
+    expect(evidence!.measured).toBeNull();
+    expect(evidence!.limit).toBeNull();
+    // The evidence flag stays an input, and the row says so in words.
+    expect(evidence!.explanation).toContain('The scenario zone flag remains "unknown"');
+    // The published plan read is its own row, which may pass on its own terms.
+    const resolution = assessment.findings.find(finding => finding.id === 'zone-plan-resolution');
+    expect(resolution?.status).toBe('pass');
+  });
+
+  it('reports unverified zoning evidence as unknown, never as a pass', () => {
+    const assessment = evaluateScenario(makeScenario({ zoneEvidence: 'unknown' }));
+    const evidence = assessment.findings.find(finding => finding.id === 'zone-evidence');
+    expect(evidence?.status).toBe('unknown');
+    expect(evidence?.measured).toBeNull();
+  });
+});

@@ -63,7 +63,15 @@ export function buildLandUseGeometry(areas: readonly LandUseArea[] | null | unde
 
 /** Retain every floor outline and hole. The renderer never derives a new floor area. */
 export function buildPlateGeometry(plate: FloorPlate): THREE.BufferGeometry {
-  const geometry = new THREE.ExtrudeGeometry(plate.polygons.map(makeShape), {
+  /*
+   * A plate with no ring has nothing to extrude. ExtrudeGeometry treats the
+   * empty shape list as a malformed argument and the whole canvas goes dark
+   * with it, so an empty plate returns an empty geometry instead: the study
+   * stays visible and the missing plate is visible as missing.
+   */
+  const shapes = plate.polygons.filter(polygon => polygon.outer.length >= 3).map(makeShape);
+  if (shapes.length === 0) return new THREE.BufferGeometry();
+  const geometry = new THREE.ExtrudeGeometry(shapes, {
     depth: plate.heightM, bevelEnabled: false, steps: 1, curveSegments: 1,
   });
   geometry.rotateX(-Math.PI / 2);

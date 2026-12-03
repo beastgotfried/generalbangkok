@@ -168,3 +168,18 @@ test('street mode is reachable and reversible without losing the study', async (
   // The study survives the round trip unchanged.
   expect(await page.locator('.scheme-choice').first().textContent()).toBe(gfa);
 });
+
+test('the assessment panel separates legal checks from model checks', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  await page.locator('.model-checks > summary').click();
+  await page.waitForTimeout(200);
+  await page.locator('.audit-pane').screenshot({ path: `${OUT}/19-assessment-pane.png` });
+
+  // The headline count must exclude rows that cannot clear anything legally.
+  const legal = await page.locator('.findings .finding').count();
+  const model = await page.locator('.model-checks .finding').count();
+  expect(model).toBeGreaterThan(0);
+  expect(legal).toBeGreaterThan(0);
+  await expect(page.locator('.model-checks > p')).toContainText('not legal clearances');
+});

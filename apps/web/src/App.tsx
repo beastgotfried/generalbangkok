@@ -40,18 +40,36 @@ function SourceLink({ source }: { source: SourceReference }) {
 }
 
 function FindingRow({ finding, sources }: { finding: Finding; sources: SourceReference[] }) {
-  const Icon = finding.relation === 'informational' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
+  const Icon = finding.relation === 'informational' && finding.status === 'pass' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
   // An informational row states what the model applied; it is not a test, so it
   // must not be dressed as a comparison or labelled a pass.
   const informational = finding.relation === 'informational';
   const measurement = finding.id === 'plot-validity' && finding.status === 'fail' ? 'Invalid boundary' : finding.status === 'unknown' ? 'Needs verification' : informational || finding.limit === null ? quantity(finding.measured, finding.unit) : `${quantity(finding.measured, finding.unit)} ${finding.relation === 'at-least' ? '≥' : '≤'} ${quantity(finding.limit, finding.unit)}`;
-  return <details className={`finding ${informational ? 'informational' : finding.status}`}>
-    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{informational ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
+  // "Applied" describes a value the model used. A row that is unknown or failing
+  // is not applied, and labelling it so put "Needs verification" beside
+  // "APPLIED" on the first screen.
+  const applied = informational && finding.status === 'pass';
+  return <details className={`finding ${applied ? 'informational' : finding.status}`}>
+    <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{applied ? 'applied' : finding.status === 'pass' ? 'model pass' : finding.status}</span></summary>
     <div className="finding-detail"><p>{finding.explanation}</p>
       {finding.sourceIds.map(id => { const source = sources.find(item => item.id === id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? id}</span>; })}
     </div>
   </details>;
 }
+
+/**
+ * Checks about the model, the inputs, or the evidence rather than about the
+ * law. A lender reads a pass count as legal clearance, and these cannot give
+ * it: "Rule source coverage 6 >= 1" and "Buildable area 2,106 m2 >= 0 m2" test
+ * the software, and "Ground coverage 0.6x <= 0.6x" compares an input with
+ * itself. They stay visible, in their own group, outside the headline count.
+ */
+const MODEL_CHECK_IDS = new Set([
+  'buildable-area', 'candidate-count', 'candidate-feasibility', 'config-validity',
+  'envelope-gfa', 'gfa-ledger', 'max-gfa', 'plot-area', 'plot-validity',
+  'rule-source-coverage', 'rule-status', 'coverage', 'floor-count',
+  'plot-evidence', 'road-width-evidence',
+]);
 
 function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; index: number; active: boolean; onClick: () => void }) {
   const failed = scheme.findings.filter(f => f.status === 'fail').length;
@@ -59,7 +77,7 @@ function SchemeChoice({ scheme, index, active, onClick }: { scheme: Scheme; inde
   return <button className={`scheme-choice ${active ? 'active' : ''}`} onClick={onClick} aria-pressed={active}>
     <span className="scheme-heading"><span className="scheme-number">0{index + 1}</span><span>{scheme.name}</span><span className="selection-mark" /></span>
     <span className="scheme-area">{number(scheme.metrics.grossFloorAreaM2)} <small>m² GFA</small></span>
-    <span className="scheme-meta">{scheme.metrics.floors} floors <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
+    <span className="scheme-meta">{scheme.metrics.floors} floor{scheme.metrics.floors === 1 ? '' : 's'} <span>·</span> {number(scheme.metrics.heightM, 1)} m <span>·</span> {status}</span>
   </button>;
 }
 
@@ -156,8 +174,11 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
 
   const unsortedFindings = scheme ? [...scheme.findings, ...(assessment?.findings.filter(f => !scheme.findings.some(s => s.id === f.id)) ?? [])] : assessment?.findings ?? [];
   const findings = [...unsortedFindings].sort((a, b) => Number(a.status === 'pass') - Number(b.status === 'pass'));
-  const passCount = findings.filter(f => f.status === 'pass' && f.relation !== 'informational').length;
+  const legalFindings = findings.filter(finding => !MODEL_CHECK_IDS.has(finding.id));
+  const modelFindings = findings.filter(finding => MODEL_CHECK_IDS.has(finding.id));
+  const passCount = legalFindings.filter(f => f.status === 'pass' && f.relation !== 'informational').length;
   const failCount = findings.filter(f => f.status === 'fail').length;
+  const legalFailCount = legalFindings.filter(f => f.status === 'fail').length;
 
   return <div className="app-shell">
     <header className="app-header">
@@ -250,8 +271,13 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong></div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
           </div>}
-          <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{failCount > 0 ? ` · ${failCount} fail` : ''}</span></div>
-          <div className="findings">{findings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
+          <div className="checklist-heading"><h3>Constraint checklist</h3><span>{passCount} model pass{legalFailCount > 0 ? ` · ${legalFailCount} fail` : ''}</span></div>
+          <div className="findings">{legalFindings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}{!findings.length && <p className="empty-findings">{analysis.error ? 'Resolve the geometry error to evaluate constraints.' : 'Findings appear after the study is evaluated.'}</p>}</div>
+          {!!modelFindings.length && <details className="model-checks" open={modelFindings.some(f => f.status === 'fail')}>
+            <summary>Model and input checks <span>{modelFindings.length}</span></summary>
+            <p>These test the software, the inputs, or the evidence. They are not legal clearances and are excluded from the count above.</p>
+            {modelFindings.map(finding => <FindingRow key={finding.id} finding={finding} sources={sources} />)}
+          </details>}
           {scheme && <FloorLedger scheme={scheme} />}
           {!!assessment?.warnings.length && <details className="assessment-warnings"><summary><InfoIcon />Assumptions and limitations</summary><ul>{assessment.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
         </> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>The model separates mapped context, study assumptions, and the reference rules.</p></div>

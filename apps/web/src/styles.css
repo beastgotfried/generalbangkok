@@ -313,3 +313,7 @@ svg { flex-shrink: 0; }
 .street-hud span { font-size: 9px; color: #9fb3af; }
 .mini-map-walker { fill: #ffd98a; stroke: #2a2112; stroke-width: 0.8; }
 .finding.informational .finding-label { background: #253238; color: #a9bdc0; border-color: #3a4d53; }
+.model-checks { margin-top: 14px; border-top: 1px solid #2c3c41; padding-top: 11px; }
+.model-checks > summary { font-size: 11px; color: #9fb3af; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+.model-checks > summary span { font-family: var(--mono); font-size: 9px; color: #7d918e; }
+.model-checks > p { font-size: 9px; color: #8fa5a1; line-height: 1.6; margin: 7px 0 9px; }

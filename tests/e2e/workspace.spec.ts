@@ -102,3 +102,55 @@ test('the floor ledger column equals the headline it explains', async ({ page })
   expect(summed, `rows ${rows.join(' + ')}`).toBe(total);
   expect(total).toBe(headline);
 });
+
+test('the error panel does not swallow the redraw it asks for', async ({ page }) => {
+  // A destructive QA pass drew a bow-tie, then redrew: the alert panel sat over
+  // the plan and absorbed 30 of 50 boundary clicks in silence.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Draw a new boundary' }).click();
+  const svg = page.locator('.plan-view > svg');
+  const box = (await svg.boundingBox())!;
+  for (const [x, y] of [[0.38, 0.4], [0.6, 0.6], [0.38, 0.6], [0.6, 0.4]]) {
+    await svg.click({ position: { x: box.width * x!, y: box.height * y! } });
+  }
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const panel = page.locator('.map-error');
+  await expect(panel).toContainText('Unable to evaluate this study');
+
+  // Redraw, and aim one vertex at the middle of the panel itself.
+  await page.getByRole('button', { name: 'Draw a new boundary' }).click();
+  const panelBox = (await panel.boundingBox())!;
+  await svg.click({ position: { x: box.width * 0.42, y: box.height * 0.3 } });
+  await svg.click({ position: { x: box.width * 0.54, y: box.height * 0.3 } });
+  await page.mouse.click(panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height / 2);
+  // Three vertices means the click over the panel reached the plan beneath it.
+  await expect(page.locator('.drawing-toolbar')).toContainText('3 vertices');
+
+  // And the panel's own button still works.
+  await page.getByRole('button', { name: 'Inspect the plan' }).click();
+  await expect(page.locator('.drawing-toolbar')).toBeVisible();
+});
+
+test('a storey target the site cannot carry is stated, not passed off as a tick', async ({ page }) => {
+  // The architect persona asked for 30 storeys, got 7, and was shown
+  // "Rendered floor count 7 <= 30 MODEL PASS" with nothing else said.
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const storeys = page.locator('input[type=range][aria-label="Target storeys"]');
+  await storeys.focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+
+  const requested = Number(await storeys.inputValue());
+  const shortfall = page.locator('.shortfall');
+  await expect(shortfall).toBeVisible();
+  await expect(shortfall).toContainText(`You asked for ${requested} storeys`);
+  // It must name the rule that bound the height, not just the arithmetic.
+  await expect(shortfall).toContainText(/road|height cap|engine evaluates/i);
+
+  // And the checklist row must agree rather than showing a green tick.
+  await page.locator('.model-checks > summary').click();
+  const row = page.locator('.finding', { hasText: 'Rendered floor count' });
+  await expect(row).not.toContainText('MODEL PASS');
+});

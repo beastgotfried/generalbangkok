@@ -195,8 +195,12 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
   const legalFindings = findings.filter(finding => !MODEL_CHECK_IDS.has(finding.id));
   const modelFindings = findings.filter(finding => MODEL_CHECK_IDS.has(finding.id));
   const passCount = legalFindings.filter(f => f.status === 'pass' && f.relation !== 'informational').length;
-  const failCount = findings.filter(f => f.status === 'fail').length;
+
   const legalFailCount = legalFindings.filter(f => f.status === 'fail').length;
+  const floorCount = findings.find(f => f.id === 'floor-count');
+  // The engine writes this sentence in the reader's words, naming the rule
+  // that bound the height. Re-deriving it here would let the two drift.
+  const shortfall = floorCount?.status === 'fail' ? floorCount.explanation : null;
 
   return <div className="app-shell">
     <header className="app-header">
@@ -285,9 +289,22 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         <div className="audit-tabs" role="group" aria-label="Assessment panel"><button className={rightTab === 'checks' ? 'active' : ''} aria-pressed={rightTab === 'checks'} onClick={() => setRightTab('checks')}><CheckCircleIcon />Assessment</button><button className={rightTab === 'sources' ? 'active' : ''} aria-pressed={rightTab === 'sources'} onClick={() => setRightTab('sources')}><FileTextIcon />Sources</button></div>
         {rightTab === 'checks' ? <>
           <div className="assessment-heading"><span className="eyebrow">FEASIBILITY SCREENING</span><h2>{scheme?.name ?? 'Your site, evaluated'}</h2><p>{scheme?.description ?? 'The envelope and concepts update as you change the study.'}</p></div>
-          <div className={`verdict-note ${failCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{failCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{failCount ? 'Review the failed constraints below.' : 'Numeric checks cover this reference profile. Parcel, zone, road access, and full legal coverage need confirmation.'}</p></div></div>
+          {/*
+            Only a legal failure may claim the design fails. A program that the
+            site cannot carry is reported by the shortfall notice instead; it
+            breaks no regulation and must not colour the screening result.
+          */}
+          <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Review the failed constraints below.' : 'Numeric checks cover this reference profile. Parcel, zone, road access, and full legal coverage need confirmation.'}</p></div></div>
           {scheme && <div className="metrics-ledger"><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
               <p className="plain-summary">About {number(scheme.metrics.grossFloorAreaM2)} m² of floor space, spread over {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')}, reaching {number(scheme.metrics.heightM, 1)} m.</p>
+              {/*
+                The storey slider is a request, not a result. When the site
+                cannot carry it, the difference is the single most important
+                thing on this screen and must not be left to a checklist row.
+              */}
+              {shortfall && <p className="shortfall" role="status">
+                <WarningCircleIcon weight="duotone" /><span>{shortfall}</span>
+              </p>}
             </div>
             <dl><div><dt>Floor area ratio</dt><dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span></dd></div><div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div><div><dt>Ground coverage</dt><dd>{number(scheme.metrics.footprintAreaM2)} m²</dd></div><div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div><div><dt>Open-space ratio</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>of GFA</span></dd></div></dl>
           </div>}

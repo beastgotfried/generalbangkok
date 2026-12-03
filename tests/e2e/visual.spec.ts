@@ -183,3 +183,17 @@ test('the assessment panel separates legal checks from model checks', async ({ p
   expect(legal).toBeGreaterThan(0);
   await expect(page.locator('.model-checks > p')).toContainText('not legal clearances');
 });
+
+test('a storey target the site cannot carry is stated on the result', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const storeys = page.locator('input[type=range][aria-label="Target storeys"]');
+  await storeys.focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  const shortfall = page.locator('.shortfall');
+  await expect(shortfall).toBeVisible();
+  // The banner above must not claim a legal failure for a program shortfall.
+  await expect(page.locator('.verdict-note')).not.toContainText('Some checks fail');
+  await page.locator('.audit-pane').screenshot({ path: 'test-results/visual/20-shortfall.png' });
+});

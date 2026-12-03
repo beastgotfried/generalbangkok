@@ -55,6 +55,44 @@ describe('no finding claims a test it does not perform', () => {
     }
   });
 
+  it('fails the floor count when the site delivers fewer floors than asked', () => {
+    // An architect persona asked for 30 storeys, got 7, and was shown
+    // "7 <= 30 MODEL PASS". The target is a floor, not a ceiling.
+    const finding = findingById('floor-count', {
+      program: { targetFloors: 30, floorHeightM: 3.2 },
+    });
+    expect(finding?.relation).toBe('at-least');
+    expect(finding?.status).toBe('fail');
+    expect(finding?.measured).toBeLessThan(30);
+    // It must say what was asked, what was delivered, and what cut it.
+    expect(finding?.explanation).toMatch(/asked for 30/i);
+    expect(finding?.explanation.length ?? 0).toBeGreaterThan(60);
+  });
+
+  it('passes the floor count when the target is met exactly', () => {
+    const finding = findingById('floor-count', {
+      program: { targetFloors: 3, floorHeightM: 3 },
+    });
+    expect(finding?.status).toBe('pass');
+    expect(finding?.measured).toBe(3);
+  });
+
+  it('does not call a program shortfall noncompliant', () => {
+    // Falling short of a target breaks no regulation. Letting floor-count
+    // drive the legal verdict would report the site as unlawful.
+    const assessment = evaluateScenario(makeScenario({
+      program: { targetFloors: 30, floorHeightM: 3.2 },
+    }));
+    const short = assessment.schemes.filter(scheme =>
+      scheme.findings.some(f => f.id === 'floor-count' && f.status === 'fail'));
+    expect(short.length).toBeGreaterThan(0);
+    for (const scheme of short) {
+      const legalFailure = scheme.findings.some(
+        f => f.status === 'fail' && f.id !== 'floor-count');
+      if (!legalFailure) expect(scheme.verdict).not.toBe('noncompliant');
+    }
+  });
+
   it('gives every informational finding a limit of null', () => {
     // An informational row with a limit renders as a comparison and so reads
     // as a test the model never ran.

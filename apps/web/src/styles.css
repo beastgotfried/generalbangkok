@@ -138,7 +138,14 @@ svg { flex-shrink: 0; }
 .scheme-meta > span { padding: 0 4px; color: #8ca294; }
 .map-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 10.5px; color: #bacacc; padding-top: 14px; }
 .map-caption a { pointer-events: auto; text-decoration: underline; text-underline-offset: 3px; }
-.map-error { position: absolute; left: 10%; right: 10%; top: 35%; display: flex; gap: 13px; background: #2a2420f5; border: 1px solid #98774c; border-radius: 8px; padding: 20px; z-index: 4; }
+/*
+ * The panel tells the user to redraw and then ate the redraw: it sat over the
+ * middle of the plan and absorbed 30 of 50 boundary clicks with no feedback.
+ * It now sits clear of the plot centre and lets clicks through; only its own
+ * button takes the pointer.
+ */
+.map-error { position: absolute; left: 10%; right: 10%; top: 72px; display: flex; gap: 13px; background: #2a2420f5; border: 1px solid #98774c; border-radius: 8px; padding: 20px; z-index: 4; pointer-events: none; }
+.map-error button { pointer-events: auto; }
 .map-error > svg { font-size: 23px; color: var(--amber); }
 .map-error strong { font-size: 13px; }
 .map-error p { font-size: 11px; line-height: 1.8; color: #d8c6b3; }
@@ -322,3 +329,6 @@ svg { flex-shrink: 0; }
 /* The status badge must never be clipped by a longer word such as UNKNOWN. */
 .finding-label { flex: none; white-space: nowrap; font-size: 10px; }
 .finding summary > span:not(.finding-label) { flex: 1 1 auto; }
+/* A program the site cannot carry outranks every checklist row. */
+.shortfall { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 7px; background: #2a2420; border: 1px solid #98774c; color: #f0d9bc; font-size: 11px; line-height: 1.7; }
+.shortfall > svg { flex: none; font-size: 15px; color: var(--amber); margin-top: 1px; }

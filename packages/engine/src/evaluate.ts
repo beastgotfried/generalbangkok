@@ -51,6 +51,14 @@ const RULE_SOURCE_MR33 = 'mr33';
 const RULE_SOURCE_MR55 = 'mr55';
 const RULE_SOURCE_BMA = 'bma-building-2544';
 
+/**
+ * Checks that test whether the requested program was delivered, rather than
+ * whether the delivered design is lawful. A site that allows 7 floors when 30
+ * were asked for is not breaking a regulation, so a failure here must never
+ * read as noncompliance. It is reported on its own terms by the finding.
+ */
+export const PROGRAM_CHECK_IDS: ReadonlySet<string> = new Set(['floor-count']);
+
 interface ScreeningConfig {
   plotAreaM2: number;
   floorHeightM: number;
@@ -67,6 +75,13 @@ interface ScreeningConfig {
   roadWidthM: number;
   roadSetbackFromCentrelineM: number;
   roadHeightSlope: number;
+  /**
+   * Which rule stopped the program short of its target floor count, in plain
+   * words, or null when the target was met. A screening tool that quietly
+   * returns 7 floors for a 30-floor request and calls it a pass is reporting
+   * the opposite of what happened.
+   */
+  floorLimitReason: string | null;
 }
 
 function cite(scenario: Scenario, ...preferredIds: string[]): string[] {
@@ -114,6 +129,11 @@ interface CandidateSearch {
 
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** "1 storey" / "7 storeys". Findings are read by people, not parsers. */
+function countOf(value: number, one: string, many = `${one}s`): string {
+  return `${value} ${value === 1 ? one : many}`;
 }
 
 function format(value: number, decimals = 2): string {
@@ -806,12 +826,35 @@ function schemeFindings(
     makeFinding(
       'floor-count',
       'Rendered floor count',
-      atMost(metrics.floors, config.targetFloors) ? 'pass' : 'fail',
+      /*
+       * The target is a floor, not a ceiling. Testing delivered <= requested
+       * made every shortfall a pass: a 30-floor request that returned 7 read
+       * as "7 <= 30 PASS", which is the one outcome the reader most needs to
+       * be told about. The honest test is whether the program was delivered.
+       */
+      atLeast(metrics.floors, config.targetFloors) ? 'pass' : 'fail',
       metrics.floors,
       config.targetFloors,
       'count',
-      'at-most',
-      `The scheme renders ${metrics.floors} floor plate(s); the program target is ${config.targetFloors} floor(s).`,
+      'at-least',
+      metrics.floors >= config.targetFloors
+        ? `The scheme renders ${countOf(metrics.floors, 'floor plate')}, meeting the program target of ${config.targetFloors}.`
+        : `You asked for ${countOf(config.targetFloors, 'storey', 'storeys')}; this site allows ${
+            metrics.floors === 0 ? 'none' : countOf(metrics.floors, 'storey', 'storeys')
+          }. ${
+            config.floorLimitReason
+              /*
+               * With the height cap, the high-rise gate and the safety limit
+               * all ruled out up front, the road-height plane is the only
+               * remaining height constraint, and it is the usual answer on a
+               * Silom frontage. Say so with the numbers that produced it.
+               */
+              ?? `Upper floors are cut back by the road-height plane, which allows ${
+                format(config.roadHeightSlope, 1)
+              }× the ${format(config.roadWidthM, 1)} m road width measured from the frontage; above ${
+                format(metrics.heightM, 1)
+              } m no floor plate is left to build.`
+          }`,
       [SOURCE_PROGRAM, SOURCE_BUDGET],
     ),
     makeFinding(
@@ -935,7 +978,9 @@ function makeScheme(
   config: ScreeningConfig,
 ): Scheme {
   const findings = schemeFindings(scenario, candidate.metrics, config, candidate.highRiseBase);
-  const hasFailure = findings.some((finding) => finding.status === 'fail');
+  const hasFailure = findings.some(
+    (finding) => finding.status === 'fail' && !PROGRAM_CHECK_IDS.has(finding.id),
+  );
   return {
     id: `${scenario.id}-scheme-${index === 0 ? 'a' : 'b'}`,
     name,
@@ -1103,6 +1148,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     roadWidthM: scenario.road.widthM,
     roadSetbackFromCentrelineM: road.setbackFromCentrelineM,
     roadHeightSlope: scenario.rules.roadHeightSlope,
+    floorLimitReason: null,
   };
 
   const lowBase = buildBaseRegion(plot, scenario.rules.sideSetbackM, road);
@@ -1190,6 +1236,26 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     scenario.rules.highRise.thresholdM;
   const maxFloorsWithHighRise = Math.min(safetyFloors, capFloors);
   const lowMaxFloors = Math.min(safetyFloors, capFloors, belowThresholdFloors);
+
+  /*
+   * Name the binding rule in the reader's words. The floor count can be cut
+   * by the absolute height cap, by the high-rise gate when the facing road is
+   * too narrow to allow a tall building, or by the engine's own safety limit.
+   * Which one it was is the first thing an architect asks.
+   */
+  if (capFloors < targetFloors && scenario.rules.absoluteHeightM !== null) {
+    config.floorLimitReason =
+      `The ${format(scenario.rules.absoluteHeightM, 1)} m absolute height cap allows ` +
+      `${capFloors} floor(s) at ${format(scenario.program.floorHeightM, 2)} m per floor.`;
+  } else if (!highRiseRoadWidthAllowed && highRiseRequested && belowThresholdFloors < targetFloors) {
+    config.floorLimitReason =
+      `Going above ${format(scenario.rules.highRise.thresholdM, 1)} m needs a facing road of at least ` +
+      `${format(scenario.rules.highRise.minimumRoadWidthM, 1)} m; this frontage is ` +
+      `${format(scenario.road.widthM, 1)} m, which holds the building to ${belowThresholdFloors} floor(s).`;
+  } else if (targetFloors > MAX_SAFETY_FLOORS) {
+    config.floorLimitReason =
+      `The engine evaluates at most ${MAX_SAFETY_FLOORS} floors.`;
+  }
   let highRisePath =
     highRiseRoadWidthAllowed &&
     highRiseRequested &&

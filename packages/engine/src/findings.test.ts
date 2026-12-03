@@ -102,3 +102,31 @@ describe('no finding claims a test it does not perform', () => {
     expect(informational.length).toBeGreaterThan(0);
   });
 });
+
+describe('every figure says which design it came from', () => {
+  it('does not present an envelope maximum as the observed floor area', () => {
+    // An investor persona found one property carrying four floor areas:
+    // 11,341 on the card and 35,082.4 under "Observed GFA" with nothing to
+    // reconcile them.
+    const assessment = evaluateScenario(makeScenario({
+      program: { targetFloors: 30, floorHeightM: 3.2 },
+    }));
+    const shown = Math.max(...assessment.schemes.map(s => s.metrics.grossFloorAreaM2));
+    for (const id of ['extra-large-coverage', 'extra-large-road-coverage']) {
+      const finding = assessment.findings.find(f => f.id === id);
+      if (!finding) continue;
+      expect(finding.explanation, id).not.toMatch(/observed gfa/i);
+      // If it quotes a figure above the shown design, it must say so.
+      if ((finding.measured ?? 0) > shown + 1) {
+        expect(finding.explanation, id).toMatch(/height envelope/i);
+        expect(finding.explanation, id).toContain(shown.toFixed(1));
+      }
+    }
+  });
+
+  it('says which candidate the open-space figure belongs to', () => {
+    const assessment = evaluateScenario(makeScenario());
+    const finding = assessment.findings.find(f => f.id === 'permeability-coverage');
+    expect(finding?.explanation).toMatch(/among the candidates shown/i);
+  });
+});

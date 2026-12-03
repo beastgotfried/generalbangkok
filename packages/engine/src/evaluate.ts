@@ -1553,9 +1553,17 @@ export function evaluateScenario(scenario: Scenario): Assessment {
     (maximum, scheme) => Math.max(maximum, scheme.metrics.grossFloorAreaM2),
     0,
   );
-  const maxObservedGfaM2 = Math.max(maxRenderedGfaM2, envelopeGfaM2, maxGfaM2);
-  const extraLargeTriggered = maxObservedGfaM2 >= 10_000 - 1e-6;
-  const road18Triggered = maxObservedGfaM2 >= 30_000 - 1e-6;
+  /*
+   * The extra-large triggers screen the site, so they take the largest floor
+   * area the site could carry, not the one candidate on screen. Calling that
+   * "Observed GFA" put 35,082.4 m2 beside a headline of 11,341 m2 with nothing
+   * to reconcile them, so the wording now names both figures and their source.
+   */
+  const screeningGfaM2 = Math.max(maxRenderedGfaM2, envelopeGfaM2, maxGfaM2);
+  const gfaBasis = (): string =>
+    `The largest floor area this site could carry is ${format(screeningGfaM2, 1)} m², taken from the height envelope and the coupled budget rather than from a candidate; the largest candidate shown is ${format(maxRenderedGfaM2, 1)} m².`;
+  const extraLargeTriggered = screeningGfaM2 >= 10_000 - 1e-6;
+  const road18Triggered = screeningGfaM2 >= 30_000 - 1e-6;
   const representativeOpenSpaceM2 =
     schemes.length > 0
       ? Math.max(...schemes.map((scheme) => scheme.metrics.openSpaceM2))
@@ -1577,13 +1585,13 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       'extra-large-coverage',
       'Extra-large building coverage',
       'unknown',
-      maxObservedGfaM2,
+      screeningGfaM2,
       10_000,
       'm²',
       'at-most',
       extraLargeTriggered
-        ? `Observed GFA ${format(maxObservedGfaM2, 1)} m² reaches the 10,000 m² extra-large trigger. The additional MR33 6 m all-round, FAR 10:1, access, and fire-access conditions for extra-large buildings are not fully modeled.`
-        : `Observed GFA ${format(maxObservedGfaM2, 1)} m² is below the 10,000 m² extra-large trigger now, but the extra-large building conditions are not modeled, so this legal coverage remains unknown.`,
+        ? `${gfaBasis()} That reaches the 10,000 m² extra-large trigger. The additional MR33 6 m all-round, FAR 10:1, access, and fire-access conditions for extra-large buildings are not fully modeled.`
+        : `${gfaBasis()} That is below the 10,000 m² extra-large trigger now, but the extra-large building conditions are not modeled, so this legal coverage remains unknown.`,
       highRiseSources,
     ),
     makeFinding(
@@ -1595,8 +1603,8 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       'm',
       'at-least',
       road18Triggered
-        ? `Observed GFA ${format(maxObservedGfaM2, 1)} m² reaches 30,000 m². MR33 clause 2 requires an 18 m road above that GFA; the profile stores a 10 m base width, so the 18 m condition is not verified.`
-        : `Observed GFA ${format(maxObservedGfaM2, 1)} m² is below 30,000 m² now, but the 18 m extra-large road condition is not modeled, so this legal coverage remains unknown.`,
+        ? `${gfaBasis()} That reaches 30,000 m². MR33 clause 2 requires an 18 m road above that GFA; the profile stores a 10 m base width, so the 18 m condition is not verified.`
+        : `${gfaBasis()} That is below 30,000 m² now, but the 18 m extra-large road condition is not modeled, so this legal coverage remains unknown.`,
       highRiseSources,
     ),
     makeFinding(
@@ -1618,7 +1626,7 @@ export function evaluateScenario(scenario: Scenario): Assessment {
       0.5 * representativeOpenSpaceM2,
       'm²',
       'at-least',
-      `The plan requires at least 50% of open space to be permeable for planting. Total open space is ${format(representativeOpenSpaceM2, 1)} m², but permeability is not modeled, so the required ${format(0.5 * representativeOpenSpaceM2, 1)} m² cannot be verified.`,
+      `The plan requires at least 50% of open space to be permeable for planting. The largest open space among the candidates shown is ${format(representativeOpenSpaceM2, 1)} m²; permeability is not modeled, so the required ${format(0.5 * representativeOpenSpaceM2, 1)} m² cannot be verified.`,
       cite(scenario, RULE_SOURCE_PLAN),
     ),
   );

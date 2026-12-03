@@ -271,6 +271,10 @@ svg { flex-shrink: 0; }
 }
 @media (max-width: 679px) {
   .app-header { padding: 0 15px; height: 62px; min-height: 62px; gap: 12px; }
+  /* Tapping "Draw a new boundary" scrolls the map pane a full screen above
+     the viewport, so the plan it just opened cannot be tapped. Sticky keeps
+     it at the top only while a boundary is being drawn. */
+  .map-pane:has(.plan-view.is-drawing) { position: sticky; top: 0; z-index: 6; }
   .brand > span { font-size: 21px; }
   .brand > svg { width: 24px; }
   .header-location, .header-divider { display: none; }

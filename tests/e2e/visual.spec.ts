@@ -442,3 +442,30 @@ test('a two-finger slide pans the plan without disturbing the study', async ({ p
   expect(await page.locator('.plot-metrics strong').first().textContent()).toBe(plotArea);
   await expect(page.locator('.map-status')).toContainText('Model updated');
 });
+
+test('starting a drawing keeps the plan on screen at 320 px', async ({ page }) => {
+  // The draw control sits far below the map, so the tap scrolls the plan out
+  // of sight; the boundary could then only be tapped blind.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  await expect(page.locator('.map-status')).toContainText('Model updated');
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await expect(page.locator('.plan-view > svg')).toBeVisible();
+  await page.locator('.map-pane').screenshot({ path: '.artifacts/23-draw-entry-before.png' });
+  await page.getByRole('button', { name: 'Draw a new boundary' }).click();
+  await expect(page.locator('.plan-view.is-drawing')).toBeVisible();
+  // The tap scrolled the map above the viewport in the defective layout; the
+  // whole map must come back into view, toolbar included, with no scrolling.
+  // Read the box before any screenshot, because screenshots scroll for you.
+  const map = (await page.locator('.map-pane').boundingBox())!;
+  expect(map.y, `map pane top ${map.y} in a 700 px viewport, scrolled to ${await page.evaluate(() => window.scrollY)}`).toBeGreaterThanOrEqual(0);
+  expect(map.y + map.height, `map pane bottom ${map.y + map.height} in a 700 px viewport`).toBeLessThanOrEqual(700);
+  await expect(page.locator('.drawing-toolbar')).toBeVisible();
+  await page.screenshot({ path: '.artifacts/24-draw-entry-after.png' });
+  // Sticking the map must not widen the page at any supported width.
+  for (const width of [320, 400, 1366, 4000]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no horizontal scroll at ${width} px`).toBe(true);
+  }
+});

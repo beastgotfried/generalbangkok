@@ -32,6 +32,14 @@ function odblNotice(): Plugin {
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
+  /*
+   * Relative asset paths, so the built site runs wherever it is served from.
+   * The default emits absolute "/assets/..." URLs, which 404 under any path
+   * prefix: a project page at /<repo>/, a reviewer opening the folder behind
+   * a static server, or a preview deploy on a generated subdomain path. The
+   * deliverable is the site itself, so it has to survive its own hosting.
+   */
+  base: './',
   plugins: [react(), odblNotice()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },

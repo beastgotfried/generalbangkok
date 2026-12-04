@@ -19,9 +19,9 @@ Context data is bundled. The app makes no runtime Overpass request, and saved st
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/showcase-3d.png" width="420" alt="3D orbit view: 18-storey concave Courtyard study office massing, stepped ice-blue height envelope, mapped land use and concept comparison cards" />
+      <img src="docs/assets/showcase-3d.png" width="420" alt="3D orbit view: 14-storey stepped office massing on a conflict-free Si Lom Road parcel with ice-blue height envelope, mapped land use and concept comparison cards" />
       <br />
-      <sub><strong>3D orbit.</strong> 18-storey stepped massing on a concave Courtyard plot with ice-blue height envelope, mapped land use and concept comparison.</sub>
+      <sub><strong>3D orbit.</strong> 14-storey stepped office massing on an unobstructed Si Lom Road plot with ice-blue height envelope, mapped land use and concept comparison.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="docs/assets/showcase-plan.png" width="420" alt="Plan editor: editable plot polygon, facing road, setbacks, floor plates and scale bar over Silom context" />

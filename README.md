@@ -1,63 +1,81 @@
 # SiteLens
 
-A Bangkok site-feasibility workspace built around a deterministic analysis engine, real mapped context, and explicit source evidence.
+SiteLens is a Bangkok Silom site-feasibility workspace. It turns a drawn plot, a facing road and a building program into a 3D envelope, two massing concepts and a source-linked checklist.
 
-This repository is the product foundation. The bundled reference rules and illustrative study boundaries are for screening. They do not establish a parcel's legal zoning or constitute development approval. The overall assessment remains indeterminate when required evidence is missing.
+## Quick start
 
-## Local development
-
-Use Node.js 24 LTS (see `.nvmrc`) and npm.
+Use Node.js 24 LTS (`.nvmrc`).
 
 ```sh
-npm ci
-npm run dev
+npm install
+npm run dev      # http://127.0.0.1:5173
+npm run check    # type check, unit tests, production build
 ```
 
-The application runs at `http://127.0.0.1:5173`. External API keys are not required. Context data is bundled locally; the app does not query Overpass at runtime.
+Context data is bundled. The app makes no runtime Overpass request, and saved studies stay in browser local storage.
 
-```sh
-npm run typecheck
-npm test
-npm run build
-npm run preview
-```
+## Product showcase
 
-The static production artifact is `dist/`. `npm run check` runs the type checker, unit tests, and production build. Context refresh and source provenance are documented in `docs/DATA.md`.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/showcase-3d.png" width="420" alt="3D orbit view: regulation-clipped massing and a translucent height envelope on the Silom context" />
+      <br />
+      <sub><strong>3D orbit.</strong> Regulation-clipped massing, height envelope and mapped land use on real Silom buildings.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/showcase-plan.png" width="420" alt="Plan editor: editable plot polygon, facing road, setbacks, floor plates and scale bar over Silom context" />
+      <br />
+      <sub><strong>Plan.</strong> Editable plot polygon, facing-road highlight, setbacks, floor plates and a scale bar.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/showcase-street.png" width="420" alt="Street walk: the proposed massing at eye level beside a mapped Silom road" />
+      <br />
+      <sub><strong>Street walk.</strong> First-person walk on the mapped road graph, with the proposal at eye level.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/showcase-site.png" width="420" alt="Site tab: walking access and physical constraints marked verified, assumed or enquiry required" />
+      <br />
+      <sub><strong>Site lens.</strong> Walking access and physical constraints split into verified, assumed and enquiry.</sub>
+    </td>
+  </tr>
+</table>
 
-Browser integration checks use Chromium through Playwright:
+## Tech stack
 
-```sh
-npx playwright install chromium
-npm run test:e2e
-```
-
-These checks cover saved studies, live program changes, current-result exports, invalid plot recovery, and a narrow viewport. The test runner manages its own local server on port 5187.
-
-## Workspace
-
-| Package | Responsibility |
+| Layer | Stack |
 | --- | --- |
-| `apps/web` | Scenario editing, plan and 3D views, Web Worker orchestration, local save, JSON export |
-| `packages/domain` | Serializable domain contracts, units, evidence, and source references |
-| `packages/engine` | Projection, geometry validation, envelopes, candidate generation, and findings |
-| `packages/data` | Versioned context snapshot and reference rule profile |
-| `scripts/data` | Explicit context refresh, cache, normalization, and provenance |
+| Frontend and 3D | React 19 · TypeScript · Vite 8 · Three.js · React Three Fiber · Drei |
+| Geometry and engine | `@sitelens/domain` pure types · `@sitelens/engine` deterministic Web Worker evaluation · `clipper-lib` · `polygon-clipping` · `proj4` (EPSG:4326 → EPSG:32647 local metres) |
+| Verification | Vitest unit and integration tests · Playwright end-to-end tests |
 
-## Working principles
+## Data and evidence sources
 
-- Floor area is measured from the exact per-level polygons shown in the scene. The floor ledger, metrics, findings, and export share the same assessment.
-- OSR uses gross floor area as its denominator. Land open-space share is a distinct constraint.
-- Coordinates are stored as longitude/latitude and projected to local metres for calculation and rendering.
-- Assumed plot boundaries, estimated context attributes, unconfirmed zones, and incomplete rules stay visible.
-- Geometry runs in a Web Worker; older responses cannot overwrite current inputs. Saved study inputs are validated and cannot replace reference rules or promote evidence.
-- Context downloads happen explicitly during development. A source outage does not block the analysis workspace.
+| Data | Detail |
+| --- | --- |
+| OpenStreetMap, Silom / Bang Rak | 1,642 buildings · 556 roads · 184 land-use areas · 1,879 amenity points. ODbL 1.0. See [data/NOTICE.md](data/NOTICE.md). |
+| BMA 2556 comprehensive plan | Land-use zone fixture clipped to the Silom bbox (`data/zoning/bang-rak-2556.json`), EPSG:32647. BMA plan service extract; no licence statement found on the service. |
+| Rail constraints | MRT Blue Line and BTS Silom Line alignments, ventilation shafts and stations from OpenStreetMap (`packages/data/src/constraints-rail.json`), ODbL 1.0. |
+| Ground and utilities | Published Bangkok subsoil, groundwater and flood studies, plus named utility and authority enquiries in the Site tab. |
 
-See [the brief](docs/BRIEF.md), [architecture](docs/ARCHITECTURE.md), [engine behavior](docs/ENGINE.md), [data provenance](docs/DATA.md), [rule verification](docs/research/regulations.md), and [release gates](docs/ROADMAP.md).
+© OpenStreetMap contributors.
 
-## Data and privacy
+Screening only: the boundaries are illustrative and the numbers are modeled checks. This is not a cadastral survey and not legal planning approval.
 
-OpenStreetMap extracts and derivatives retain their own ODbL attribution and obligations, documented alongside the dataset. Project code and external datasets have separate licensing. Saved studies remain in browser local storage until the user exports a JSON assessment. No analytics, account service, or remote study upload is configured.
+## Workspace and checks
 
-Assignment credentials, private responses, and raw AI transcripts belong outside this repository. No deployment, public repository, or assignment submission is created by the initialization scripts.
+| Path | Role |
+| --- | --- |
+| `apps/web` | React workspace, Plan editor, 3D and Street views, worker client |
+| `packages/domain` | Serializable types, units, evidence and source references |
+| `packages/engine` | Projection, geometry, envelopes, concepts and findings |
+| `packages/data` | Versioned Silom context, zone fixture, rail and constraint records |
 
-For a visual overview, open [the architecture map](docs/architecture.html). The source-backed structure and ownership guide is [docs/STRUCTURE.md](docs/STRUCTURE.md).
+```sh
+npm run check      # type check, unit tests, production build
+npm run test:e2e   # Playwright Chromium (npx playwright install chromium once)
+```
+
+More detail: [brief](docs/BRIEF.md), [architecture](docs/ARCHITECTURE.md), [engine](docs/ENGINE.md), [data provenance](docs/DATA.md).

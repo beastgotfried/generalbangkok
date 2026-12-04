@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { FloorPlate, LandUseArea, LonLat, Point2 } from '@sitelens/domain';
 import { polygonsArea, unproject } from '@sitelens/engine';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, buildPlateGeometry, classifyFootprint, floorPlateOutlineKey, polygonsOverlap } from './scene-geometry';
+import { applyGroundContact, applyLineDashDistances, buildingTintHex, buildEnvelopeOutline, buildLandUseGeometry, buildPlateGeometry, classifyFootprint, floorPlateOutlineKey, makeShape, polygonsOverlap, splitRoofAndWalls } from './scene-geometry';
 import { LAND_USE_COLOR } from './land-use-style';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point2[] =>
@@ -385,5 +385,25 @@ describe('buildPlateGeometry', () => {
     expect(geometry.boundingBox!.min.y).toBeCloseTo(6.4, 6);
     expect(geometry.boundingBox!.max.y).toBeCloseTo(9.6, 6);
     geometry.dispose();
+  });
+
+  it('splits an extruded building into tinted matte roofs and metre-aligned facade walls', () => {
+    const raw = new THREE.ExtrudeGeometry(makeShape({ outer: box(0, 0, 20, 15), holes: [] }), {
+      depth: 32, bevelEnabled: false, steps: 1, curveSegments: 1,
+    });
+    raw.rotateX(-Math.PI / 2);
+    const tint = buildingTintHex(32, 'commercial', 5);
+    expect(tint).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(buildingTintHex(55, null, 2)).toMatch(/^#[0-9a-f]{6}$/i);
+    const { roofs, walls } = splitRoofAndWalls(raw, tint, 6);
+    expect(roofs.getAttribute('position').count).toBeGreaterThan(0);
+    expect(walls.getAttribute('position').count).toBeGreaterThan(0);
+    const wallUv = walls.getAttribute('uv');
+    let maxV = 0;
+    for (let i = 0; i < wallUv.count; i += 1) maxV = Math.max(maxV, wallUv.getY(i));
+    expect(maxV).toBeCloseTo(32, 3);
+    raw.dispose();
+    roofs.dispose();
+    walls.dispose();
   });
 });

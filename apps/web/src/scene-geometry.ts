@@ -6,7 +6,7 @@ import type {
   Polygon as PolygonClippingPolygon,
   Ring as PolygonClippingRing,
 } from 'polygon-clipping';
-import type { Bounds2, FloorPlate, LandUseArea, LonLat, Point2, Polygon2 } from '@sitelens/domain';
+import type { Bounds2, FloorPlate, LandUseArea, LandUseClass, LonLat, Point2, Polygon2 } from '@sitelens/domain';
 import { boundsOverlap, pointInRing, project, ringArea, ringBounds } from '@sitelens/engine';
 import { LAND_USE_COLOR } from './land-use-style';
 
@@ -194,15 +194,143 @@ export function buildPlateGeometry(plate: FloorPlate): THREE.BufferGeometry {
   return geometry;
 }
 
+/**
+ * Architectural facade tint per existing building: harmonizes subtly with
+ * mapped land use (or height class on unmapped blocks) while staying muted
+ * enough that the luminous proposed massing remains the unmistakable hero.
+ */
+const LAND_USE_BUILDING_PALETTE: Record<LandUseClass, readonly string[]> = {
+  commercial: ['#8f8272', '#7e8790', '#968773', '#7a8088'],
+  residential: ['#6d8397', '#7b8fa3', '#697c8f', '#83919c'],
+  retail: ['#9a776c', '#8f7268', '#a18072'],
+  industrial: ['#7e778b', '#747082'],
+  civic: ['#718d84', '#7b948b'],
+  green: ['#7a8a78', '#84917f'],
+  other: ['#75848d', '#818c92', '#6f7c85'],
+};
+
+const LOW_RISE_PALETTE = ['#8d8376', '#847b70', '#94887a', '#7c7e80'] as const;
+const MID_RISE_PALETTE = ['#76858f', '#818c92', '#6f7d87', '#868785'] as const;
+const HIGH_RISE_PALETTE = ['#6d8496', '#7b8f9e', '#828e98', '#6a7d8f'] as const;
+
+export function buildingTintHex(
+  heightM: number,
+  landUseClass: LandUseClass | null,
+  seed: number,
+): string {
+  const index = Math.abs(Math.floor(seed)) % 16;
+  if (landUseClass) {
+    const palette = LAND_USE_BUILDING_PALETTE[landUseClass] ?? LAND_USE_BUILDING_PALETTE.other;
+    return palette[index % palette.length]!;
+  }
+  const palette = heightM > 40 ? HIGH_RISE_PALETTE : heightM > 14 ? MID_RISE_PALETTE : LOW_RISE_PALETTE;
+  return palette[index % palette.length]!;
+}
+
+/**
+ * Split a rotated ExtrudeGeometry (in Three.js x, y, -z space) into matte roof
+ * caps and metre-aligned facade walls, applying per-building tint multiplied by
+ * ground-contact ambient occlusion. Keeps the whole city in 2 draw calls.
+ */
+export function splitRoofAndWalls(
+  source: THREE.BufferGeometry,
+  tintHex: string,
+  wallOffsetU = 0,
+  fadeHeightM = 6,
+  contactShade = 0.45,
+): { roofs: THREE.BufferGeometry; walls: THREE.BufferGeometry } {
+  const geometry = source.index ? source.toNonIndexed() : source;
+  const pos = geometry.getAttribute('position');
+  const count = pos?.count ?? 0;
+  const tint = new THREE.Color(tintHex);
+  const roofTint = tint.clone().multiplyScalar(1.08);
+  roofTint.r = Math.min(1, roofTint.r);
+  roofTint.g = Math.min(1, roofTint.g);
+  roofTint.b = Math.min(1, roofTint.b);
+
+  const roofPos: number[] = [];
+  const roofCol: number[] = [];
+  const roofUv: number[] = [];
+  const wallPos: number[] = [];
+  const wallCol: number[] = [];
+  const wallUv: number[] = [];
+
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+
+  for (let i = 0; i + 2 < count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1);
+    c.fromBufferAttribute(pos, i + 2);
+    ab.subVectors(b, a);
+    ac.subVectors(c, a);
+    normal.crossVectors(ab, ac);
+    const len = normal.length();
+    if (len < 1e-8) continue;
+    const ny = Math.abs(normal.y / len);
+    const verts = [a, b, c];
+
+    if (ny > 0.5) {
+      for (const v of verts) {
+        const shade = 1 - contactShade * (1 - Math.min(Math.max(v.y / fadeHeightM, 0), 1));
+        roofPos.push(v.x, v.y, v.z);
+        roofCol.push(roofTint.r * shade, roofTint.g * shade, roofTint.b * shade);
+        roofUv.push(v.x, v.z);
+      }
+    } else {
+      const hLen = Math.hypot(normal.x, normal.z) || 1;
+      const tx = -normal.z / hLen;
+      const tz = normal.x / hLen;
+      for (const v of verts) {
+        const shade = 1 - contactShade * (1 - Math.min(Math.max(v.y / fadeHeightM, 0), 1));
+        wallPos.push(v.x, v.y, v.z);
+        wallCol.push(tint.r * shade, tint.g * shade, tint.b * shade);
+        wallUv.push(v.x * tx + v.z * tz + wallOffsetU, v.y);
+      }
+    }
+  }
+
+  const build = (positions: number[], colors: number[], uvs: number[]) => {
+    const out = new THREE.BufferGeometry();
+    if (positions.length > 0) {
+      out.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      out.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      out.computeVertexNormals();
+    }
+    return out;
+  };
+
+  if (geometry !== source) geometry.dispose();
+  return {
+    roofs: build(roofPos, roofCol, roofUv),
+    walls: build(wallPos, wallCol, wallUv),
+  };
+}
+
 export function buildMassingGeometry(plates: readonly FloorPlate[]) {
-  const parts: THREE.BufferGeometry[] = [];
+  const roofParts: THREE.BufferGeometry[] = [];
+  const wallParts: THREE.BufferGeometry[] = [];
+  const solidParts: THREE.BufferGeometry[] = [];
   const outlines: THREE.BufferGeometry[] = [];
   for (const plate of plates) {
     const part = buildPlateGeometry(plate);
-    parts.push(part);
+    const split = splitRoofAndWalls(part, '#ffffff', 0, 6, 0.35);
+    if (split.roofs.getAttribute('position')?.count) roofParts.push(split.roofs); else split.roofs.dispose();
+    if (split.walls.getAttribute('position')?.count) wallParts.push(split.walls); else split.walls.dispose();
+    solidParts.push(part);
     outlines.push(new THREE.EdgesGeometry(part));
   }
-  return { solid: mergeAndDispose(parts), edges: mergeAndDispose(outlines) };
+  return {
+    solid: mergeAndDispose(solidParts),
+    roofs: mergeAndDispose(roofParts),
+    walls: mergeAndDispose(wallParts),
+    edges: mergeAndDispose(outlines),
+  };
 }
 
 function orientation(a: Point2, b: Point2, c: Point2): number {

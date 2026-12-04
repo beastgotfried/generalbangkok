@@ -4,8 +4,8 @@ import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boundsOverlap, intersectPolygons, pointInRing, polygonsArea, project, ringBounds, ringCentroid, unproject } from '@sitelens/engine';
-import type { Assessment, Bounds2, FloorPlate, Point2, Polygon2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
-import { applyGroundContact, applyLineDashDistances, buildEnvelopeOutline, buildLandUseGeometry, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, polygonsOverlap } from './scene-geometry';
+import type { Assessment, Bounds2, FloorPlate, LandUseClass, Point2, Polygon2, Scenario, Scheme, SiteContext } from '@sitelens/domain';
+import { applyLineDashDistances, buildingTintHex, buildEnvelopeOutline, buildLandUseGeometry, buildMassingGeometry, classifyFootprint, makeShape, mergeAndDispose, polygonsOverlap, splitRoofAndWalls } from './scene-geometry';
 import {
   advance, advanceAvoiding, buildStreetGraph, positionHeading, positionPoint, startPosition, streetName,
   type StreetPosition, type WalkerPose,
@@ -17,6 +17,8 @@ interface Footprint {
   holes: Point2[][];
   heightM: number;
   bounds: Bounds2;
+  landUseClass: LandUseClass | null;
+  seed: number;
 }
 
 /**
@@ -26,18 +28,236 @@ interface Footprint {
  * from standing inside a building.
  */
 function projectFootprints(context: SiteContext, origin: Scenario['origin']): Footprint[] {
-  return context.buildings.flatMap(building => {
+  const landUseAreas = (context.landUse ?? []).flatMap((area, order) => {
+    const outer = area.rings[0]?.map(p => project(p, origin));
+    if (!outer || outer.length < 3) return [];
+    const bounds = ringBounds(outer);
+    if (!bounds) return [];
+    return [{
+      klass: area.class,
+      order,
+      outer,
+      holes: area.rings.slice(1).map(ring => ring.map(p => project(p, origin))),
+      bounds,
+    }];
+  });
+  const luGrid = new SpatialGrid<(typeof landUseAreas)[number]>(60);
+  for (const area of landUseAreas) luGrid.insert(area.bounds, area);
+
+  return context.buildings.flatMap((building, idx) => {
     const outer = building.rings[0]?.map(p => project(p, origin));
     if (!outer || outer.length < 3) return [];
     const bounds = ringBounds(outer);
     if (!bounds) return [];
+    const centroid = ringCentroid(outer);
+    let bestClass: LandUseClass | null = null;
+    let bestOrder = -1;
+    for (const candidate of luGrid.queryPoint(centroid)) {
+      if (candidate.order <= bestOrder) continue;
+      if (pointInRing(centroid, candidate.outer) && !candidate.holes.some(h => pointInRing(centroid, h))) {
+        bestOrder = candidate.order;
+        bestClass = candidate.klass;
+      }
+    }
+    const seed = Math.abs(Math.round(centroid.x * 13 + centroid.y * 31 + idx * 7));
     return [{
       outer,
       holes: building.rings.slice(1).map(ring => ring.map(p => project(p, origin))),
       heightM: building.heightM,
       bounds,
+      landUseClass: bestClass,
+      seed,
     }];
   });
+}
+
+/**
+ * Procedural city facade window texture + warm interior emissive map.
+ * Tile represents 8 bays (24 m wide) x 8 storeys (25.6 m tall) so world-metre
+ * UVs produce crisp, realistic architectural windows with zero external assets.
+ */
+function buildCityWindowTextures(): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
+  const size = 512;
+  const cols = 8;
+  const rows = 8;
+  const cellW = size / cols;
+  const cellH = size / rows;
+
+  const diffuseCanvas = document.createElement('canvas');
+  diffuseCanvas.width = size;
+  diffuseCanvas.height = size;
+  const d = diffuseCanvas.getContext('2d')!;
+
+  const emissiveCanvas = document.createElement('canvas');
+  emissiveCanvas.width = size;
+  emissiveCanvas.height = size;
+  const e = emissiveCanvas.getContext('2d')!;
+
+  // Base architectural cladding (white-neutral so vertexColors tint cleanly)
+  d.fillStyle = '#dde3e6';
+  d.fillRect(0, 0, size, size);
+  e.fillStyle = '#000000';
+  e.fillRect(0, 0, size, size);
+
+  // Subtle floor slab spandrel bands
+  for (let row = 0; row < rows; row += 1) {
+    const y = row * cellH;
+    d.fillStyle = '#c8d1d6';
+    d.fillRect(0, y, size, 12);
+    d.fillStyle = '#eef2f4';
+    d.fillRect(0, y + 12, size, 3);
+  }
+
+  let state = 133791;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+
+  const warmGlows = ['#ffd68a', '#ffe7b3', '#ffca72', '#fff0cc', '#b9e3ff'];
+
+  for (let row = 0; row < rows; row += 1) {
+    // Occasional continuous office floor strip
+    const floorLitBias = rand() < 0.24 ? 0.65 : 0.34;
+    for (let col = 0; col < cols; col += 1) {
+      const x = col * cellW;
+      const y = row * cellH;
+      const padX = 8;
+      const padTop = 18;
+      const padBottom = 8;
+      const w = cellW - padX * 2;
+      const h = cellH - padTop - padBottom;
+
+      const litRoll = rand();
+      const isLit = litRoll < floorLitBias;
+
+      // Dark architectural glass mullion frame
+      d.fillStyle = '#47565e';
+      d.fillRect(x + padX - 2, y + padTop - 2, w + 4, h + 4);
+
+      if (isLit) {
+        const glow = warmGlows[Math.floor(rand() * warmGlows.length)]!;
+        const brightness = 0.65 + rand() * 0.35;
+        d.fillStyle = '#d7e2e4';
+        d.fillRect(x + padX, y + padTop, w, h);
+
+        // Warm interior gradient inside the lit pane
+        const grad = e.createLinearGradient(0, y + padTop, 0, y + padTop + h);
+        grad.addColorStop(0, glow);
+        grad.addColorStop(1, '#b8823c');
+        e.globalAlpha = brightness;
+        e.fillStyle = grad;
+        e.fillRect(x + padX, y + padTop, w, h);
+        // Subtle vertical window divider inside bay
+        e.globalAlpha = 0.35;
+        e.fillStyle = '#101418';
+        e.fillRect(x + padX + w * 0.5 - 1, y + padTop, 2, h);
+        e.globalAlpha = 1;
+      } else {
+        // Unlit architectural glass with subtle sky reflection gradient
+        const glass = d.createLinearGradient(0, y + padTop, 0, y + padTop + h);
+        glass.addColorStop(0, '#788c98');
+        glass.addColorStop(0.55, '#596b75');
+        glass.addColorStop(1, '#4c5d66');
+        d.fillStyle = glass;
+        d.fillRect(x + padX, y + padTop, w, h);
+      }
+
+      // Crisp mullion divider
+      d.fillStyle = '#3d4c54';
+      d.fillRect(x + padX + w * 0.5 - 1, y + padTop, 2, h);
+    }
+  }
+
+  const setup = (canvas: HTMLCanvasElement) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / 24, 1 / 25.6);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return { map: setup(diffuseCanvas), emissiveMap: setup(emissiveCanvas) };
+}
+
+/**
+ * Procedural architectural curtain-wall facade for the hero proposed building.
+ * Bright slab spandrels + sunlit architectural glass keep the study concept
+ * unmistakable against the darker, warmer-lit Silom context.
+ */
+function buildProposalWindowTextures(floorHeightM: number): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
+  const size = 256;
+  const cols = 4;
+  const rows = 4;
+  const cellW = size / cols;
+  const cellH = size / rows;
+
+  const dCanvas = document.createElement('canvas');
+  dCanvas.width = size;
+  dCanvas.height = size;
+  const d = dCanvas.getContext('2d')!;
+
+  const eCanvas = document.createElement('canvas');
+  eCanvas.width = size;
+  eCanvas.height = size;
+  const e = eCanvas.getContext('2d')!;
+
+  // Luminous pale architectural slab edge
+  d.fillStyle = '#e4f5d2';
+  d.fillRect(0, 0, size, size);
+  e.fillStyle = '#3b582c';
+  e.fillRect(0, 0, size, size);
+
+  let state = 42019;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+
+  for (let row = 0; row < rows; row += 1) {
+    const y = row * cellH;
+    // Crisp slab band at each storey line
+    d.fillStyle = '#f2fbe6';
+    d.fillRect(0, y, size, 12);
+    e.fillStyle = '#5c7e47';
+    e.fillRect(0, y, size, 12);
+
+    for (let col = 0; col < cols; col += 1) {
+      const x = col * cellW;
+      const padX = 5;
+      const padTop = 14;
+      const padBottom = 4;
+      const w = cellW - padX * 2;
+      const h = cellH - padTop - padBottom;
+
+      // Sleek architectural glazing pane
+      const glass = d.createLinearGradient(0, y + padTop, 0, y + padTop + h);
+      glass.addColorStop(0, '#c6e8ad');
+      glass.addColorStop(1, '#98c488');
+      d.fillStyle = glass;
+      d.fillRect(x + padX, y + padTop, w, h);
+
+      // Subtle warm-sage interior illumination
+      const lit = rand() < 0.58;
+      e.fillStyle = lit ? '#b8d99a' : '#587846';
+      e.fillRect(x + padX, y + padTop, w, h);
+    }
+  }
+
+  const repeatY = 1 / (Math.max(2.4, floorHeightM) * rows);
+  const setup = (canvas: HTMLCanvasElement) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / 12, repeatY);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return { map: setup(dCanvas), emissiveMap: setup(eCanvas) };
 }
 
 /** Thickness of the flat conflict marker, metres: a footprint, not a mass. */
@@ -97,7 +317,7 @@ function LandUseGround({ context, origin, mode }: { context: SiteContext; origin
   );
 }
 
-function ContextMesh({ footprints, context, origin, plot }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[] }) {
+function ContextMesh({ footprints, context, origin, plot, mode }: { footprints: Footprint[]; context: SiteContext; origin: Scenario['origin']; plot: Point2[]; mode: '3d' | 'street' }) {
   const extrude = (footprint: Footprint, depth: number) => {
     const geometry = new THREE.ExtrudeGeometry(makeShape({ outer: footprint.outer, holes: footprint.holes }), {
       depth, bevelEnabled: false, steps: 1, curveSegments: 1,
@@ -105,13 +325,24 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     geometry.rotateX(-Math.PI / 2);
     return geometry;
   };
-  // Extrude each context building once per snapshot so plot edits never rebuild
-  // 1,600+ ExtrudeGeometry instances on every drag.
+  // Extrude and split each context building into matte roof + metre-aligned
+  // facade walls once per snapshot so plot edits never rebuild 1,600+ meshes.
   const cachedPlainGeoms = useMemo(
-    () => footprints.map(footprint => applyGroundContact(extrude(footprint, footprint.heightM))),
+    () => footprints.map(footprint => {
+      const raw = extrude(footprint, footprint.heightM);
+      const tint = buildingTintHex(footprint.heightM, footprint.landUseClass, footprint.seed);
+      const split = splitRoofAndWalls(raw, tint, (footprint.seed % 8) * 3);
+      raw.dispose();
+      return split;
+    }),
     [footprints],
   );
-  useEffect(() => () => { for (const geometry of cachedPlainGeoms) geometry.dispose(); }, [cachedPlainGeoms]);
+  useEffect(() => () => {
+    for (const part of cachedPlainGeoms) {
+      part.roofs.dispose();
+      part.walls.dispose();
+    }
+  }, [cachedPlainGeoms]);
 
   /*
    * Every footprint gets exactly one treatment.
@@ -123,8 +354,9 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
    * by the boundary is a genuine conflict, because the study is taking part of
    * someone else's land.
    */
-  const { buildings, conflicting, conflictMarks, conflictFill, replacedOutline } = useMemo(() => {
-    const plainParts: THREE.BufferGeometry[] = [];
+  const { buildingRoofs, buildingWalls, conflicting, conflictMarks, conflictFill, replacedOutline } = useMemo(() => {
+    const roofParts: THREE.BufferGeometry[] = [];
+    const wallParts: THREE.BufferGeometry[] = [];
     const slabParts: THREE.BufferGeometry[] = [];
     const fillParts: THREE.BufferGeometry[] = [];
     const dashPositions: number[] = [];
@@ -139,8 +371,10 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     const plotBounds = ringBounds(plot);
     for (let fpIndex = 0; fpIndex < footprints.length; fpIndex += 1) {
       const footprint = footprints[fpIndex]!;
+      const cached = cachedPlainGeoms[fpIndex]!;
       if (!plotBounds || !boundsOverlap(footprint.bounds, plotBounds)) {
-        plainParts.push(cachedPlainGeoms[fpIndex]!);
+        if (cached.roofs.getAttribute('position')?.count) roofParts.push(cached.roofs);
+        if (cached.walls.getAttribute('position')?.count) wallParts.push(cached.walls);
         continue;
       }
       let clippedPolygons: Polygon2[] | null = null;
@@ -152,7 +386,11 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
           return Math.abs(polygonsArea(clippedPolygons));
         },
       );
-      if (treatment === 'plain') { plainParts.push(cachedPlainGeoms[fpIndex]!); continue; }
+      if (treatment === 'plain') {
+        if (cached.roofs.getAttribute('position')?.count) roofParts.push(cached.roofs);
+        if (cached.walls.getAttribute('position')?.count) wallParts.push(cached.walls);
+        continue;
+      }
       if (treatment === 'conflicting') {
         slabParts.push(extrude(footprint, CONFLICT_SLAB_M));
         for (let index = 0; index < footprint.outer.length; index += 1) {
@@ -186,11 +424,15 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     const marks = new THREE.BufferGeometry();
     marks.setAttribute('position', new THREE.Float32BufferAttribute(dashPositions, 3));
     applyLineDashDistances(marks);
-    const mergedBuildings = plainParts.length
-      ? mergeGeometries(plainParts) ?? new THREE.BufferGeometry()
+    const mergedRoofs = roofParts.length
+      ? mergeGeometries(roofParts) ?? new THREE.BufferGeometry()
+      : new THREE.BufferGeometry();
+    const mergedWalls = wallParts.length
+      ? mergeGeometries(wallParts) ?? new THREE.BufferGeometry()
       : new THREE.BufferGeometry();
     return {
-      buildings: mergedBuildings,
+      buildingRoofs: mergedRoofs,
+      buildingWalls: mergedWalls,
       conflicting: mergeAndDispose(slabParts),
       conflictMarks: marks,
       conflictFill: mergeAndDispose(fillParts),
@@ -219,7 +461,8 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     geometry.computeVertexNormals();
     return geometry;
   }, [context, origin]);
-  useEffect(() => () => buildings.dispose(), [buildings]);
+  useEffect(() => () => buildingRoofs.dispose(), [buildingRoofs]);
+  useEffect(() => () => buildingWalls.dispose(), [buildingWalls]);
   useEffect(() => () => conflicting.dispose(), [conflicting]);
   useEffect(() => () => conflictMarks.dispose(), [conflictMarks]);
   useEffect(() => () => conflictFill.dispose(), [conflictFill]);
@@ -227,16 +470,28 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
   useEffect(() => () => roads.dispose(), [roads]);
   const conflictPattern = useMemo(() => buildConflictPattern(), []);
   useEffect(() => () => conflictPattern.dispose(), [conflictPattern]);
+  const cityWindows = useMemo(() => buildCityWindowTextures(), []);
+  useEffect(() => () => { cityWindows.map.dispose(); cityWindows.emissiveMap.dispose(); }, [cityWindows]);
   return <>
     {/*
-      Context is opaque and writes depth. Drawing it transparent with depthWrite
-      off blended every facade through every other one and through the study, so
-      buildings stacked into translucent slabs and the envelope floated in front
-      of masses that were physically nearer. That read as a rendering fault, not
-      as depth. Hiding context is what the layer toggle is for.
+      Context buildings render in two opaque depth-writing meshes: windowless
+      matte roofs and metre-aligned architectural window facades with warm
+      interior glow in dusk Orbit and crisp daylight glazing in Street mode.
     */}
-    <mesh geometry={buildings} renderOrder={0} castShadow receiveShadow>
-      <meshStandardMaterial color="#5a6a72" roughness={0.95} flatShading vertexColors />
+    <mesh geometry={buildingRoofs} renderOrder={0} castShadow receiveShadow>
+      <meshStandardMaterial color="#b4bec4" roughness={0.92} metalness={0.04} vertexColors />
+    </mesh>
+    <mesh geometry={buildingWalls} renderOrder={0} castShadow receiveShadow>
+      <meshStandardMaterial
+        color="#c6d0d6"
+        map={cityWindows.map}
+        emissive="#ffcf80"
+        emissiveMap={cityWindows.emissiveMap}
+        emissiveIntensity={mode === 'street' ? 0.2 : 0.85}
+        roughness={0.62}
+        metalness={0.14}
+        vertexColors
+      />
     </mesh>
     <mesh geometry={conflicting} renderOrder={0} receiveShadow>
       <meshStandardMaterial
@@ -253,35 +508,47 @@ function ContextMesh({ footprints, context, origin, plot }: { footprints: Footpr
     <lineSegments geometry={replacedOutline} renderOrder={1}>
       <lineBasicMaterial color="#9a8f7a" transparent opacity={0.65} depthWrite={false} />
     </lineSegments>
-    <mesh geometry={roads} renderOrder={0}><meshBasicMaterial color="#34454b" side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={roads} renderOrder={0}><meshBasicMaterial color={mode === 'street' ? '#3d4c53' : '#26363d'} side={THREE.DoubleSide} /></mesh>
   </>;
 }
 
 const emptyPlates: FloorPlate[] = [];
-function Massing({ plates }: { plates: readonly FloorPlate[] }) {
-  const geometry = useMemo(() => {
-    const built = buildMassingGeometry(plates);
-    applyGroundContact(built.solid);
-    return built;
-  }, [plates]);
-  useEffect(() => () => { geometry.solid.dispose(); geometry.edges.dispose(); }, [geometry]);
+function Massing({ plates, floorHeightM, mode }: { plates: readonly FloorPlate[]; floorHeightM: number; mode: '3d' | 'street' }) {
+  const geometry = useMemo(() => buildMassingGeometry(plates), [plates]);
+  useEffect(() => () => {
+    geometry.solid.dispose();
+    geometry.roofs.dispose();
+    geometry.walls.dispose();
+    geometry.edges.dispose();
+  }, [geometry]);
+  const proposalFacade = useMemo(() => buildProposalWindowTextures(floorHeightM), [floorHeightM]);
+  useEffect(() => () => { proposalFacade.map.dispose(); proposalFacade.emissiveMap.dispose(); }, [proposalFacade]);
   return <>
     {/*
       Stacked floor plates meet at coincident faces. polygonOffset pushes the
       solid behind its own outlines so neither the plate joins nor the edges
-      z-fight into a moire stripe. The emissive tint keeps the pale green the
-      most saturated surface in the scene; the grey context is deliberately
-      kept mute so the found mass outranks every neighbour at any zoom.
+      z-fight into a moire stripe. Clean luminous roofs plus glazed curtain
+      walls keep the proposed concept unmistakable against the lit Silom skyline.
     */}
-    <mesh geometry={geometry.solid} renderOrder={1} castShadow receiveShadow>
+    <mesh geometry={geometry.roofs} renderOrder={1} castShadow receiveShadow>
       <meshStandardMaterial
-        color="#c4e7a5" roughness={0.7} flatShading vertexColors
-        emissive="#67904a" emissiveIntensity={0.28}
+        color="#d8f2be" roughness={0.62} metalness={0.05} vertexColors
+        emissive="#6a944e" emissiveIntensity={mode === 'street' ? 0.16 : 0.26}
+        polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
+      />
+    </mesh>
+    <mesh geometry={geometry.walls} renderOrder={1} castShadow receiveShadow>
+      <meshStandardMaterial
+        color="#d4f0ba" roughness={0.42} metalness={0.18} vertexColors
+        map={proposalFacade.map}
+        emissive="#b9e398"
+        emissiveMap={proposalFacade.emissiveMap}
+        emissiveIntensity={mode === 'street' ? 0.24 : 0.45}
         polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
       />
     </mesh>
     <lineSegments geometry={geometry.edges} renderOrder={2}>
-      <lineBasicMaterial color="#607652" transparent opacity={0.55} depthWrite={false} />
+      <lineBasicMaterial color="#678257" transparent opacity={0.55} depthWrite={false} />
     </lineSegments>
   </>;
 }
@@ -919,8 +1186,8 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
         dark orbit background: the sky dome covered it ahead and the rest of
         the view ended in black.
       */}
-      <color key={`bg-${mode}`} attach="background" args={[mode === 'street' ? '#9fb6c4' : '#131e23']} />
-      <fog key={`fog-${mode}`} attach="fog" args={mode === 'street' ? ['#9fb6c4', 120, 900] : ['#131e23', 450, 1250]} />
+      <color key={`bg-${mode}`} attach="background" args={[mode === 'street' ? '#9fb6c4' : '#0f1920']} />
+      <fog key={`fog-${mode}`} attach="fog" args={mode === 'street' ? ['#9fb6c4', 120, 900] : ['#122029', 420, 1280]} />
       {/*
         Sky sits at 450,000 units by default, far beyond the 3,000-unit far
         plane, so the dome was clipped away at most headings and the street
@@ -936,29 +1203,24 @@ export function SceneView({ context, scenario, assessment, scheme, showEnvelope,
           mieDirectionalG={0.75}
         />
       )}
-      {/*
-        A facade turned away from the sun had only flat ambient to light it, so
-        at eye level a near building filled the frame as an almost black plane.
-        A hemisphere light gives surfaces the sky above and the ground below,
-        which is what separates one wall from the next in a dense street.
-      */}
-      <ambientLight intensity={mode === 'street' ? 0.9 : 1.4} />
+      <ambientLight intensity={mode === 'street' ? 0.9 : 0.95} />
       <hemisphereLight
         key={`hemi-${mode}`}
-        args={mode === 'street' ? ['#cfe2ee', '#79838a', 2.6] : ['#43606b', '#141e22', 1.1]}
+        args={mode === 'street' ? ['#cfe2ee', '#79838a', 2.4] : ['#5d8499', '#162228', 1.25]}
       />
-      <StudyLight plot={plot} plates={scheme?.floors ?? emptyPlates} center={center} intensity={mode === 'street' ? 2.2 : 3} />
+      {mode !== 'street' && <directionalLight position={[-140, 110, -160]} intensity={0.75} color="#7eb2cf" />}
+      <StudyLight plot={plot} plates={scheme?.floors ?? emptyPlates} center={center} intensity={mode === 'street' ? 2.2 : 2.8} />
       <group position={[-center.x, 0, center.y]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, -0.05, -center.y]} receiveShadow>
-          {/* Calibrated pavement under daylight sky so land-use tints and shadows stay legible. */}
-          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#4d5960" : "#19272c"} roughness={1} />
+          {/* Calibrated pavement under daylight sky or twilight studio atmosphere. */}
+          <planeGeometry args={[1800, 1800]} /><meshStandardMaterial color={mode === 'street' ? "#4d5960" : "#152228"} roughness={0.98} />
         </mesh>
         <LandUseGround context={context} origin={scenario.origin} mode={mode} />
-        {showContext && <ContextMesh footprints={footprints} context={context} origin={scenario.origin} plot={plot} />}
+        {showContext && <ContextMesh footprints={footprints} context={context} origin={scenario.origin} plot={plot} mode={mode} />}
         <FacingRoad road={scenario.road} origin={scenario.origin} />
         <SiteMarker plot={plot} center={center} />
         <Boundary points={plot} valid={assessment?.findings.some(finding => finding.id === 'plot-validity' && finding.status === 'pass') ?? false} />
-        <Massing plates={scheme?.floors ?? emptyPlates} />
+        <Massing plates={scheme?.floors ?? emptyPlates} floorHeightM={scenario.program.floorHeightM} mode={mode} />
         {showEnvelope && <Envelope plates={assessment?.envelope ?? emptyPlates} />}
       </group>
       {mode === 'street' && walkPoint

@@ -2,14 +2,17 @@
 
 SiteLens is a Bangkok Silom site-feasibility workspace. It turns a drawn plot, a facing road and a building program into a 3D envelope, two massing concepts and a source-linked checklist.
 
+**Live demo:** https://beastgotfried.github.io/generalbangkok/
+
 ## Quick start
 
 Use Node.js 24 LTS (`.nvmrc`).
 
 ```sh
 npm install
-npm run dev      # http://127.0.0.1:5173
-npm run check    # type check, unit tests, production build
+npm run dev        # http://127.0.0.1:5173
+npm run check      # type check, unit tests, production build
+npm run deploy:cf  # deploy static dist/ to Cloudflare Workers (wrangler.jsonc)
 ```
 
 Context data is bundled. The app makes no runtime Overpass request, and saved studies stay in browser local storage.

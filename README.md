@@ -2,7 +2,7 @@
 
 SiteLens is a Bangkok Silom site-feasibility workspace. It turns a drawn plot, a facing road and a building program into a 3D envelope, two massing concepts and a source-linked checklist.
 
-**Live demo:** https://beastgotfried.github.io/generalbangkok/
+**Live demo:** https://sitelens.wadehraankush.workers.dev/ (mirror: https://beastgotfried.github.io/generalbangkok/)
 
 ## Quick start
 

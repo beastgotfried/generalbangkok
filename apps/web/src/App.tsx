@@ -40,11 +40,12 @@ function Section({ title, icon, children }: { title: string; icon: ReactNode; ch
 }
 
 function SourceLink({ source }: { source: SourceReference }) {
-  return <article className="source-record"><div className="source-publisher">{source.publisher}</div>
-    {source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <strong>{source.title}</strong>}
-    {source.note && <p>{source.note}</p>}
-    {source.license && <span className="source-license">{source.license}</span>}
-  </article>;
+  return <li className="source-record">
+    {source.url
+      ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a>
+      : <strong>{source.title}</strong>}
+    <span className="source-meta">{source.publisher}{source.license ? ` · ${source.license}` : ''}</span>
+  </li>;
 }
 
 /** Split multi-sentence explanations into crisp scannable bullet pointers. */
@@ -247,7 +248,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
     setMiniExpanded(false);
     enterPlacing();
   };
-  const [rightTab, setRightTab] = useState<'checks' | 'site' | 'sources'>('checks');
+  const [rightTab, setRightTab] = useState<'checks' | 'site' | 'constraints' | 'sources'>('checks');
   const [showEnvelope, setShowEnvelope] = useState(true);
   const [showContext, setShowContext] = useState(true);
   const [cameraReset, setCameraReset] = useState(0);
@@ -625,6 +626,7 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         <div className="audit-tabs" role="group" aria-label="Assessment panel">
           <button className={rightTab === 'checks' ? 'active' : ''} aria-pressed={rightTab === 'checks'} onClick={() => setRightTab('checks')}><CheckCircleIcon />Assessment</button>
           <button className={rightTab === 'site' ? 'active' : ''} aria-pressed={rightTab === 'site'} onClick={() => setRightTab('site')}><MapPinIcon />Site</button>
+          <button className={rightTab === 'constraints' ? 'active' : ''} aria-pressed={rightTab === 'constraints'} onClick={() => setRightTab('constraints')}><WarningCircleIcon />Constraints</button>
           <button className={rightTab === 'sources' ? 'active' : ''} aria-pressed={rightTab === 'sources'} onClick={() => setRightTab('sources')}><FileTextIcon />Sources</button>
         </div>
         {rightTab === 'checks' ? <>
@@ -683,12 +685,16 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
         </> : rightTab === 'site' ? <div className="site-tab-content">
           <AreaCharacter plot={scenario.plot} origin={scenario.origin} landUse={siteContext.landUse} use={scenario.program.use} />
           <NeighbourhoodPanel plot={scenario.plot} origin={scenario.origin} />
-          <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} />
-        </div> : <div className="sources-content"><div className="assessment-heading"><span className="eyebrow">TRACE THE EVIDENCE</span><h2>Every input has a source.</h2><p>Mapped context, study assumptions, and reference rules.</p></div>
-          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} building footprints</strong><p>{number(siteContext.roads.length)} roads · snapshot {siteContext.dataTimestamp.slice(0, 10)}</p><p>Heights and road widths are estimated; confirm legal reserves on site.</p></div></div>
-          <h3 className="source-section-title">Context data</h3>{siteContext.sources.map(source => <SourceLink key={source.id} source={source} />)}
-          <h3 className="source-section-title">Reference rules</h3>{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}
-          <div className="scope-notes"><h3>Coverage boundary</h3><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>
+        </div> : rightTab === 'constraints' ? <div className="constraints-tab-content">
+          <ConstraintPanel plot={scenario.plot} origin={scenario.origin} targetFloors={scenario.program.targetFloors} floorHeightM={scenario.program.floorHeightM} landUse={siteContext.landUse} use={scenario.program.use} />
+        </div> : <div className="sources-content">
+          <div className="assessment-heading"><span className="eyebrow">SOURCES</span><h2>Every input has a source.</h2></div>
+          <h3 className="source-section-title">1. Governing rules &amp; zoning</h3>
+          <ul className="source-list">{scenario.rules.sources.map(source => <SourceLink key={source.id} source={source} />)}</ul>
+          <h3 className="source-section-title">2. Site &amp; map context</h3>
+          <div className="data-summary"><EyeIcon /><div><strong>{number(siteContext.buildings.length)} buildings · {number(siteContext.roads.length)} roads</strong><span>Snapshot {siteContext.dataTimestamp.slice(0, 10)} · estimated heights &amp; widths</span></div></div>
+          <ul className="source-list">{siteContext.sources.map(source => <SourceLink key={source.id} source={source} />)}</ul>
+          <details className="scope-notes"><summary>3. Coverage boundary <span>{scenario.rules.scopeNotes.length}</span></summary><ul>{scenario.rules.scopeNotes.map((note, i) => <li key={i}>{note}</li>)}</ul></details>
         </div>}
         <div className="audit-footer"><InfoIcon /><p>Early screening only. Confirm parcel, zone, and rules before a development decision.</p></div>
       </aside>

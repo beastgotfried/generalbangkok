@@ -461,7 +461,7 @@ test('the surroundings panel separates residential from commercial, and tracks t
 test('the flat ground is declared an assumption, not left unsaid', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
-  await page.getByRole('button', { name: 'Site', exact: true }).click();
+  await page.getByRole('button', { name: 'Constraints', exact: true }).click();
   // The 3D ground is one flat plane. Every other assumption in this product
   // is written down; this was the one a reader could only discover by
   // mistaking it for a measurement.

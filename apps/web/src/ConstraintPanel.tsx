@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
 import { ArrowSquareOutIcon } from '@phosphor-icons/react';
-import { foundationPlausibilityNote, physicalConstraints } from '@sitelens/data';
-import type { LonLat } from '@sitelens/domain';
+import { DEEP_FOUNDATION_STOREYS, foundationPlausibilityNote, physicalConstraints, silomAmenities } from '@sitelens/data';
+import type { BuildingUse, LandUseArea, LonLat } from '@sitelens/domain';
 import { project } from '@sitelens/engine';
+import { readCharacter } from './AreaCharacter';
+import { neighbourhoodRows, walkMinutesLabel } from './Neighbourhood';
+import { number } from './format';
 
 /**
  * The physical constraints audit list. Planning rules answer what may be
@@ -35,11 +38,13 @@ function SupportList({ constraintId, support }: {
   </ul>;
 }
 
-export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM }: {
+export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM, landUse, use }: {
   plot: LonLat[];
   origin: LonLat;
   targetFloors: number;
   floorHeightM: number;
+  landUse?: readonly LandUseArea[];
+  use?: BuildingUse;
 }) {
   // The distance to the mapped MRT centreline is the one live measurement, so
   // the constraint list recomputes when the study boundary moves.
@@ -48,7 +53,64 @@ export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM }: {
     [plot, origin],
   );
   const foundation = foundationPlausibilityNote(targetFloors, floorHeightM);
+  const fitNotes = useMemo(() => {
+    const notes: Array<{ tone: 'fit' | 'watch'; label: string; detail: string }> = [];
+    const transit = neighbourhoodRows(plot, origin, silomAmenities.points).find(row => row.category === 'transit');
+    if (transit?.nearest && transit.distanceM !== null) {
+      notes.push({
+        tone: transit.distanceM <= 500 ? 'fit' : 'watch',
+        label: transit.distanceM <= 500 ? 'Strong transit fit' : 'Longer transit walk',
+        detail: `${transit.nearest.name} · ${number(transit.distanceM)} m (${walkMinutesLabel(transit.distanceM)})`,
+      });
+    }
+    if (landUse?.length && use) {
+      const reading = readCharacter(plot, origin, landUse);
+      const matches = (use === 'condominium' && reading.character === 'residential')
+        || (use === 'office' && reading.character === 'commercial');
+      const label = matches ? 'Program matches area'
+        : reading.character === 'mixed' ? 'Mixed-use block'
+        : reading.character === 'unmapped' ? 'Sparse land-use tags'
+        : 'Use-area mismatch';
+      notes.push({
+        tone: matches || reading.character === 'mixed' ? 'fit' : 'watch',
+        label,
+        detail: `${number(reading.commercialShare * 100)}% commercial/retail · ${number(reading.residentialShare * 100)}% residential`,
+      });
+    }
+    const mrtDist = constraints.find(item => item.id === 'mrt-centreline-distance');
+    if (mrtDist) {
+      notes.push({
+        tone: 'watch',
+        label: 'MRT consent check',
+        detail: `${mrtDist.statement.replace(/^Plot stands /, '')} Confirm zone with MRTA.`,
+      });
+    }
+    const deep = foundation.targetFloors >= DEEP_FOUNDATION_STOREYS;
+    notes.push({
+      tone: deep ? 'watch' : 'fit',
+      label: deep ? 'Deep-piling cost' : 'Low-rise piling',
+      detail: deep
+        ? `${foundation.targetFloors} floors (~${foundation.approxHeightM} m) requires piles into dense sand (26–52 m); boreholes required.`
+        : `${foundation.targetFloors} floors (~${foundation.approxHeightM} m) stays below the 8-floor deep-piling break; confirm with boreholes.`,
+    });
+    notes.push({
+      tone: 'watch',
+      label: 'Pre-design enquiries',
+      detail: 'Verify MEA/MWA/BMA/telecom ducts, topographic levels, and plot boreholes.',
+    });
+    return notes;
+  }, [plot, origin, landUse, use, constraints, foundation]);
   return <section className="constraints-panel" aria-label="Physical site constraints">
+    <div className="fit-summary" aria-label="Site fit pointers">
+      <span className="eyebrow">REGION FIT</span>
+      <h2>Points to note</h2>
+      <ul className="fit-points">
+        {fitNotes.map((item, index) => <li key={index} className={`fit-point is-${item.tone}`}>
+          <span className="fit-badge">{item.tone === 'fit' ? 'Fit' : 'Watch'}</span>
+          <span><strong>{item.label}:</strong> {item.detail}</span>
+        </li>)}
+      </ul>
+    </div>
     <div className="constraints-intro">
       <h2>Physical site constraints</h2>
     </div>

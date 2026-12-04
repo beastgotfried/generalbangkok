@@ -595,7 +595,7 @@ test('physical constraints separate verified, assumed and unknown honestly', asy
   // geometry as verified fixture data, and the buried services as enquiries.
   await page.goto('/');
   await expect(page.locator('.map-status')).toContainText('Model updated');
-  await page.getByRole('button', { name: 'Site', exact: true }).click();
+  await page.getByRole('button', { name: 'Constraints', exact: true }).click();
   const panel = page.locator('.constraints-panel');
   await expect(panel).toBeVisible();
 

@@ -188,40 +188,26 @@ export function breakdownUsableArea(scenario: Scenario): UsableAreaResult {
   );
 
   const landscapeRules = ruleSources(scenario, RULE_SOURCE_MR55, RULE_SOURCE_BMA);
-  const remainderCause =
-    'No single rule accounts for this residue. It is the closing difference between the plot area and the named regions, dominated by the whole-millimetre grid the geometry engine holds every boolean cut to, and it is stated rather than hidden in another row.';
+  const remainderCause = 'Millimetre-grid rounding residue';
   const details: Record<UsableRegionId, { label: string; cause: string; sourceIds: string[] }> = {
-    // What is left after every carving rule. This is the row the rest of the
-    // screen builds on, so it cites the same landscape rules.
     buildable: {
       label: 'Net buildable',
-      cause: `What the setbacks do not take: the plot minus the road reserve, the ${format(
-        road.setbackFromCentrelineM,
-      )} m road-front line and the ${format(sideSetbackM)} m side setback. The engine fits massing inside this region.`,
+      cause: `Inside ${format(road.setbackFromCentrelineM)} m front & ${format(sideSetbackM)} m side setbacks`,
       sourceIds: landscapeRules,
     },
     'road-reserve': {
       label: 'Road reserve',
-      cause: `Lies within ${format(halfWidthM)} m of the modelled road centreline, inside the assumed ${format(
-        scenario.road.widthM,
-        1,
-      )} m road reserve. The reserve edge is input geometry, not a surveyed boundary.`,
+      cause: `Within ${format(halfWidthM)} m of centreline (${format(scenario.road.widthM, 1)} m assumed reserve)`,
       sourceIds: [SOURCE_ROAD, SOURCE_ROAD_INPUT],
     },
     'road-setback': {
       label: 'Road-front setback',
-      cause: `The road-front rule moves the buildable line to ${format(
-        road.setbackFromCentrelineM,
-      )} m from the centreline. This band runs from the reserve edge at ${format(
-        halfWidthM,
-      )} m to that line.`,
+      cause: `${format(halfWidthM)}–${format(road.setbackFromCentrelineM)} m from road centreline`,
       sourceIds: landscapeRules,
     },
     'side-setback': {
       label: 'Side and rear setback',
-      cause: `The ${format(
-        sideSetbackM,
-      )} m boundary setback strips this band along the land boundaries, counted only where the road reserve and the road-front band have not already taken it.`,
+      cause: `${format(sideSetbackM)} m boundary band`,
       sourceIds: landscapeRules,
     },
     remainder: {

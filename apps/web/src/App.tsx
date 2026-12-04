@@ -159,8 +159,7 @@ function FloorLedger({ scheme }: { scheme: Scheme }) {
       </tr>)}</tbody>
       <tfoot><tr><th colSpan={2}>Total GFA</th><td>{number(total)} m²</td></tr></tfoot>
     </table>
-    <small>Each floor is rounded to the nearest square metre and the rounding is
-    balanced across floors, so the column equals the total exactly.</small>
+    <small>Balanced to 1 m² so rows equal total GFA.</small>
   </details>;
 }
 

@@ -12,6 +12,7 @@ test-results/
 .local/
 # Private application credentials and raw AI sessions never belong in the repository.
 transcripts/
+sessions/
 credentials*
 
 # Raw delegate research reports. The brief keeps research out of the public repo.

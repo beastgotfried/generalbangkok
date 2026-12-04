@@ -19,9 +19,9 @@ Context data is bundled. The app makes no runtime Overpass request, and saved st
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/showcase-3d.png" width="420" alt="3D orbit view: regulation-clipped massing and a translucent height envelope on the Silom context" />
+      <img src="docs/assets/showcase-3d.png" width="420" alt="3D orbit view: 18-storey concave Courtyard study office massing, stepped ice-blue height envelope, mapped land use and concept comparison cards" />
       <br />
-      <sub><strong>3D orbit.</strong> Regulation-clipped massing, height envelope and mapped land use on real Silom buildings.</sub>
+      <sub><strong>3D orbit.</strong> 18-storey stepped massing on a concave Courtyard plot with ice-blue height envelope, mapped land use and concept comparison.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="docs/assets/showcase-plan.png" width="420" alt="Plan editor: editable plot polygon, facing road, setbacks, floor plates and scale bar over Silom context" />
@@ -36,9 +36,9 @@ Context data is bundled. The app makes no runtime Overpass request, and saved st
       <sub><strong>Street walk.</strong> First-person walk on the mapped road graph, with the proposal at eye level.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/showcase-site.png" width="420" alt="Site tab: walking access and physical constraints marked verified, assumed or enquiry required" />
+      <img src="docs/assets/showcase-site.png" width="420" alt="Site intelligence: enlarged Silom land-use region picker beside surroundings character shares and walking access" />
       <br />
-      <sub><strong>Site lens.</strong> Walking access and physical constraints split into verified, assumed and enquiry.</sub>
+      <sub><strong>Site &amp; area picker.</strong> Enlarged Silom land-use map with named region teleport, surroundings shares and walking access.</sub>
     </td>
   </tr>
 </table>

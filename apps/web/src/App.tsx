@@ -47,6 +47,14 @@ function SourceLink({ source }: { source: SourceReference }) {
   </article>;
 }
 
+/** Split multi-sentence explanations into crisp scannable bullet pointers. */
+function splitPointers(text: string): string[] {
+  return text
+    .split(/(?<!B\.E|ss|vol|e\.g|i\.e|No|est)\.\s+|;\s+/i)
+    .map(item => item.trim().replace(/\.$/, ''))
+    .filter(Boolean);
+}
+
 function FindingRow({ finding, sourceById }: { finding: Finding; sourceById: ReadonlyMap<string, SourceReference> }) {
   const Icon = finding.relation === 'informational' && finding.status === 'pass' ? InfoIcon : finding.status === 'pass' ? CheckCircleIcon : finding.status === 'fail' ? XCircleIcon : WarningCircleIcon;
   /*
@@ -78,9 +86,11 @@ function FindingRow({ finding, sourceById }: { finding: Finding; sourceById: Rea
         : `${quantity(finding.measured, finding.unit)} · needs verification`
       : comparisonQuantity(finding.measured, finding.limit, finding.unit, finding.relation);
   const style = informational && finding.status === 'pass' ? 'informational' : finding.status;
+  const points = splitPointers(finding.explanation);
   return <details className={`finding ${style}`}>
     <summary><Icon weight="duotone" /><span><strong>{finding.label}</strong><small>{measurement}</small></span><span className="finding-label">{badge}</span></summary>
-    <div className="finding-detail"><p>{finding.explanation}</p>
+    <div className="finding-detail">
+      <ul className="detail-points">{points.map((point, index) => <li key={index}>{point}.</li>)}</ul>
       {finding.sourceIds.map(id => { const source = sourceById.get(id); return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowSquareOutIcon /></a> : <span className="source-id" key={id}>{source?.title ?? PROVENANCE_LABEL[id] ?? id}</span>; })}
     </div>
   </details>;
@@ -619,51 +629,46 @@ function StudyWorkspace({ siteContext }: { siteContext: SiteContext }) {
           <button className={rightTab === 'sources' ? 'active' : ''} aria-pressed={rightTab === 'sources'} onClick={() => setRightTab('sources')}><FileTextIcon />Sources</button>
         </div>
         {rightTab === 'checks' ? <>
-          <div className="assessment-heading"><span className="eyebrow">FEASIBILITY SCREENING</span><h2>{scheme?.name ?? 'Your site, evaluated'}</h2><p>{scheme?.description ?? 'The envelope and concepts update as you change the study.'}</p></div>
+          <div className="assessment-heading"><span className="eyebrow">FEASIBILITY SCREENING</span><h2>{scheme?.name ?? 'Your site, evaluated'}</h2></div>
           {/*
             Only a legal failure may claim the design fails. A program that the
             site cannot carry is reported by the shortfall notice instead; it
             breaks no regulation and must not colour the screening result.
           */}
-          <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Review the failed constraints below.' : 'Reference profile checks only. Confirm parcel, zone, and road access.'}</p></div></div>
+          <div className={`verdict-note ${legalFailCount ? 'has-failure' : ''}`}><WarningCircleIcon weight="duotone" /><div><strong>{legalFailCount ? 'Some checks fail' : evidenceUnknown ? 'Evidence incomplete' : !ready ? 'Analysis pending' : assessment?.verdict === 'infeasible' ? 'No feasible design' : 'Screening result'}</strong><p>{legalFailCount ? 'Failed constraints flagged below.' : 'Reference profile only — confirm parcel, zone, and road access.'}</p></div></div>
           {scheme && <div className="metrics-ledger" data-stale={stale ? 'true' : undefined} aria-busy={analysis.status === 'pending'}><div className="gfa-total"><span>Gross floor area</span><strong>{number(scheme.metrics.grossFloorAreaM2)}<small>m²</small></strong>
-              <p className="plain-summary">{number(scheme.metrics.grossFloorAreaM2)} m² across {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')} ({number(scheme.metrics.heightM, 1)} m).</p>
               {/*
                 The storey slider is a request, not a result. When the site
                 cannot carry it, the difference is the single most important
                 thing on this screen and must not be left to a checklist row.
               */}
-              {shortfall && <p className="shortfall" role="status">
-                <WarningCircleIcon weight="duotone" /><span>{shortfall}{tallerScheme
-                  ? ` The ${tallerScheme.name.toLowerCase()} concept reaches ${tallerScheme.metrics.floors} ${plural(tallerScheme.metrics.floors, 'floor')} at ${number(tallerScheme.metrics.heightM, 1)} m.`
-                  : ''}</span>
-              </p>}
+              {shortfall && <div className="shortfall" role="status">
+                <WarningCircleIcon weight="duotone" />
+                <ul className="shortfall-points">
+                  {splitPointers(shortfall).map((point, index) => <li key={index}>{point}.</li>)}
+                  {tallerScheme && <li>{tallerScheme.name} reaches {tallerScheme.metrics.floors} {plural(tallerScheme.metrics.floors, 'floor')} at {number(tallerScheme.metrics.heightM, 1)} m.</li>}
+                </ul>
+              </div>}
             </div>
             <dl>
               {/*
                 The FAR ratio is printed with the budget that actually binds.
-                4.2x against a 10x cap reads as 58% headroom to build, while
-                the coupled coverage and open-space budget caps GFA at about
-                11,341 m², not the 27,002 m² the FAR allowance suggests.
               */}
               <div>
                 <dt>Floor area ratio (FAR)</dt>
                 <dd>{number(scheme.metrics.far, 2)}× <span>/ {scenario.rules.farMax}×</span>
                   {gfaBudget && <small className="metric-budget" data-far-binding={gfaBudget.farBinds ? 'true' : 'false'}>
-                    {number(gfaBudget.usedPercent)}% of the {number(gfaBudget.maxGfaM2)} m² coupled budget
-                    {' · '}{gfaBudget.farBinds
-                      ? 'FAR is the binding cap'
-                      : `FAR not reached; coverage and open space cap GFA at ${number(gfaBudget.maxGfaM2)} m²`}
+                    {number(gfaBudget.usedPercent)}% of {number(gfaBudget.maxGfaM2)} m² budget · {gfaBudget.farBinds ? 'FAR binds' : 'coverage/OSR cap'}
                   </small>}
                 </dd>
               </div>
-              <div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m</dd></div>
+              <div><dt>Building height</dt><dd>{number(scheme.metrics.heightM, 1)} m <span>· {scheme.metrics.floors} {plural(scheme.metrics.floors, 'floor')}</span></dd></div>
               <div>
                 <dt>Ground coverage</dt>
                 <dd>{number(scheme.metrics.footprintAreaM2)} m² <span>· {number(coveragePercent ?? 0)}% / {number(scenario.program.coverageRatio * 100)}% cap</span></dd>
               </div>
               <div><dt>Open space</dt><dd>{number(scheme.metrics.openSpaceM2)} m²</dd></div>
-              <div><dt>Open space ratio (OSR)</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>open space ÷ floor area (GFA)</span></dd></div>
+              <div><dt>Open space ratio (OSR)</dt><dd>{number(scheme.metrics.osrPercent, 1)}% <span>open space ÷ GFA</span></dd></div>
             </dl>
             {assessment && <UsableArea assessment={assessment} scenario={scenario} sources={sources} />}
           </div>}

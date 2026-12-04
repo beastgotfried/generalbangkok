@@ -30,7 +30,7 @@ function SupportList({ constraintId, support }: {
       {item.url
         ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowSquareOutIcon /></a>
         : <strong className="support-title">{item.title}</strong>}
-      <small>{item.publisher}{item.note ? `. ${item.note}` : ''}</small>
+      <small>{item.publisher}</small>
     </li>)}
   </ul>;
 }
@@ -51,9 +51,6 @@ export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM }: {
   return <section className="constraints-panel" aria-label="Physical site constraints">
     <div className="constraints-intro">
       <h2>Physical site constraints</h2>
-      <p>Planning rules answer what may be built. These rows answer what the
-        site can carry, and who must be asked first. None of them stands in for
-        a survey or a utility answer.</p>
     </div>
     <ul className="constraints-legend" aria-label="Evidence legend">
       <li className="legend-verified">Verified</li>
@@ -63,15 +60,19 @@ export function ConstraintPanel({ plot, origin, targetFloors, floorHeightM }: {
     <ol className="constraint-list">
       {constraints.map(constraint => <li key={constraint.id} data-constraint-id={constraint.id} className={`constraint-item ${constraint.status}`}>
         <h3 className="constraint-name"><span>{constraint.name}</span><span className={`status-chip ${constraint.status}`}>{STATUS_LABEL[constraint.status]}</span></h3>
-        <p className="constraint-statement">{constraint.statement}</p>
-        <p className="constraint-consequence"><strong>For this study.</strong> {constraint.consequence}</p>
+        <ul className="constraint-points">
+          <li className="constraint-statement">{constraint.statement}</li>
+          <li className="constraint-consequence"><strong>Action:</strong> {constraint.consequence}</li>
+        </ul>
         <SupportList constraintId={constraint.id} support={constraint.support} />
       </li>)}
     </ol>
     <div className="foundation-note" data-storeys={foundation.targetFloors}>
       <h3 className="constraint-name"><span>{foundation.name}</span><span className={`status-chip ${foundation.status}`}>{STATUS_LABEL[foundation.status]}</span></h3>
-      <p className="constraint-statement">{foundation.statement}</p>
-      <p className="constraint-consequence">{foundation.consequence}</p>
+      <ul className="constraint-points">
+        <li className="constraint-statement">{foundation.statement}</li>
+        <li className="constraint-consequence"><strong>Scope:</strong> {foundation.consequence}</li>
+      </ul>
       <SupportList constraintId="foundation-note" support={foundation.support} />
     </div>
   </section>;

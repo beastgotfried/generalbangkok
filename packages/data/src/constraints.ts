@@ -101,40 +101,31 @@ const railFixture = railFixtureJson as unknown as RailFixture;
 const supportGazette = (): ConstraintSupport => ({
   kind: 'source',
   id: 'mrt-zone-gazette-2565',
-  title:
-    'Ministry of Transport announcement, building-restriction safety zone along the MRT network (กำหนดเขตปลอดภัยระบบรถไฟฟ้า). Gazette volume and part UNVERIFIED: the reference carried into this build pairs volume 141 with B.E. 2565, and B.E. 2565 publications sit in volume 139, so the pairing is self-inconsistent and the specific announcement could not be located. Verify at ratchakitcha.soc.go.th or against the MRTA announcement index before relying on it.',
-  publisher: 'Royal Thai Government Gazette (ราชกิจจานุเบกษา)',
-  note:
-    'Read through SiteLens research. The corridor width could not be verified: the gazetted plan is a 1:50,000 schematic and the detailed plan is only inspectable in person at MRTA headquarters. The gazette volume and the B.E. date come from the research record and have not been re-checked against the printed gazette.',
+  title: 'MOT MRT building-restriction safety zone announcement (gazette volume/part UNVERIFIED)',
+  publisher: 'Royal Thai Government Gazette',
 });
 
 const supportMrtaConditions = (): ConstraintSupport => ({
   kind: 'source',
   id: 'mrta-conditions-2568',
-  title:
-    'MRTA announcement: conditions for constructing, altering or demolishing buildings inside the railway safety zone that affect the MRT Chaloem Ratchamongkhon Line underground structures, B.E. 2568 (2025)',
+  title: 'MRTA safety-zone construction conditions (MRT Blue Line, B.E. 2568)',
   url: 'https://www.mrta.co.th/en/announce1/32255',
-  publisher: 'Mass Rapid Transit Authority of Thailand (การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย)',
-  note: 'The working-level conditions a building inside the safety zone must satisfy.',
+  publisher: 'MRTA',
 });
 
 const enquiryMrtaZone = (): ConstraintSupport => ({
   kind: 'enquiry',
   id: 'mrta-zone-confirmation',
-  title: 'MRTA: written confirmation of the safety-zone boundary at this plot',
-  publisher: 'Mass Rapid Transit Authority of Thailand (การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย)',
-  note:
-    'The gazetted corridor width is not published at usable resolution; apply for the zone boundary and the conditions (consent plus impact check) before foundation design.',
+  title: 'MRTA: written safety-zone boundary and consent conditions',
+  publisher: 'MRTA',
 });
 
 const supportSubsoilLikitlersuang = (): ConstraintSupport => ({
   kind: 'source',
   id: 'subsoil-likitlersuang-2013',
-  title: 'Small strain stiffness and stiffness degradation curve of Bangkok Clays',
+  title: 'Small strain stiffness of Bangkok Clays (Soils & Foundations, 2013)',
   url: 'https://doi.org/10.1016/j.sandf.2013.06.003',
-  publisher: 'Likitlersuang, Teachavorasinskun, Surarak, Oh and Balasubramaniam; Soils and Foundations 53(4), 2013',
-  note:
-    'Subsoil profile from MRT Blue Line exploration: made ground 0-1 m; soft to medium-stiff clays 1-14 m; stiff to very stiff clays 14-26 m; first dense sand 26-37 m; very stiff to hard clays 37-45 m; second dense sand 45-52 m.',
+  publisher: 'Likitlersuang et al.',
 });
 
 const supportPilingTeparaksa = (): ConstraintSupport => ({
@@ -143,77 +134,63 @@ const supportPilingTeparaksa = (): ConstraintSupport => ({
   title: 'Current practice of piling works in Bangkok subsoils',
   url:
     'https://www.press-in.org/_upload/files/Newsletter/topics/special%20contribution/Special%20Cotribution%20from%20Thailand.pdf',
-  publisher: 'Wanchai Teparaksa, Chulalongkorn University; Press-in Engineering newsletter',
-  note:
-    'Low-rise piles tip in the first dense silty sand; high-rise pile tips go deeper, into the second dense sand layer.',
+  publisher: 'W. Teparaksa, Chulalongkorn Univ.',
 });
 
 const supportSubsidenceDgr = (): ConstraintSupport => ({
   kind: 'source',
   id: 'subsidence-dgr-chapter',
-  title: 'Groundwater Environment in Bangkok and the Surrounding Vicinity, Thailand (chapter 11)',
+  title: 'Groundwater Environment in Bangkok (ch. 11, 2016)',
   url:
     'https://community.connective-cities.net/system/files/2022-05/Groundwater%20Environment%20in%20Bangkok%20and%20the%20Surrounding%20Vicinity%2C%20Thailand.pdf',
-  publisher: 'Lorphensri, Nettasana and Ladawadee, Department of Groundwater Resources; Groundwater Environment in Asian Cities, 2016',
-  note:
-    'Recent-period average subsidence about 1 cm per year across the area, up to 2 cm per year in parts of the surrounding provinces; early 1980s peak 5-10 cm per year in central Bangkok.',
+  publisher: 'Dept. of Groundwater Resources',
 });
 
 const supportSubsidencePhienwej = (): ConstraintSupport => ({
   kind: 'source',
   id: 'subsidence-phienwej-2006',
-  title: 'Land subsidence in Bangkok, Thailand',
+  title: 'Land subsidence in Bangkok, Thailand (Eng. Geology, 2006)',
   url: 'https://doi.org/10.1016/j.enggeo.2005.10.004',
-  publisher: 'Phien-wej, Giao and Nutalaya; Engineering Geology 82(4), 2006',
-  note:
-    'Documents the subsidence history and its consequences for flood risk and foundation problems in Bangkok; early 1980s peak rate about 120 mm per year.',
+  publisher: 'Phien-wej et al.',
 });
 
 const supportElevationPanya = (): ConstraintSupport => ({
   kind: 'source',
   id: 'flood-elevation-panya-2009',
-  title: 'Climate Change Impact and Adaptation Study for Bangkok Metropolitan Region: Final Report',
+  title: 'Bangkok Metropolitan Region Climate Adaptation Study (2009)',
   url:
     'https://documents1.worldbank.org/curated/en/834261468025503285/pdf/508980ESW0v10P1pt1bangkok1report111.pdf',
-  publisher: 'Panya Consultants for the World Bank, 2009',
-  note:
-    'The basin is flat at an average elevation of about 1-2 m above mean sea level, with certain spots lowered to sea level by land subsidence.',
+  publisher: 'Panya Consultants / World Bank',
 });
 
 const supportFlood2011 = (): ConstraintSupport => ({
   kind: 'source',
   id: 'flood-2011-rapid-assessment',
-  title: 'Thai Flood 2011: Rapid Assessment for Resilient Recovery and Reconstruction Planning',
+  title: 'Thai Flood 2011 Rapid Assessment (2012)',
   url:
     'https://documents1.worldbank.org/curated/en/262141468118140200/pdf/698220WP0v20P10se0Only060Box370022B.pdf',
-  publisher: 'World Bank, 2012',
-  note: 'The 2011 floods affected 66 of 77 provinces and ran from July into December 2011.',
+  publisher: 'World Bank',
 });
 
 const enquiryBoreholes = (): ConstraintSupport => ({
   kind: 'enquiry',
   id: 'boreholes-on-plot',
-  title: 'Site investigation: boreholes on the plot to the design depth',
+  title: 'Plot boreholes to design depth',
   publisher: 'Licensed geotechnical engineer (Thailand)',
-  note:
-    'No public borehole log with readings was found for an individual Bangkok plot. Commission the investigation before foundation design; nothing in this model replaces it.',
 });
 
 const enquiryBtcs = (): ConstraintSupport => ({
   kind: 'enquiry',
   id: 'btcs-clearing-conditions',
-  title: 'BTSC: clearance conditions for work beside the BTS viaduct',
-  publisher: 'Bangkok Mass Transit System Public Company Limited (BTSC)',
-  note:
-    'Research found no gazetted building-restriction zone for the BTS equivalent to the MRT one; the operator sets the practical conditions for cranes, hoardings and oversail.',
+  title: 'BTSC: viaduct crane, hoarding, and oversail clearances',
+  publisher: 'BTSC',
 });
 
 const enquiryMrtaPlans = (): ConstraintSupport => ({
   kind: 'enquiry',
   id: 'mrta-infrastructure-plans',
-  title: 'MRTA: infrastructure plans and wayleave for the MRT corridor',
-  publisher: 'Mass Rapid Transit Authority of Thailand (การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย)',
-  note: 'Use when the mapped alignment or the zone boundary is unavailable or unreadable.',
+  title: 'MRTA: corridor infrastructure plans and wayleave',
+  publisher: 'MRTA',
 });
 
 /** The fixture source record, built per snapshot so the date stays true. */
@@ -224,8 +201,7 @@ function supportFixture(fixture: RailFixture): ConstraintSupport {
     id: 'osm-rail-fixture',
     title: source?.title ?? 'OpenStreetMap rail extract fixture',
     url: 'https://www.openstreetmap.org/copyright',
-    publisher: 'OpenStreetMap contributors',
-    note: `Snapshot of ${fixture.dataTimestamp.slice(0, 10)}; rail lines clipped to the study bbox, stations recorded with their distance to the bbox. Mapped alignments are volunteer geometry, not a survey and not a legal corridor boundary.`,
+    publisher: `OpenStreetMap contributors (${fixture.dataTimestamp.slice(0, 10)})`,
   };
 }
 
@@ -233,10 +209,8 @@ function supportMrtaZoneEntitlement(): ConstraintSupport {
   return {
     kind: 'source',
     id: 'mrta-act-2543',
-    title: 'Mass Rapid Transit Authority of Thailand Act B.E. 2543 (2000), sections 37-38',
-    publisher: 'Royal Thai Government Gazette (ราชกิจจานุเบกษา)',
-    note:
-      'Sections 37-38 ground the consent step and the impact check for building inside the zone. Referenced through SiteLens research; the section text has not been re-read from the printed act.',
+    title: 'MRTA Act B.E. 2543 (2000), sections 37–38',
+    publisher: 'Royal Thai Government Gazette',
   };
 }
 
@@ -411,8 +385,8 @@ function stationOperatorEnquiries(fixture: RailFixture): ConstraintSupport[] {
 
 function railAlignmentEntry(fixture: RailFixture, group: AlignmentGroup): PhysicalConstraint {
   const isMrt = group.kind === 'tunnel';
-  const layers = group.layers.length ? ` (mapped layer${group.layers.length > 1 ? 's' : ''} ${group.layers.join(' and ')})` : '';
-  const approximate = group.approximateNote ? ' OSM contributors tagged part of these ways approximate.' : '';
+  const layers = group.layers.length ? ` (layer${group.layers.length > 1 ? 's' : ''} ${group.layers.join('/')})` : '';
+  const approximate = group.approximateNote ? ' Partly tagged approximate in OSM.' : '';
   if (isMrt) {
     const shafts = fixture.shafts.length;
     return {
@@ -420,10 +394,10 @@ function railAlignmentEntry(fixture: RailFixture, group: AlignmentGroup): Physic
       name: 'MRT tunnel under the study area',
       status: 'verified',
       statement:
-        `OpenStreetMap maps about ${metresText(group.lengthM)} m of the ${group.name} through the study bbox in tunnel${layers}, with ${group.tracks} mapped track way${group.tracks === 1 ? '' : 's'}` +
-        `${shafts > 0 ? ` and ${shafts} mapped ventilation-shaft building${shafts === 1 ? '' : 's'} near the route` : ''}.${approximate}`,
+        `~${metresText(group.lengthM)} m of ${group.name} tunnel${layers}, ${group.tracks} track way${group.tracks === 1 ? '' : 's'}` +
+        `${shafts > 0 ? `, ${shafts} ventilation shaft${shafts === 1 ? '' : 's'}` : ''}.${approximate}`,
       consequence:
-        'A mapped tunnel under the study area makes the MRT safety zone the deciding question for any foundation nearby. The mapped centreline is volunteer geometry, not a survey, and is not the gazetted corridor boundary.',
+        'Volunteer OSM alignment, not a legal survey or gazetted corridor; confirm exact tunnel clearance with MRTA.',
       support: [supportFixture(fixture), supportGazette(), supportMrtaConditions()],
     };
   }
@@ -431,9 +405,9 @@ function railAlignmentEntry(fixture: RailFixture, group: AlignmentGroup): Physic
     id: 'rail-alignment-bts-silom-line',
     name: 'BTS viaduct over the study area',
     status: 'verified',
-    statement: `OpenStreetMap maps about ${metresText(group.lengthM)} m of the ${group.name} through the study bbox on an elevated viaduct${layers}, with ${group.tracks} mapped track way${group.tracks === 1 ? '' : 's'}.`,
+    statement: `~${metresText(group.lengthM)} m of ${group.name} elevated viaduct${layers}, ${group.tracks} track way${group.tracks === 1 ? '' : 's'}.`,
     consequence:
-      'An elevated rail over the study area constrains cranes, hoardings and oversail, and any use of the air space beside it. Research found no gazetted building-restriction zone for the BTS equivalent to the MRT one, so this entry makes no zone claim; the MRT entry above cites a gazette and this one cannot.',
+      'Constrains cranes, hoardings, and oversail. No gazetted BTS zone found; this entry makes no zone claim — confirm clearances with BTSC.',
     support: [supportFixture(fixture), enquiryBtcs()],
   };
 }
@@ -457,11 +431,11 @@ function distanceEntry(fixture: RailFixture, plot: LonLat[], origin: LonLat, toL
   }
   return {
     id: 'mrt-centreline-distance',
-    name: 'Distance from this plot to the mapped MRT alignment',
+    name: 'Distance to mapped MRT alignment',
     status: 'verified',
-    statement: `This study plot stands about ${metresText(distance)} m from the mapped MRT Blue Line centreline, straight line to the MRT ways mapped inside the study bbox (EPSG:32647 local metres).`,
+    statement: `Plot stands about ${metresText(distance)} m from the mapped MRT Blue Line centreline (straight line, EPSG:32647 local metres).`,
     consequence:
-      'Read this number as measured proximity, not compliance: coverage by the MRT safety zone is not derived from it, and the gazetted corridor width is not published at usable resolution. That decision belongs to the MRTA enquiry in the zone entry.',
+      'Measured proximity only, not compliance. Confirm safety-zone coverage directly with MRTA.',
     support: [supportFixture(fixture), supportGazette(), enquiryMrtaZone()],
   };
 }
@@ -472,9 +446,8 @@ function stationsEntry(fixture: RailFixture): PhysicalConstraint {
       id: 'rail-stations',
       name: 'Rail stations serving the study area',
       status: 'unknown',
-      statement: 'No rail stations are recorded in the rail fixture for this site snapshot.',
-      consequence:
-        'Treat station proximity as unexamined and ask the operators: MRTA for MRT, BTSC for BTS.',
+      statement: 'No rail stations recorded in this snapshot.',
+      consequence: 'Ask MRTA (MRT) and BTSC (BTS) for station clearance rules.',
       support: [enquiryMrtaPlans(), enquiryBtcs()],
     };
   }
@@ -482,11 +455,11 @@ function stationsEntry(fixture: RailFixture): PhysicalConstraint {
     id: 'rail-stations',
     name: 'Rail stations serving the study area',
     status: 'verified',
-    statement: `OpenStreetMap maps ${fixture.stations.length} rail stations relevant to the study: ${fixture.stations
+    statement: `${fixture.stations.length} mapped stations: ${fixture.stations
       .map(stationLabel)
       .join('; ')}.`,
     consequence:
-      'Station boxes come with entrances, ventilation structures and crowd-management corridors that reach beyond the platform; confirm structural clearances before building near any of them.',
+      'Confirm structural clearances for station boxes, vents, and entrances.',
     support: [supportFixture(fixture), ...stationOperatorEnquiries(fixture)],
   };
 }
@@ -497,9 +470,9 @@ function mrtZoneEntry(): PhysicalConstraint {
     name: 'MRT building-restriction safety zone',
     status: 'assumed',
     statement:
-      'A building-restriction safety zone runs along the MRT network, announced by the Ministry of Transport under sections 37-38 of the MRTA Act B.E. 2543, with MRTA setting the working conditions. Building inside the zone needs MRTA consent plus an impact check; the zone is a consent step, not a ban. The exact gazette volume and part for the announcement are not confirmed in this build and are marked so in the source record: confirm the citation, and the corridor, with MRTA.',
+      'MRTA Act B.E. 2543 (ss. 37-38): building inside the zone needs MRTA consent plus an impact check (not a ban). Gazette citation not confirmed.',
     consequence:
-      'A plot near the MRT acquires a consent step and an impact assessment before anything is built - the kind of fact a developer should learn in screening, not in month four. Whether this plot falls inside is kept an assumption: the gazetted plan is a 1:50,000 schematic, the detailed plan is only inspectable in person at MRTA headquarters, and no corridor width is published at usable resolution. Confirm coverage with MRTA; do not read the mapped tunnel distance below as the zone.',
+      'Kept as assumption — gazetted plan is a 1:50,000 schematic and no corridor width is published at usable resolution. Confirm coverage in person at MRTA HQ.',
     support: [supportGazette(), supportMrtaZoneEntitlement(), supportMrtaConditions(), enquiryMrtaZone()],
   };
 }
@@ -510,9 +483,9 @@ function subsoilProfileEntry(): PhysicalConstraint {
     name: 'Subsoil under central Bangkok',
     status: 'assumed',
     statement:
-      'Published Bangkok stratigraphy: made ground 0-1 m; soft to medium-stiff clays to about 14 m (the soft marine clay); stiff to very stiff clays to about 26 m; first dense sand at about 26-37 m; very stiff to hard clays to about 45 m; second dense sand at about 45-52 m. Piles must reach a dense sand stratum.',
+      'Published layers: fill 0-1 m; soft to medium-stiff clays to about 14 m; stiff clays to 26 m; first dense sand at about 26-37 m; second dense sand 45-52 m. Piles must reach a dense sand stratum.',
     consequence:
-      'City-wide published stratigraphy applied to this site as an assumption, not a reading of this plot. It is not a borehole log, and no public borehole readings for an individual Bangkok plot were found.',
+      'City-wide literature assumption, not a reading of this plot or a borehole log.',
     support: [supportSubsoilLikitlersuang(), supportPilingTeparaksa(), enquiryBoreholes()],
   };
 }
@@ -523,9 +496,9 @@ function landSubsidenceEntry(): PhysicalConstraint {
     name: 'City-wide land subsidence',
     status: 'assumed',
     statement:
-      'Groundwater-driven subsidence: published recent-period figures put the regional average at about 1 cm per year, with parts of the surrounding provinces still at 2 cm per year after a 1980s peak of 5-10 cm per year in central Bangkok.',
+      'Regional average ~1 cm/yr (up to 2 cm/yr in surrounding provinces; 1980s peak 5-10 cm/yr).',
     consequence:
-      'A city-wide figure, not a yardstick for this plot. Ground levels, road levels and drainage inverts must be designed against a survey of this site, not against this statement.',
+      'City-wide baseline only; set ground, road, and drain levels from a site survey.',
     support: [supportSubsidenceDgr(), supportSubsidencePhienwej()],
   };
 }
@@ -536,18 +509,17 @@ function floodExposureEntry(): PhysicalConstraint {
     name: 'Flood exposure and site level',
     status: 'assumed',
     statement:
-      'Bangkok sits on flat delta land that averages about 1-2 m above mean sea level, with some spots lowered to sea level by subsidence. Flood history is real: the 2011 floods affected 66 of 77 provinces and ran from July into December.',
+      'Flat delta ~1-2 m above mean sea level (2011 floods affected 66 of 77 provinces).',
     consequence:
-      'A city-level elevation band, not a survey of this plot. Set finished floor levels from a survey of this site and the BMA drainage requirements for the street, not from this figure.',
+      'Set finished floor levels from a site survey and BMA street drainage rules.',
     support: [
       supportElevationPanya(),
       supportFlood2011(),
       {
         kind: 'enquiry',
         id: 'bma-drainage-requirements',
-        title: 'BMA Drainage and Sewerage Department: flood-protection and drainage requirements for the street',
-        publisher: 'Bangkok Metropolitan Administration (กรุงเทพมหานคร)',
-        note: 'Confirm the required finished floor level and drainage connection for this land.',
+        title: 'BMA Drainage: finished floor level and street drain connection',
+        publisher: 'Bangkok Metropolitan Administration',
       },
     ],
   };
@@ -555,16 +527,7 @@ function floodExposureEntry(): PhysicalConstraint {
 
 /*
  * The ground in the 3D and plan views is one flat plane at a single level.
- * That is a modelling choice, and until it was written down it was an
- * invisible one: a reader saw a flat site and had no way to tell a measured
- * surface from an assumed one. Stating it is the whole point of this entry.
- *
- * No elevation model is carried, and adding one would not improve the answer
- * here. Open DEM coverage for Bangkok is 30 m-posting with vertical error of
- * several metres, over a delta that is flat to within a metre or two across
- * the whole district; a surface sampled from it would move the drawing by
- * less than its own error bar while looking like a measurement. What governs
- * foundations on this ground is the subsoil entry above, not the surface.
+ * Stating it explicitly keeps the assumption visible to every reader.
  */
 function groundElevationEntry(): PhysicalConstraint {
   return {
@@ -572,9 +535,9 @@ function groundElevationEntry(): PhysicalConstraint {
     name: 'Ground surface and site levels',
     status: 'assumed',
     statement:
-      'This model draws the ground as one flat plane at a single level across the whole study area. No terrain model, contour set or slope is carried, and no elevation is read for this plot. The assumption rests on the published city-level figure: the basin is flat at an average of about 1-2 m above mean sea level, with spots lowered to sea level by subsidence.',
+      'Model draws one flat plane (~1-2 m MSL city average). No terrain model, contours, or slope carried.',
     consequence:
-      'Every level in this model is relative: storey elevations are measured up from an assumed ground of zero, not from a datum. Nothing here establishes the existing surface level, a fall across the plot, a cut-and-fill quantity, or a level difference to the street. A topographic survey sets those, and the finished floor level also answers to the flood and drainage entries above.',
+      'Storey heights are relative to zero, not from a datum. Run a topographic survey for real levels and street falls.',
     support: [
       supportElevationPanya(),
       {
@@ -582,8 +545,6 @@ function groundElevationEntry(): PhysicalConstraint {
         id: 'topographic-survey',
         title: 'Topographic survey of the plot, levelled to a national datum',
         publisher: 'Licensed surveyor (Thailand)',
-        note:
-          'Establishes existing ground levels, the fall across the plot and the level difference to the street. This model assumes a flat plane in place of all three.',
       },
     ],
   };
@@ -595,41 +556,40 @@ function buriedUtilitiesEntry(): PhysicalConstraint {
     name: 'Buried services under and beside the plot',
     status: 'unknown',
     statement:
-      'Electricity lines (MEA), water mains (MWA), drains (BMA) and telecom ducts may run under or beside this plot. None of these networks is open data, so this model refuses to guess where any line runs.',
+      'Power (MEA), water (MWA), drains (BMA), and telecom ducts are not open data; model refuses to guess routes.',
     consequence:
-      'This is an enquiry per utility, not a drawing. Until each network answers, treat the ground under the plot as unexamined. The BMA unified utility enquiry below is the single front door for the requests.',
+      'Treat underground services as unexamined; lodge checks via the BMA unified utility portal.',
     support: [
       {
         kind: 'enquiry',
         id: 'utility-enquiry-electricity',
-        title: 'Metropolitan Electricity Authority (MEA): underground electricity lines and wayleaves',
-        publisher: 'Metropolitan Electricity Authority (การไฟฟ้านครหลวง)',
+        title: 'Metropolitan Electricity Authority (MEA): underground lines and wayleaves',
+        publisher: 'MEA',
       },
       {
         kind: 'enquiry',
         id: 'utility-enquiry-water',
         title: 'Metropolitan Waterworks Authority (MWA): water mains and connections',
-        publisher: 'Metropolitan Waterworks Authority (การประปานครหลวง)',
+        publisher: 'MWA',
       },
       {
         kind: 'enquiry',
         id: 'utility-enquiry-drainage',
-        title: 'BMA Drainage and Sewerage Department: drains and flood-protection assets',
-        publisher: 'Bangkok Metropolitan Administration (กรุงเทพมหานคร)',
+        title: 'BMA Drainage: drains and flood assets',
+        publisher: 'BMA',
       },
       {
         kind: 'enquiry',
         id: 'utility-enquiry-telecom',
-        title: 'Telecom duct operators: National Telecom Public Company Limited and licensed carriers',
-        publisher: 'National Telecom Public Company Limited and licensed carriers',
+        title: 'Telecom ducts: National Telecom and licensed carriers',
+        publisher: 'NT / licensed carriers',
       },
       {
         kind: 'enquiry',
         id: 'bma-unified-utility-enquiry',
-        title: 'BMA unified utility enquiry (routes all utility requests)',
+        title: 'BMA unified utility enquiry portal',
         url: 'https://bma-utility.bangkok.go.th/',
-        publisher: 'Bangkok Metropolitan Administration (กรุงเทพมหานคร)',
-        note: 'The single entry point a developer uses to lodge the utility checks at once.',
+        publisher: 'BMA',
       },
     ],
   };
@@ -641,9 +601,9 @@ function boreholesEntry(): PhysicalConstraint {
     name: 'Ground readings for this plot',
     status: 'unknown',
     statement:
-      'No public borehole log with readings was found for an individual Bangkok plot. The subsoil entry above is therefore cited city-wide literature, and the foundation note below inherits the same limit.',
+      'No public borehole log exists for an individual Bangkok plot.',
     consequence:
-      'Commission boreholes to the design depth by a licensed geotechnical engineer before foundation design. Nothing in this panel replaces that work, and nothing here reads as a geotechnical clearance.',
+      'Commission licensed boreholes to design depth before foundation design.',
     support: [enquiryBoreholes()],
   };
 }
@@ -709,14 +669,14 @@ export function foundationPlausibilityNote(targetFloors: number, floorHeightM: n
   const heightM = Math.round(floors * floorHeightM);
   const deep = floors >= DEEP_FOUNDATION_STOREYS;
   const statement = deep
-    ? `A ${floors}-storey request (about ${heightM} m) is a deep-foundation project on Bangkok ground. Published stratigraphy: soft marine clay about 14 m thick, stiffer clays below it, first dense sand at about 26-37 m. Piles must reach a dense sand stratum; published high-rise practice puts pile tips deeper, into the first or second dense sand.`
-    : `A ${floors}-storey request (about ${heightM} m) is light enough that the published Bangkok profile does not force the deepest piling by itself: the soft marine clay still runs about 14 m thick, and published low-rise practice uses piles tipped in the first dense sand layer (about 23-28 m).`;
+    ? `${floors}-storey request (~${heightM} m): deep-foundation project through soft marine clay about 14 m thick. Piles must reach a dense sand stratum (first 26-37 m or second 45-52 m).`
+    : `${floors}-storey request (~${heightM} m): soft marine clay still runs about 14 m thick; low-rise piles typically tip in first dense sand (23-28 m).`;
   return {
     name: `Foundation plausibility at ${floors} storeys`,
     status: 'assumed',
     statement,
     consequence:
-      'This is an assumption about central Bangkok from cited literature, not a measurement of this plot. It is not a geotechnical clearance; boreholes on the plot decide the actual foundation.',
+      'Literature assumption, not a measurement of this plot and not a geotechnical clearance. Plot boreholes decide the foundation.',
     support: [supportSubsoilLikitlersuang(), supportPilingTeparaksa(), enquiryBoreholes()],
     targetFloors: floors,
     approxHeightM: heightM,
